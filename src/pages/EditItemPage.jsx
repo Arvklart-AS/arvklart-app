@@ -140,7 +140,7 @@ export default function EditItemPage({ session, profile, onToast }) {
 
       <Overline>{L('Gjenstander', 'Items')}</Overline>
 
-      <h1 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'clamp(1.9rem, 1.3rem + 2.6vw, 3rem)', lineHeight:1.08, letterSpacing:'-0.02em', fontWeight:'400', color:'#2A1D14', marginBottom:'24px' }}>
+      <h1 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem)', lineHeight:1.08, letterSpacing:'-0.02em', fontWeight:'400', color:'#2A1D14', marginBottom:'24px' }}>
         {L('Rediger gjenstand', 'Edit item')}
       </h1>
 

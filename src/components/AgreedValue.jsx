@@ -41,7 +41,7 @@ export default function AgreedValue({ item, estateId, canEdit, onChanged, onToas
       {value === null
         ? <p style={{ fontSize: '0.875rem', color: '#4F463A', margin: 0 }}>{L('Ingen fordelingsverdi ennå. Den er valgfri, og en manglende verdi regnes ikke som 0 kr.', 'No distribution value yet. It is optional, and a missing value is not counted as 0 kr.')}</p>
         : <p style={{ margin: 0 }}>
-            <span style={{ fontFamily: "'Bodoni Moda', 'Times New Roman', serif", fontSize: '1.25rem', color: '#2A1D14' }}>{formatNOK(value)}</span>
+            <span style={{ fontFamily: 'Karla, sans-serif', fontWeight: 700, fontSize: '1.125rem', color: '#2A1D14' }}>{formatNOK(value)}</span>
             {item.agreed_value_source && <span style={{ fontSize: '0.75rem', color: '#2A1D14' }}> · {SOURCE[item.agreed_value_source]?.()}</span>}
           </p>}
       <p style={{ fontSize: '0.75rem', color: '#2A1D14', lineHeight: 1.5, margin: '6px 0 0' }}>

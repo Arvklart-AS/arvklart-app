@@ -40,7 +40,7 @@ export default function TalkFirstList({ items, allItems = [], nameOf, myUserId, 
 
   return (
     <section aria-labelledby="talk-first" style={{ fontFamily: 'Karla, sans-serif', marginBottom: '24px' }}>
-      <h2 id="talk-first" style={{ fontFamily: "'Bodoni Moda', 'Times New Roman', serif", fontSize: '1.25rem', fontWeight: 400, color: '#2A1D14', margin: '0 0 6px' }}>{L('Snakk sammen først', 'Talk first')}</h2>
+      <h2 id="talk-first" style={{ fontFamily: 'Karla, sans-serif', fontSize: '1.125rem', fontWeight: 400, color: '#2A1D14', margin: '0 0 6px' }}>{L('Snakk sammen først', 'Talk first')}</h2>
       <p style={{ ...small, marginBottom: '14px' }}>
         {L('Se hvorfor hver enkelt ønsker gjenstandene. Kanskje noen vil la en annen få en av dem. Det som fortsatt ønskes av flere, fordeles etterpå med en metode alle kan godta.',
           'See why each of you wants the items. Perhaps someone will let another have one. What several still want is divided afterwards with a method everyone can accept.')}

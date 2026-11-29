@@ -38,7 +38,7 @@ export default function ItemThumb({ item, size = 96, still = false, fill = false
               ? <StoredImage src={item.image_url} alt={item.title} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
               : <span aria-hidden="true" style={{ fontSize: '4rem' }}>{cat.emoji}</span>}
           </div>
-          <h2 id={titleId} style={{ fontFamily: "'Bodoni Moda', 'Times New Roman', serif", fontWeight: 400, fontSize: '1.6rem', lineHeight: 1.15, color: '#2A1D14', margin: '0 0 4px' }}>{item.title}</h2>
+          <h2 id={titleId} style={{ fontFamily: 'Karla, sans-serif', fontWeight: 400, fontSize: '1.6rem', lineHeight: 1.15, color: '#2A1D14', margin: '0 0 4px' }}>{item.title}</h2>
           <p style={{ fontSize: '0.875rem', color: '#4F463A', margin: '0 0 18px' }}>{cat.emoji} {categoryLabel(cat.label)}{value}</p>
           <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
             <Link to={`/estate/${estateId}/item/${item.id}`} style={{ display: 'inline-flex', alignItems: 'center', minHeight: '48px', padding: '0 1.6em', borderRadius: '999px', background: '#24392A', color: '#F4F2EB', fontWeight: 600, textDecoration: 'none' }}>
@@ -62,7 +62,7 @@ export function ItemHead({ item, size = 96, still = false, titleAs: Title = 'spa
     <div style={{ display: 'flex', gap: '14px', alignItems: 'center', minWidth: 0, flex: '1 1 16rem' }}>
       <ItemThumb item={item} size={size} still={still} />
       <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '2px' }}>
-        <Title style={{ display: 'block', margin: 0, fontFamily: "'Bodoni Moda', 'Times New Roman', serif", fontWeight: 400, fontSize: '1.15rem', lineHeight: 1.25, color: '#2A1D14', overflowWrap: 'anywhere' }}>{item.title}</Title>
+        <Title style={{ display: 'block', margin: 0, fontFamily: 'Karla, sans-serif', fontWeight: 400, fontSize: '1.15rem', lineHeight: 1.25, color: '#2A1D14', overflowWrap: 'anywhere' }}>{item.title}</Title>
         <span style={{ fontSize: '0.8125rem', color: '#4F463A' }}>{cat.emoji} {categoryLabel(cat.label)}</span>
         {children}
       </div>

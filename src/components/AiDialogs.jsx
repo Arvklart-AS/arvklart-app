@@ -7,7 +7,7 @@ import { Modal } from './UI'
 export function DemoNotice({ onClose, onSignup }) {
   return (
     <Modal onClose={onClose} labelledBy="demo-notice-title" zIndex={300}>
-        <h3 id="demo-notice-title" style={{ fontFamily: "'Bodoni Moda', 'Times New Roman', serif", fontSize: '1.1875rem', fontWeight: '400', color: '#2A1D14', marginBottom: '10px' }}>{L('Dette er en demo', 'This is a demo')}</h3>
+        <h3 id="demo-notice-title" style={{ fontFamily: 'Karla, sans-serif', fontSize: '1.1875rem', fontWeight: '400', color: '#2A1D14', marginBottom: '10px' }}>{L('Dette er en demo', 'This is a demo')}</h3>
         <p style={{ fontSize: '0.875rem', color: '#2A1D14', lineHeight: 1.6, marginBottom: '22px' }}>{demoFeatureMessage()}</p>
         <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
           <button onClick={onClose} style={{ flex: '1 1 120px', padding: '11px', background: 'none', border: '1px solid rgba(42, 29, 20, 0.5)', borderRadius: '999px', cursor: 'pointer', color: '#2A1D14', fontSize: '0.875rem', fontFamily: 'Karla, sans-serif' }}>{L('Fortsett demoen', 'Continue the demo')}</button>

@@ -144,7 +144,7 @@ export default function TasksPage({ session, onToast, isDemo }) {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '28px', flexWrap: 'wrap', gap: '12px' }}>
         <div>
           <Overline>{L('Praktisk', 'Practical')}</Overline>
-          <h1 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'clamp(1.9rem, 1.3rem + 2.6vw, 3rem)', lineHeight:1.08, letterSpacing:'-0.02em', fontWeight: '400', color: '#2A1D14', marginBottom: '4px' }}>{L('Oppgaveliste', 'Task list')}</h1>
+          <h1 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem)', lineHeight:1.08, letterSpacing:'-0.02em', fontWeight: '400', color: '#2A1D14', marginBottom: '4px' }}>{L('Oppgaveliste', 'Task list')}</h1>
           <p style={{ color: '#4F463A', fontSize: '0.875rem' }}>{L('Steg-for-steg-veiledning gjennom arveprosessen', 'Step-by-step guidance through the inheritance process')}</p>
         </div>
         {!isDemo && <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
@@ -164,7 +164,7 @@ export default function TasksPage({ session, onToast, isDemo }) {
         <div style={{ background: '#FCFCF9', border: '1px solid rgba(42, 29, 20, 0.14)', borderRadius: '12px', padding: '20px 24px', marginBottom: '24px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
             <span style={{ fontSize: '0.875rem', color: '#2A1D14', fontWeight: '500' }}>{L('Samlet fremdrift', 'Overall progress')}</span>
-            <span style={{ fontSize: '1.375rem', fontFamily: "'Bodoni Moda', 'Times New Roman', serif", color: progress === 100 ? '#2F573E' : '#2A1D14' }}>{progress}%</span>
+            <span style={{ fontSize: '1.1875rem', fontFamily: 'Karla, sans-serif', fontWeight: 700, color: progress === 100 ? '#2F573E' : '#2A1D14' }}>{progress}%</span>
           </div>
           <div style={{ height: '8px', background: '#EEF1E6', borderRadius: '4px', overflow: 'hidden' }}>
             <div style={{ height: '100%', width: `${progress}%`, background: progress === 100 ? '#24392A' : '#24392A', borderRadius: '4px', transition: 'width 0.4s ease' }} />
@@ -176,7 +176,7 @@ export default function TasksPage({ session, onToast, isDemo }) {
       {/* Legg til oppgave */}
       {showAdd && (
         <div style={{ background: '#FCFCF9', border: '1px solid rgba(42, 29, 20, 0.14)', borderRadius: '12px', padding: '24px', marginBottom: '20px' }}>
-          <h3 style={{ fontSize: '1rem', color: '#2A1D14', marginBottom: '16px', fontFamily: "'Bodoni Moda', 'Times New Roman', serif", fontWeight: '400' }}>{L('Legg til egendefinert oppgave', 'Add a custom task')}</h3>
+          <h3 style={{ fontSize: '1rem', color: '#2A1D14', marginBottom: '16px', fontFamily: 'Karla, sans-serif', fontWeight: '400' }}>{L('Legg til egendefinert oppgave', 'Add a custom task')}</h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             <input value={newTask.title} onChange={e => setNewTask(p => ({ ...p, title: e.target.value }))} placeholder={L('Oppgavetittel *', 'Task title *')} maxLength={200}
               style={{ width: '100%', padding: '11px 14px', border: '1px solid rgba(42, 29, 20, 0.5)', borderRadius: '8px', fontSize: '0.875rem', background: '#F1F3EA', color: '#2A1D14', fontFamily: 'Karla, sans-serif', boxSizing: 'border-box' }} />
@@ -212,7 +212,7 @@ export default function TasksPage({ session, onToast, isDemo }) {
             <div key={cat} style={{ marginBottom: '28px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
                 <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: colors.dot, flexShrink: 0 }} />
-                <h2 style={{ fontFamily: "'Bodoni Moda', 'Times New Roman', serif", fontSize: '1.0625rem', fontWeight: '400', color: '#2A1D14' }}>{catLabel(cat)}</h2>
+                <h2 style={{ fontFamily: 'Karla, sans-serif', fontSize: '1.0625rem', fontWeight: '400', color: '#2A1D14' }}>{catLabel(cat)}</h2>
                 <span style={{ fontSize: '0.75rem', color: colors.text, background: colors.bg, border: `1px solid ${colors.border}`, padding: '2px 8px', borderRadius: '20px' }}>{catDone}/{catTasks.length}</span>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -229,7 +229,7 @@ export default function TasksPage({ session, onToast, isDemo }) {
       )}
       {confirmTask && (
         <Modal onClose={() => setConfirmTask(null)} labelledBy="delete-task-title" maxWidth={400}>
-            <h3 id="delete-task-title" style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'1.125rem', fontWeight:'400', color:'#2A1D14', marginBottom:'8px' }}>{L('Slette oppgaven?', 'Delete the task?')}</h3>
+            <h3 id="delete-task-title" style={{ fontFamily: 'Karla, sans-serif', fontSize:'1.125rem', fontWeight:'400', color:'#2A1D14', marginBottom:'8px' }}>{L('Slette oppgaven?', 'Delete the task?')}</h3>
             <p style={{ fontSize:'0.875rem', color:'#2A1D14' }}>«{taskText(confirmTask.title)}»</p>
             <div style={{ display:'flex', gap:'10px', marginTop:'20px' }}>
               <button onClick={() => setConfirmTask(null)} style={{ flex:1, minHeight:'44px', padding:'11px', background:'none', border:'1px solid rgba(42, 29, 20, 0.5)', borderRadius: '999px', cursor:'pointer', color:'#2A1D14', fontSize:'0.875rem', fontFamily:'Karla, sans-serif' }}>{L('Avbryt', 'Cancel')}</button>

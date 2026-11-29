@@ -15,7 +15,7 @@ import StoredImage from '../components/StoredImage'
 // det som er igjen i kortområdet når infodelen (tittel på to linjer, kategori, tre linjer beskrivelse og «N personer er
 // interessert») er trukket fra, så beskrivelsen går foran et stort bilde. Bildet er 96–320 px; infodelen er målt med
 // Karla/Fraunces ved 16 og 20 px grunnstørrelse (74 px + 8,4 rem) pluss 4 px margin, og følger skriftstørrelsen.
-// Bare på denne siden (.app-shell:has(> .swipe-root)). Nettlesere uten :has eller container queries får vanlig flyt der
+// Bare på denne siden (.app-shell:has(> .swipe-root), eller gjennom rammen med sidemenyen i et bo). Nettlesere uten :has eller container queries får vanlig flyt der
 // siden scrolles; heller ikke der ligger noe over noe annet.
 const SWIPE_CSS = `
 .swipe-img { height: min(320px, 30vh); }
@@ -23,6 +23,12 @@ const SWIPE_CSS = `
   .app-shell:has(> .swipe-root) { display: flex; flex-direction: column; height: 100vh; height: 100svh; min-height: 0 !important; }
   .app-shell:has(> .swipe-root) > * { flex-shrink: 0; }
   .app-shell:has(> .swipe-root) > .swipe-root { flex: 1 1 0; min-height: 0; }
+  /* I et bo ligger siden inne i rammen med sidemenyen (.app-ramme > .app-innhold, App.jsx): høyden sendes videre */
+  .app-shell:has(> .app-ramme .swipe-root) { display: flex; flex-direction: column; height: 100vh; height: 100svh; min-height: 0 !important; }
+  .app-shell:has(> .app-ramme .swipe-root) > * { flex-shrink: 0; }
+  .app-shell > .app-ramme:has(.swipe-root) { flex: 1 1 0; min-height: 0; display: flex; align-items: stretch; }
+  .app-ramme:has(.swipe-root) > .app-innhold { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+  .app-ramme:has(.swipe-root) > .app-innhold > .swipe-root { flex: 1 1 0; min-height: 0; }
   .swipe-cards { flex: 1 1 0; min-height: 112px; overflow-y: auto; container-type: size; }
   .swipe-img { height: clamp(96px, calc(100cqh - (78px + 8.4rem)), 320px); }
 }`
@@ -210,7 +216,7 @@ export default function SwipePage({ session, profile, onToast }) {
 
   if (done || items.length === 0) return (
     <div style={{ minHeight:'100vh', display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', fontFamily:'Karla, sans-serif', padding:'20px', textAlign:'center', background:'#F1F3EA' }}>
-      <h2 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'1.5rem', fontWeight:'400', color:'#2A1D14', marginBottom:'12px' }}>
+      <h2 style={{ fontFamily: 'Karla, sans-serif', fontSize:'1.125rem', fontWeight:'400', color:'#2A1D14', marginBottom:'12px' }}>
         {items.length === 0 ? L('Ingen gjenstander igjen!', 'No items left!') : L('Du har sett alle gjenstander!', 'You have seen all the items!')}
       </h2>
       <p style={{ color:'#4F463A', marginBottom:'24px', maxWidth:'420px', lineHeight:1.6 }}>{L('Du har tatt stilling til alle. Du kan endre valget ditt på hver gjenstand i oversikten.', 'You have decided on all of them. You can change your choice on each item in the overview.')}</p>
@@ -280,7 +286,7 @@ export default function SwipePage({ session, profile, onToast }) {
           {/* Info */}
           <div style={{ padding:'20px' }}>
             {/* Fast linjehøyde: Bodoni Moda har høyere standard linjehøyde enn den gamle skriften, og kortet har akkurat plass */}
-            <h2 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'1.25rem', lineHeight:1.2, fontWeight:'400', color:'#2A1D14', marginBottom:'6px' }}>{currentItem.title}</h2>
+            <h2 style={{ fontFamily: 'Karla, sans-serif', fontSize:'1.125rem', lineHeight:1.2, fontWeight:'400', color:'#2A1D14', marginBottom:'6px' }}>{currentItem.title}</h2>
             <div style={{ display:'flex', gap:'8px', alignItems:'center', marginBottom:'8px' }}>
               <span style={{ fontSize:'0.75rem', color:'#4F463A', background:'#EEF1E6', padding:'3px 10px', borderRadius:'20px' }}>
                 {currentItem.categories?.emoji} {categoryLabel(currentItem.categories?.label) || L('Annet', 'Other')}

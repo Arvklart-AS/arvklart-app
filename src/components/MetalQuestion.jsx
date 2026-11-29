@@ -38,7 +38,7 @@ export default function MetalQuestion({ metal, onAnswer, disabled = false, idPre
 
   return (
     <section aria-labelledby={`${idPrefix}-title`} style={{ background: C.flateHoy, border: `2px solid ${C.messing}`, borderRadius: '10px', padding: '12px 14px', margin: '8px 0 0', fontFamily: 'Karla, sans-serif', display: 'grid', gap: '8px' }}>
-      <h4 id={`${idPrefix}-title`} style={{ margin: 0, fontFamily: "'Bodoni Moda', 'Times New Roman', serif", fontWeight: 400, fontSize: '1.25rem', color: C.blekk }}>{title}</h4>
+      <h4 id={`${idPrefix}-title`} style={{ margin: 0, fontFamily: 'Karla, sans-serif', fontWeight: 400, fontSize: '1.125rem', color: C.blekk }}>{title}</h4>
       <p style={{ margin: 0, fontSize: '0.8125rem', color: C.dempet, lineHeight: 1.6 }}>
         {L('Se etter et stempel, gjerne på baksiden eller undersiden: 830S, 925S eller «Sterling» for sølv, 14K, 18K, 585 eller 750 for gull. AI-en kan ikke se forskjell på ekte og forsølvet eller forgylt på bilder, og svaret ditt gjør verdianslaget sikrere.',
           'Look for a stamp, often on the back or underside: 830S, 925S or «Sterling» for silver, 14K, 18K, 585 or 750 for gold. The AI cannot tell real from plated in photos, and your answer makes the value estimate more reliable.')}

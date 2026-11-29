@@ -46,4 +46,22 @@ html:has(.app-shell){scroll-padding-top:72px}
 .app-flate :focus-visible{outline-color:#2F573E}
 .app-flate input::placeholder,.app-flate textarea::placeholder{color:rgba(79,70,58,.8)}
 .app-flate option{background:#FCFCF9;color:#2A1D14}
+/* Sidemenyen i et bo: bare fra 1100 px. Smalere er navigasjonen som før (oversikten og «Tilbake»-lenkene). */
+.app-sidemeny{display:none}
+@media (min-width:1100px){
+  .app-ramme{display:grid;grid-template-columns:248px minmax(0,1fr);align-items:start}
+  .app-sidemeny{display:block;flex:none;width:248px;position:sticky;top:56px;height:calc(100vh - 56px);overflow-y:auto;padding:18px 14px 32px;
+    background:#FCFCF9;border-right:1px solid rgba(42,29,20,.12);font-family:Karla,sans-serif}
+  .app-ramme .bottom-bar{left:248px!important}
+}
+.sm-tilbake{display:inline-flex;align-items:center;min-height:36px;padding:0 10px;color:#4F463A;font-size:.875rem;text-decoration:none;border-radius:8px}
+.sm-tilbake:hover{background:#EEF1E6;color:#2A1D14}
+.sm-bo{margin:6px 10px 14px;font-family:'Bodoni Moda','Times New Roman',serif;font-optical-sizing:none;font-size:1.25rem;line-height:1.2;color:#2A1D14;letter-spacing:-.01em}
+.sm-gruppe{margin-top:14px}
+.sm-tittel{margin:0 10px 4px;font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#4F463A}
+.app-sidemeny ul{list-style:none;margin:0;padding:0}
+.sm-lenke{display:flex;align-items:center;min-height:40px;padding:0 10px;border-radius:8px;color:#2A1D14;font-size:.9375rem;text-decoration:none;border-left:3px solid transparent}
+.sm-lenke:hover{background:#EEF1E6}
+/* Valgt side: salvie flate, smaragd strek og halvfet tekst – ikke bare farge */
+.sm-lenke[aria-current="page"]{background:#E3EAD6;border-left-color:#24392A;font-weight:600;color:#1B3527}
 `

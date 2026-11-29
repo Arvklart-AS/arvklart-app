@@ -55,7 +55,7 @@ export default function FeedbackWidget({ session, onToast }) {
             ) : (
               <>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '16px' }}>
-                  <h3 style={{ fontFamily: "'Bodoni Moda', 'Times New Roman', serif", fontSize: '1.125rem', fontWeight: '400', color: '#2A1D14' }}>{L('Tilbakemelding', 'Feedback')}</h3>
+                  <h3 style={{ fontFamily: 'Karla, sans-serif', fontSize: '1.125rem', fontWeight: '400', color: '#2A1D14' }}>{L('Tilbakemelding', 'Feedback')}</h3>
                   <button onClick={() => setOpen(false)} style={{ background: 'none', border: 'none', fontSize: '1.5rem', color: '#4F463A', cursor: 'pointer' }}>×</button>
                 </div>
                 <div style={{ display: 'flex', gap: '6px', marginBottom: '14px' }}>

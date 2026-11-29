@@ -196,7 +196,7 @@ export default function MarketCompare({ item, userId, canEdit, onChanged, onToas
         )}
         {appraise && (
           <div role="status" style={{ background: '#EEF1E6', border: '2px solid #8A5A34', borderRadius: '10px', padding: '12px 14px', display: 'grid', gap: '8px' }}>
-            <div style={{ fontFamily: "'Bodoni Moda', 'Times New Roman', serif", fontSize: '1.25rem', color: '#2A1D14' }}>{appraise.title}</div>
+            <div style={{ fontFamily: 'Karla, sans-serif', fontWeight: 700, fontSize: '1.125rem', color: '#2A1D14' }}>{appraise.title}</div>
             <p style={small}>{appraise.body}</p>
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
               {canEdit && !adding && <button onClick={() => { setEstimate(null); setAdding(true) }} style={{ ...btn, background: '#24392A', color: '#F4F2EB', border: 'none', fontWeight: 600 }}>{L('Legg inn en solgt pris', 'Add a sold price')}</button>}
@@ -212,7 +212,7 @@ export default function MarketCompare({ item, userId, canEdit, onChanged, onToas
                   : L('Anslag ut fra sammenligningene', 'Estimate from the comparisons')}
             </div>
             {/* Spennet er hovedtallet: ett tall alene gir et inntrykk av presisjon anslaget ikke har */}
-            <div style={{ fontFamily: "'Bodoni Moda', 'Times New Roman', serif", fontSize: '1.375rem', color: '#2A1D14' }}>{formatRange(e.low, e.high)}</div>
+            <div style={{ fontFamily: 'Karla, sans-serif', fontWeight: 700, fontSize: '1.1875rem', color: '#2A1D14' }}>{formatRange(e.low, e.high)}</div>
             <div style={{ ...small, color: '#2F573E' }}>
               {estimate.range_kind === 'hits'
                 ? L(`Spenn i ${estimate.stats?.n_used} treff`, `Range in ${estimate.stats?.n_used} hits`)

@@ -58,7 +58,7 @@ export default function UnwantedPage({ session, onToast, isDemo }) {
     <div style={{ maxWidth: '720px', margin: '0 auto', padding: '28px 16px 64px', fontFamily: 'Karla, sans-serif' }}>
       <button onClick={() => navigate(`/estate/${id}`)} style={{ background: 'none', border: 'none', color: '#4F463A', cursor: 'pointer', fontSize: '0.8125rem', padding: '0 0 16px', fontFamily: 'Karla, sans-serif' }}>{L('← Tilbake til boet', '← Back to the estate')}</button>
       <Overline>{L('Fordeling', 'Distribution')}</Overline>
-      <h1 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'clamp(1.9rem, 1.3rem + 2.6vw, 3rem)', lineHeight:1.08, letterSpacing:'-0.02em', fontWeight: 400, color: '#2A1D14', marginBottom: '8px' }}>{L('Ingen vil ha', 'No one wants')}</h1>
+      <h1 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem)', lineHeight:1.08, letterSpacing:'-0.02em', fontWeight: 400, color: '#2A1D14', marginBottom: '8px' }}>{L('Ingen vil ha', 'No one wants')}</h1>
       <p style={{ color: '#2A1D14', fontSize: '0.875rem', lineHeight: 1.6, marginBottom: '20px' }}>
         {L('Bestem sammen hva som skal skje med gjenstandene ingen av dere ønsker. Valgene er foreløpige til alle har godkjent fordelingen.',
           'Decide together what happens to the items none of you want. The choices are provisional until everyone has approved the distribution.')}
@@ -83,7 +83,7 @@ export default function UnwantedPage({ session, onToast, isDemo }) {
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
                   <div style={{ display: 'flex', gap: '14px', alignItems: 'center', minWidth: 0 }}>
                     <ItemThumb item={item} size={112} />
-                    <button onClick={() => navigate(`/estate/${id}/item/${item.id}`)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: '1.15rem', color: '#2A1D14', fontFamily: "'Bodoni Moda', 'Times New Roman', serif", textAlign: 'left', textDecoration: 'underline', textDecorationColor: 'rgba(79, 70, 58, 0.8)', textUnderlineOffset: '5px' }}>{item.title}</button>
+                    <button onClick={() => navigate(`/estate/${id}/item/${item.id}`)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: '1.15rem', color: '#2A1D14', fontFamily: 'Karla, sans-serif', fontWeight: 700, textAlign: 'left', textDecoration: 'underline', textDecorationColor: 'rgba(79, 70, 58, 0.8)', textUnderlineOffset: '5px' }}>{item.title}</button>
                   </div>
                   <span style={{ fontSize: '0.8125rem', color: item.disposition ? '#2F573E' : '#4F463A' }}>{dispositionLabel(item.disposition)}{item.disposition ? ` (${L('foreløpig', 'provisional')})` : ''}</span>
                 </div>

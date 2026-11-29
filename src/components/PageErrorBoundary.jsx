@@ -27,7 +27,7 @@ export default class PageErrorBoundary extends Component {
 // Vises mens en app-side lastes (vanligvis et øyeblikk; sidene forhåndslastes etter innlogging)
 export function PageLoading() {
   return (
-    <div role="status" style={{ minHeight: '50vh', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'Bodoni Moda', 'Times New Roman', serif", color: '#4F463A', fontSize: '1.25rem' }}>
+    <div role="status" style={{ minHeight: '50vh', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Karla, sans-serif', fontWeight: 700, color: '#4F463A', fontSize: '1.125rem' }}>
       Arvklart<span className="sr-only">{L(' – laster siden', ' – loading the page')}</span>
     </div>
   )

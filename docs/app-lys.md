@@ -1,5 +1,8 @@
 # Appen og demoen i det nye uttrykket — lyse arbeidsflater, smaragd topplinje
 
+> **Forslag A.** Paletten og omleggingen her gjelder fortsatt. Oppsettet er videreutviklet i forslag B (dashbord,
+> sidemeny, fremdrift og funksjonell typografi): `docs/app-dashboard.md`. A er bevart på grenen `baard/app-design-a`.
+
 Videreføring av nettsidens uttrykk (designdemo v4, `docs/nettside-v4.md`) til den innloggede appen og den
 interaktive demoen. **En visuell oppdatering**: ingen endring i funksjoner, brukerreiser, fordelingslogikk,
 tilgangsregler, roller, database, autentisering, juridiske formuleringer eller demoens innhold.

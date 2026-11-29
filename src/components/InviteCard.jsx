@@ -23,7 +23,7 @@ export default function InviteCard({ heir, estateName, inviteUrl, onClose }) {
 
   return (
     <section aria-labelledby="invite-card-title" style={{ background: '#FCFCF9', border: '2px solid #2F573E', borderRadius: '12px', padding: '20px', marginBottom: '20px' }}>
-      <h2 id="invite-card-title" ref={headingRef} tabIndex={-1} style={{ fontFamily: "'Bodoni Moda', 'Times New Roman', serif", fontSize: '1.125rem', fontWeight: '400', color: '#2A1D14', marginBottom: '8px' }}>
+      <h2 id="invite-card-title" ref={headingRef} tabIndex={-1} style={{ fontFamily: 'Karla, sans-serif', fontSize: '1.125rem', fontWeight: '400', color: '#2A1D14', marginBottom: '8px' }}>
         {L(`Send invitasjonen til ${heir.name}`, `Send the invitation to ${heir.name}`)}
       </h2>
       <p style={{ fontSize: '0.875rem', color: '#2A1D14', lineHeight: 1.6, marginBottom: '12px' }}>

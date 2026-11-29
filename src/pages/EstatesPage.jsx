@@ -63,7 +63,7 @@ export default function EstatesPage({ session, profile, onToast }) {
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:'32px', flexWrap:'wrap', gap:'12px' }}>
         <div>
           <Overline>{L('Mine bo', 'My estates')}</Overline>
-          <h1 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'clamp(1.9rem, 1.3rem + 2.6vw, 3rem)', lineHeight:1.08, letterSpacing:'-0.02em', fontWeight:'400', color:'#2A1D14', marginBottom:'6px' }}>
+          <h1 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem)', lineHeight:1.08, letterSpacing:'-0.02em', fontWeight:'400', color:'#2A1D14', marginBottom:'6px' }}>
             {L('Velkommen tilbake', 'Welcome back')}, {profile?.display_name?.split(' ')[0]}
           </h1>
           <p style={{ color:'#4F463A', fontSize:'0.9375rem' }}>{L('Administrer dine bo eller bli med via en invitasjonskode', 'Manage your estates or join one with an invite code')}</p>
@@ -76,7 +76,7 @@ export default function EstatesPage({ session, profile, onToast }) {
 
       {showNew && (
         <Card style={{ padding:'28px', marginBottom:'24px' }}>
-          <h3 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'1.125rem', fontWeight:'400', color:'#2A1D14', marginBottom:'20px' }}>{L('Opprett nytt bo', 'Create new estate')}</h3>
+          <h3 style={{ fontFamily: 'Karla, sans-serif', fontSize:'1.125rem', fontWeight:'400', color:'#2A1D14', marginBottom:'20px' }}>{L('Opprett nytt bo', 'Create new estate')}</h3>
           <div style={{ display:'flex', flexDirection:'column', gap:'14px', marginBottom:'20px' }}>
             <div>
               <label htmlFor="estates-f1" style={{ display:'block', fontSize:'0.8125rem', color:'#4F463A', marginBottom:'6px' }}>{L('Navn på boet *', 'Estate name *')}</label>
@@ -134,7 +134,7 @@ export default function EstatesPage({ session, profile, onToast }) {
                     <span style={{ fontSize:'0.6875rem', background: e.role==='admin'?'#EEF1E6':'#EEF1E6', color: e.role==='admin'?'#2A1D14':'#2F573E', padding:'3px 8px', borderRadius:'20px', textTransform:'uppercase', letterSpacing:'0.5px' }}>{e.role === 'admin' ? L('Admin', 'Admin') : L('Medlem', 'Member')}</span>
                   </div>
                 </div>
-                <h3 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'1.0625rem', fontWeight:'400', color:'#2A1D14', marginBottom:'6px' }}>
+                <h3 style={{ fontFamily: 'Karla, sans-serif', fontSize:'1.0625rem', fontWeight:'400', color:'#2A1D14', marginBottom:'6px' }}>
                   <Link to={`/estate/${e.estate_id}`} onClick={ev => ev.stopPropagation()} style={{ color:'inherit', textDecoration:'none' }}>
                     {est?.name || L('Uten navn', 'Untitled')}
                   </Link>

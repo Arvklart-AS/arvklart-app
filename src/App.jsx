@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { supabase, upsertProfile } from './lib/supabase'
 import { PlanProvider } from './hooks/usePlan'
@@ -31,6 +31,10 @@ import {
   preloadAppPages,
 } from './appPages'
 import PageErrorBoundary, { PageLoading } from './components/PageErrorBoundary'
+// Sidemenyen i et bo (bare på brede skjermer). Lastes ved behov: hovedfilen lastes også på de offentlige sidene.
+const EstateNav = lazy(() => import('./components/EstateNav'))
+// /estate/:id og undersidene, unntatt veiviseren i boet (iframe med eget oppsett)
+const estateIdOf = pathname => (/^\/estate\/[^/]+\/guide\/?$/.test(pathname) ? null : pathname.match(/^\/estate\/([^/]+)/)?.[1] || null)
 
 // Pages that must never be hijacked by post-login redirects (e.g. legal text opened in a new tab)
 const NO_REDIRECT_PATHS = ['/personvern']
@@ -209,6 +213,11 @@ export default function App({ prerendered = false }) {
         )}
         <Toasts success={toast} errors={errors} onDismiss={dismissError} />
         {!isDemo && <FeedbackWidget session={session} onToast={showToast} />}
+        {/* I et bo: sidemeny til venstre på brede skjermer (.app-ramme i estateTheme.js). Smalere enn 1100 px er
+            den skjult, og navigasjonen er som før: oversikten, nedtrekksgruppene og «Tilbake»-lenkene. */}
+        <div className={estateIdOf(pathname) ? 'app-ramme' : undefined}>
+        {estateIdOf(pathname) && <Suspense fallback={<div className="app-sidemeny" aria-hidden="true" />}><EstateNav estateId={estateIdOf(pathname)} userId={session.user.id} isDemo={isDemo} /></Suspense>}
+        <div className="app-innhold">
         <PageErrorBoundary resetKey={pathname}>
         <Suspense fallback={<PageLoading />}>
         <Routes>
@@ -258,6 +267,8 @@ export default function App({ prerendered = false }) {
         </Routes>
         </Suspense>
         </PageErrorBoundary>
+        </div>
+        </div>
       </div>
     </PlanProvider>
   )

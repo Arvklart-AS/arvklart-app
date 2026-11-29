@@ -600,7 +600,7 @@ export default function AddItemsPage({ session, profile, onToast, isDemo }) {
 
       <Overline>{L('Gjenstander', 'Items')}</Overline>
 
-      <h1 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'clamp(1.9rem, 1.3rem + 2.6vw, 3rem)', lineHeight:1.08, letterSpacing:'-0.02em', fontWeight: '400', color: '#2A1D14', marginBottom: '6px' }}>
+      <h1 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem)', lineHeight:1.08, letterSpacing:'-0.02em', fontWeight: '400', color: '#2A1D14', marginBottom: '6px' }}>
         {L('Legg til flere gjenstander', 'Add several items')}
       </h1>
       <p style={{ color: MUTED, fontSize: '0.875rem', lineHeight: 1.5, marginBottom: '18px' }}>
@@ -617,7 +617,7 @@ export default function AddItemsPage({ session, profile, onToast, isDemo }) {
 
       {done && (
         <div role="status" style={{ background: '#EEF1E6', border: '1px solid rgba(42, 29, 20, 0.14)', borderRadius: '12px', padding: '18px', marginBottom: '18px' }}>
-          <div style={{ fontFamily: "'Bodoni Moda', 'Times New Roman', serif", fontSize: '1.25rem', color: '#2A1D14', marginBottom: '6px' }}>
+          <div style={{ fontFamily: 'Karla, sans-serif', fontWeight: 700, fontSize: '1.125rem', color: '#2A1D14', marginBottom: '6px' }}>
             {L(`✓ ${done.saved} ${done.saved === 1 ? 'gjenstand' : 'gjenstander'} lagt til i boet`, `✓ ${done.saved} ${done.saved === 1 ? 'item' : 'items'} added to the estate`)}
           </div>
           <p style={{ fontSize: '0.875rem', color: '#2F573E', lineHeight: 1.5, marginBottom: '14px' }}>

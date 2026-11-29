@@ -205,7 +205,7 @@ export default function HeirsPage({ session, profile, onToast, isDemo }) {
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:'28px', flexWrap:'wrap', gap:'12px' }}>
         <div>
           <Overline>{L('Arvinger', 'Heirs')}</Overline>
-          <h1 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'clamp(1.9rem, 1.3rem + 2.6vw, 3rem)', lineHeight:1.08, letterSpacing:'-0.02em', fontWeight:'400', color:'#2A1D14', marginBottom:'4px' }}>{L('Arvinger og fordeling', 'Heirs and distribution')}</h1>
+          <h1 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem)', lineHeight:1.08, letterSpacing:'-0.02em', fontWeight:'400', color:'#2A1D14', marginBottom:'4px' }}>{L('Arvinger og fordeling', 'Heirs and distribution')}</h1>
           <p style={{ color:'#4F463A', fontSize:'0.875rem' }}>{L('Administrer arvinger og beregn hvordan boet fordeles', 'Manage heirs and calculate how the estate is distributed')}</p>
           <p style={{ color:'#4F463A', fontSize:'0.8125rem', marginTop:'4px', lineHeight:1.5 }}>{L('Listen er familiens egen registrering. Arvklart avgjør ikke hvem som har arverett; er dere usikre, bør dere få juridisk råd.', 'The list is the family\'s own registration. Arvklart does not decide who is entitled to inherit; if you are unsure, get legal advice.')}</p>
         </div>
@@ -234,7 +234,7 @@ export default function HeirsPage({ session, profile, onToast, isDemo }) {
       {/* Legg til arving: rett under knappen, så skjemaet ikke åpnes utenfor skjermen */}
       {showAdd && canEdit && (
         <div id="add-heir-form" style={{ background:'#FCFCF9', border:'1px solid rgba(42, 29, 20, 0.14)', borderRadius:'12px', padding:'24px', marginBottom:'20px' }}>
-          <h3 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'1rem', fontWeight:'400', color:'#2A1D14', marginBottom:'16px' }}>{selfAdd ? L('Legg meg til på listen', 'Add me to the list') : L('Legg til arving', 'Add heir')}</h3>
+          <h3 style={{ fontFamily: 'Karla, sans-serif', fontSize:'1rem', fontWeight:'400', color:'#2A1D14', marginBottom:'16px' }}>{selfAdd ? L('Legg meg til på listen', 'Add me to the list') : L('Legg til arving', 'Add heir')}</h3>
           <div style={{ display:'flex', flexDirection:'column', gap:'12px' }}>
             <div style={{ display:'flex', gap:'10px', flexWrap:'wrap' }}>
               <div style={{ flex:1, minWidth:'160px' }}>
@@ -316,7 +316,7 @@ export default function HeirsPage({ session, profile, onToast, isDemo }) {
         const second = { ...action, background:'#FCFCF9', color:'#2A1D14', border:'1px solid rgba(42, 29, 20, 0.5)' }
         return (
           <section aria-labelledby="invite-heirs-title" style={{ background:'#FCFCF9', border:'1px solid rgba(42, 29, 20, 0.14)', borderRadius:'12px', padding:'24px', marginBottom:'20px' }}>
-            <h2 id="invite-heirs-title" style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'1.125rem', fontWeight:'400', color:'#2A1D14', marginBottom:'6px' }}>{L('Inviter arvingene', 'Invite the heirs')}</h2>
+            <h2 id="invite-heirs-title" style={{ fontFamily: 'Karla, sans-serif', fontSize:'1.125rem', fontWeight:'400', color:'#2A1D14', marginBottom:'6px' }}>{L('Inviter arvingene', 'Invite the heirs')}</h2>
             <p style={{ fontSize:'0.875rem', color:'#2A1D14', lineHeight:'1.6', marginBottom:'12px' }}>
               {L(
                 'Hver arving får en ferdig melding med lenken, som du sender på SMS, e-post eller slik du vil. De blir med ved å logge inn med e-posten som står her.',
@@ -344,7 +344,7 @@ export default function HeirsPage({ session, profile, onToast, isDemo }) {
             <details style={{ marginTop:'12px' }}>
               <summary style={{ cursor:'pointer', fontSize:'0.875rem', color:'#2A1D14', minHeight:'44px', display:'flex', alignItems:'center' }}>{L('Annen måte: kopier lenke eller kode', 'Another way: copy the link or code')}</summary>
               <div style={{ display:'flex', alignItems:'center', gap:'10px', flexWrap:'wrap', paddingTop:'8px' }}>
-                <span style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'1.375rem', letterSpacing:'4px', color:'#2A1D14', background:'#EEF1E6', padding:'6px 14px', borderRadius:'8px' }}>{inviteCode}</span>
+                <span style={{ fontFamily: 'Karla, sans-serif', fontWeight: 700, fontSize:'1.1875rem', letterSpacing:'4px', color:'#2A1D14', background:'#EEF1E6', padding:'6px 14px', borderRadius:'8px' }}>{inviteCode}</span>
                 <button onClick={() => copy('code', inviteCode)} style={second}>{copied === 'code' ? L('Kopiert ✓', 'Copied ✓') : L('Kopier kode', 'Copy code')}</button>
                 <button onClick={() => copy('link', inviteUrl)} style={second}>{copied === 'link' ? L('Kopiert ✓', 'Copied ✓') : L('Kopier lenke', 'Copy link')}</button>
               </div>
@@ -358,7 +358,7 @@ export default function HeirsPage({ session, profile, onToast, isDemo }) {
 
       {/* Fordelingskalkulator */}
       <div style={{ background:'#FCFCF9', border:'1px solid rgba(42, 29, 20, 0.14)', borderRadius:'12px', padding:'24px', marginBottom:'20px' }}>
-        <h2 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'1.125rem', fontWeight:'400', color:'#2A1D14', marginBottom:'20px' }}>{L('Fordelingskalkulator', 'Distribution calculator')}</h2>
+        <h2 style={{ fontFamily: 'Karla, sans-serif', fontSize:'1.125rem', fontWeight:'400', color:'#2A1D14', marginBottom:'20px' }}>{L('Fordelingskalkulator', 'Distribution calculator')}</h2>
 
         <div style={{ marginBottom:'20px' }}>
           <label htmlFor="heirs-f1" style={{ display:'block', fontSize:'0.8125rem', color:'#4F463A', marginBottom:'8px' }}>{L('Total boeverdi (omtrentlig)', 'Total estate value (approximate)')}</label>
@@ -492,7 +492,7 @@ export default function HeirsPage({ session, profile, onToast, isDemo }) {
                       <span style={{ fontSize:'0.875rem', color:'#4F463A' }}>%</span>
                     </div>
                   ) : (
-                    <div style={{ fontSize:'1.125rem', color:'#2F573E', fontFamily:"'Bodoni Moda', 'Times New Roman', serif", marginBottom:'4px' }}>{pct}%</div>
+                    <div style={{ fontSize:'1.125rem', color:'#2F573E', fontFamily: 'Karla, sans-serif', fontWeight: 700, marginBottom:'4px' }}>{pct}%</div>
                   )}
                   {share !== null && (
                     <div style={{ fontSize:'0.8125rem', color:'#2A1D14', fontWeight:'500' }}>{formatMoney(share)}</div>
@@ -508,7 +508,7 @@ export default function HeirsPage({ session, profile, onToast, isDemo }) {
           {total > 0 && (
             <div style={{ background:'#EEF1E6', border:'1px solid rgba(42, 29, 20, 0.14)', borderRadius:'10px', padding:'16px 20px', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
               <span style={{ fontSize:'0.875rem', fontWeight:'500', color:'#2A1D14' }}>{L('Total boeverdi', 'Total estate value')}</span>
-              <span style={{ fontSize:'1.375rem', fontFamily:"'Bodoni Moda', 'Times New Roman', serif", color:'#2A1D14' }}>{formatMoney(total)}</span>
+              <span style={{ fontSize:'1.1875rem', fontFamily: 'Karla, sans-serif', fontWeight: 700, color:'#2A1D14' }}>{formatMoney(total)}</span>
             </div>
           )}
         </div>
@@ -522,7 +522,7 @@ export default function HeirsPage({ session, profile, onToast, isDemo }) {
       </div>
       {confirmHeir && (
         <Modal onClose={() => setConfirmHeir(null)} labelledBy="remove-heir-title" maxWidth={400}>
-            <h3 id="remove-heir-title" style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'1.125rem', fontWeight:'400', color:'#2A1D14', marginBottom:'8px' }}>{L(`Fjerne ${confirmHeir.name}?`, `Remove ${confirmHeir.name}?`)}</h3>
+            <h3 id="remove-heir-title" style={{ fontFamily: 'Karla, sans-serif', fontSize:'1.125rem', fontWeight:'400', color:'#2A1D14', marginBottom:'8px' }}>{L(`Fjerne ${confirmHeir.name}?`, `Remove ${confirmHeir.name}?`)}</h3>
             <p style={{ fontSize:'0.875rem', color:'#2A1D14', lineHeight:1.6 }}>{L('Arvingen fjernes fra listen. Med en e-post på listen kan arvingen bli med i boet; uten kan de ikke det. Allerede innmeldte medlemmer fjernes under «Administrer».', 'The heir is removed from the list. With an email on the list the heir can join the estate; without it they cannot. Members who have already joined are removed under «Manage».')}</p>
             <div style={{ display:'flex', gap:'10px', marginTop:'20px' }}>
               <button onClick={() => setConfirmHeir(null)} style={{ flex:1, minHeight:'44px', padding:'11px', background:'none', border:'1px solid rgba(42, 29, 20, 0.5)', borderRadius: '999px', cursor:'pointer', color:'#2A1D14', fontSize:'0.875rem', fontFamily:'Karla, sans-serif' }}>{L('Avbryt', 'Cancel')}</button>

@@ -256,7 +256,7 @@ export default function ConflictPage({ session, onToast }) {
       <div style={{ maxWidth:'560px', margin:'0 auto', padding:'28px 16px 60px', fontFamily:'Karla, sans-serif' }}>
         <button onClick={() => navigate(`/estate/${id}`)} style={{ background:'none', border:'none', color:'#4F463A', cursor:'pointer', fontSize:'0.8125rem', padding:'0 0 16px', fontFamily:'Karla, sans-serif' }}>{L('← Tilbake til boet', '← Back to the estate')}</button>
         <Overline>{L('Fordeling', 'Distribution')}</Overline>
-        <h1 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'clamp(1.9rem, 1.3rem + 2.6vw, 3rem)', lineHeight:1.08, letterSpacing:'-0.02em', fontWeight:'400', color:'#2A1D14', marginBottom:'8px' }}>{L('Løsningsmetoder', 'Resolution methods')}</h1>
+        <h1 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem)', lineHeight:1.08, letterSpacing:'-0.02em', fontWeight:'400', color:'#2A1D14', marginBottom:'8px' }}>{L('Løsningsmetoder', 'Resolution methods')}</h1>
         <p style={{ color:'#2A1D14', fontSize:'0.875rem', lineHeight:1.6, marginBottom:'24px' }}>
           {L(
             'Løsningsmetodene kan brukes når alle arvingene har tatt stilling til hver gjenstand — enten vist interesse eller sagt at de ikke skal ha den.',
@@ -311,7 +311,7 @@ export default function ConflictPage({ session, onToast }) {
 
   if (!items.length) return (
     <div style={{ maxWidth:'560px', margin:'0 auto', padding:'60px 16px', textAlign:'center', fontFamily:'Karla, sans-serif' }}>
-      <h2 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'1.5rem', fontWeight:'400', color:'#2A1D14', marginBottom:'8px' }}>{L('Ingen konflikter', 'No conflicts')}</h2>
+      <h2 style={{ fontFamily: 'Karla, sans-serif', fontSize:'1.125rem', fontWeight:'400', color:'#2A1D14', marginBottom:'8px' }}>{L('Ingen konflikter', 'No conflicts')}</h2>
       <p style={{ color:'#4F463A', marginBottom:'24px' }}>{L('Alle gjenstander har høyst én interessert arving — ingen konflikter å løse!', 'Every item has at most one interested heir — no conflicts to resolve!')}</p>
       <button onClick={() => navigate(`/estate/${id}`)} style={{ padding:'11px 24px', background:'#24392A', color:'#F4F2EB', border:'none', borderRadius: '999px', cursor:'pointer', fontSize:'0.875rem', fontFamily:'Karla, sans-serif' }}>{L('← Tilbake til boet', '← Back to the estate')}</button>
     </div>
@@ -321,7 +321,7 @@ export default function ConflictPage({ session, onToast }) {
     <div style={{ maxWidth:'560px', margin:'0 auto', padding:'28px 16px 60px', fontFamily:'Karla, sans-serif' }}>
       <button onClick={() => navigate(`/estate/${id}`)} style={{ background:'none', border:'none', color:'#4F463A', cursor:'pointer', fontSize:'0.8125rem', padding:'0 0 16px', fontFamily:'Karla, sans-serif' }}>{L('← Tilbake til boet', '← Back to the estate')}</button>
       <Overline>{L('Fordeling', 'Distribution')}</Overline>
-      <h1 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'clamp(1.9rem, 1.3rem + 2.6vw, 3rem)', lineHeight:1.08, letterSpacing:'-0.02em', fontWeight:'400', color:'#2A1D14', marginBottom:'8px' }}>{L('Løsningsmetoder', 'Resolution methods')}</h1>
+      <h1 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem)', lineHeight:1.08, letterSpacing:'-0.02em', fontWeight:'400', color:'#2A1D14', marginBottom:'8px' }}>{L('Løsningsmetoder', 'Resolution methods')}</h1>
       <p style={{ color:'#2A1D14', fontSize:'0.875rem', lineHeight:1.6, marginBottom:'24px' }}>
         {L('Alle har tatt stilling. Det er administratoren av boet som gjennomfører loddtrekning eller fordeling, gjerne mens dere er samlet.', 'Everyone has decided. The estate administrator carries out the draw or distribution, ideally while you are together.')}
       </p>
@@ -345,7 +345,7 @@ export default function ConflictPage({ session, onToast }) {
       <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', marginBottom:'28px', flexWrap:'wrap', gap:'12px' }}>
         <div>
           <Overline>{L('Fordeling', 'Distribution')}</Overline>
-          <h1 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'clamp(1.9rem, 1.3rem + 2.6vw, 3rem)', lineHeight:1.08, letterSpacing:'-0.02em', fontWeight:'400', color:'#2A1D14', marginBottom:'4px' }}>{L('Løsningsmetoder', 'Resolution methods')}</h1>
+          <h1 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem)', lineHeight:1.08, letterSpacing:'-0.02em', fontWeight:'400', color:'#2A1D14', marginBottom:'4px' }}>{L('Løsningsmetoder', 'Resolution methods')}</h1>
           <p style={{ color:'#4F463A', fontSize:'0.875rem' }}>{L(`${items.length} gjenstander med overlappende interesser`, `${items.length} ${items.length === 1 ? 'item' : 'items'} with overlapping interests`)}</p>
         </div>
         <div style={{ background:resolvedCount===items.length?'#EEF1E6':'#EEF1E6', border:`1px solid ${resolvedCount===items.length?'rgba(42, 29, 20, 0.14)':'rgba(42, 29, 20, 0.14)'}`, borderRadius:'8px', padding:'8px 16px', fontSize:'0.8125rem', color:resolvedCount===items.length?'#2F573E':'#2A1D14' }}>
@@ -424,7 +424,7 @@ export default function ConflictPage({ session, onToast }) {
                 }}>
                   <ItemThumb item={item} size={128} />
                   <div style={{ flex:1, minWidth:'150px' }}>
-                    <div style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'1.2rem', color:'#2A1D14', marginBottom:'3px' }}>{item.title}</div>
+                    <div style={{ fontFamily: 'Karla, sans-serif', fontWeight: 700, fontSize:'1.2rem', color:'#2A1D14', marginBottom:'3px' }}>{item.title}</div>
                     {formatNOK(item.estimated_value) && <div style={{ fontSize:'0.75rem', color:'#2F573E', marginBottom:'6px' }}>{formatNOK(item.estimated_value)}</div>}
                     <div style={{ display:'flex', gap:'8px', alignItems:'center', flexWrap:'wrap' }}>
                       <span style={{ fontSize:'0.6875rem', color:'#4F463A' }}>{L('Vil ha:', 'Wanted by:')}</span>
@@ -453,7 +453,7 @@ export default function ConflictPage({ session, onToast }) {
                         </button>
                       </div>
                     ) : isAnim ? (
-                      <div style={{ fontSize:'2.375rem', fontWeight:'700', color:'#2F573E', fontFamily:"'Bodoni Moda', 'Times New Roman', serif", lineHeight:1 }}>
+                      <div style={{ fontSize:'2.375rem', fontWeight:'700', color:'#2F573E', fontFamily: 'Karla, sans-serif', lineHeight:1 }}>
                         {countdown}
                       </div>
                     ) : (
@@ -473,7 +473,7 @@ export default function ConflictPage({ session, onToast }) {
       {/* SNAKE DRAFT — setup */}
       {mode === 'snake' && !draftStarted && (
         <div style={{ background:'#FCFCF9', border:'1px solid rgba(42, 29, 20, 0.14)', borderRadius:'12px', padding:'28px', maxWidth:'500px' }}>
-          <h3 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'1.125rem', fontWeight:'400', color:'#2A1D14', marginBottom:'4px' }}>{L('Rekkefølge', 'Picking order')}</h3>
+          <h3 style={{ fontFamily: 'Karla, sans-serif', fontSize:'1.125rem', fontWeight:'400', color:'#2A1D14', marginBottom:'4px' }}>{L('Rekkefølge', 'Picking order')}</h3>
           <p style={{ fontSize:'0.8125rem', color:'#4F463A', marginBottom:'20px' }}>{L('Den som velger sist i én runde, velger først i neste. Slik blir det rettferdig for alle.', 'Whoever chooses last in one round chooses first in the next. That way it is fair to everyone.')}</p>
           <div style={{ display:'flex', flexDirection:'column', gap:'8px', marginBottom:'20px' }}>
             {snakeOrderIds.map((uid, i) => {
@@ -507,7 +507,7 @@ export default function ConflictPage({ session, onToast }) {
                 <div style={{ fontSize:'0.75rem', color:'#4F463A', marginBottom:'3px' }}>
                   {L('Runde', 'Round')} {Math.floor(snakePos/snakeOrderIds.length)+1}, {L('valg', 'pick')} {(snakePos%snakeOrderIds.length)+1} {L('av', 'of')} {snakeOrderIds.length}
                 </div>
-                <div style={{ fontSize:'1.25rem', fontFamily:"'Bodoni Moda', 'Times New Roman', serif" }}>
+                <div style={{ fontSize:'1.125rem', fontFamily: 'Karla, sans-serif', fontWeight: 700 }}>
                   {getPerson(currentSnakeUser)?.name || '?'} {L('velger nå…', 'is choosing…')}
                 </div>
                 <div style={{ fontSize:'0.75rem', color:'#EAE5DA', marginTop:'3px' }}>{L('Klikk på en av de markerte gjenstandene – du kan bare velge det du har vist interesse for', 'Click one of the highlighted items – you can only pick items you have shown interest in')}</div>
@@ -515,7 +515,7 @@ export default function ConflictPage({ session, onToast }) {
             </div>
           ) : (
             <div style={{ background:'#EEF1E6', border:'1px solid rgba(42, 29, 20, 0.14)', borderRadius:'12px', padding:'24px', marginBottom:'20px', textAlign:'center' }}>
-              <div style={{ fontSize:'1.125rem', color:'#2A1D14', fontFamily:"'Bodoni Moda', 'Times New Roman', serif" }}>{L('Alle valg er gjort!', 'All picks are done!')}</div>
+              <div style={{ fontSize:'1.125rem', color:'#2A1D14', fontFamily: 'Karla, sans-serif', fontWeight: 700 }}>{L('Alle valg er gjort!', 'All picks are done!')}</div>
               <div style={{ fontSize:'0.8125rem', color:'#2A1D14', marginTop:'6px' }}>{L('Bekreft fordelingen nedenfor for å tildele gjenstandene offisielt.', 'Confirm the distribution below to officially assign the items.')}</div>
             </div>
           )}
@@ -635,7 +635,7 @@ export default function ConflictPage({ session, onToast }) {
                   <Avatar name={m.name} color={m.color} size={44} />
                   <div>
                     <div style={{ fontSize:'0.875rem', fontWeight:'500', color:'#2A1D14' }}>{m.name}</div>
-                    <div style={{ fontSize:'1.375rem', fontFamily:"'Bodoni Moda', 'Times New Roman', serif", color:'#2F573E' }}>
+                    <div style={{ fontSize:'1.1875rem', fontFamily: 'Karla, sans-serif', fontWeight: 700, color:'#2F573E' }}>
                       {formatNOK(m.total) || '—'}
                     </div>
                     {m.earlier > 0 && <div style={{ fontSize:'0.6875rem', color:'#4F463A' }}>{L('inkl.', 'incl.')} {formatNOK(m.earlier)} {L('tildelt tidligere', 'assigned earlier')}</div>}

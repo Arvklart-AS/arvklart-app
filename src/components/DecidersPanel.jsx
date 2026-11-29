@@ -49,7 +49,7 @@ export default function DecidersPanel({ estateId, heirs, members, userId, userEm
 
   return (
     <section aria-labelledby="deciders-title" style={{ background: '#FCFCF9', border: '1px solid rgba(42, 29, 20, 0.14)', borderRadius: '12px', padding: '20px', marginTop: '24px', fontFamily: 'Karla, sans-serif' }}>
-      <h2 id="deciders-title" style={{ fontFamily: "'Bodoni Moda', 'Times New Roman', serif", fontSize: '1.125rem', fontWeight: 400, color: '#2A1D14', margin: '0 0 6px' }}>{L('Hvem godkjenner fordelingen', 'Who approves the distribution')}</h2>
+      <h2 id="deciders-title" style={{ fontFamily: 'Karla, sans-serif', fontSize: '1.125rem', fontWeight: 400, color: '#2A1D14', margin: '0 0 6px' }}>{L('Hvem godkjenner fordelingen', 'Who approves the distribution')}</h2>
       <p style={{ ...small, marginBottom: '14px' }}>
         {L('Fordelingen er godkjent først når alle beslutningstakerne har godkjent den – selv, eller via en representant som en annen beslutningstaker har bekreftet. En arving uten konto må inviteres eller ha en bekreftet representant; ellers signeres protokollen på papir. Fullmakter og vergemål registreres og bekreftes av familien selv; Arvklart kontrollerer dem ikke juridisk.',
           'The distribution is approved only when all decision-makers have approved it – themselves, or via a representative another decision-maker has confirmed. An heir without an account must be invited or have a confirmed representative; otherwise the record is signed on paper. Powers of attorney and guardianships are registered and confirmed by the family; Arvklart does not check them legally.')}

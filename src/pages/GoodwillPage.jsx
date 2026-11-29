@@ -96,7 +96,7 @@ export default function GoodwillPage({ session, onToast }) {
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:'28px', flexWrap:'wrap', gap:'12px' }}>
         <div>
           <Overline>{L('Praktisk', 'Practical')}</Overline>
-          <h1 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'clamp(1.9rem, 1.3rem + 2.6vw, 3rem)', lineHeight:1.08, letterSpacing:'-0.02em', fontWeight:'400', color:'#2A1D14', marginBottom:'4px' }}>{L('Oppgaver og bidrag', 'Tasks and contributions')}</h1>
+          <h1 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem)', lineHeight:1.08, letterSpacing:'-0.02em', fontWeight:'400', color:'#2A1D14', marginBottom:'4px' }}>{L('Oppgaver og bidrag', 'Tasks and contributions')}</h1>
           <p style={{ color:'#4F463A', fontSize:'0.875rem' }}>{L('Hvem tar hva, og hva som er gjort', 'Who takes what, and what has been done')}</p>
         </div>
         <button onClick={() => { setShowAddChore(true); setTab('chores') }} style={{ padding:'9px 18px', background:'#24392A', color:'#F4F2EB', border:'none', borderRadius: '999px', cursor:'pointer', fontSize:'0.875rem', fontFamily:'Karla, sans-serif' }}>
@@ -150,7 +150,7 @@ export default function GoodwillPage({ session, onToast }) {
         <div>
           {showAddChore && (
             <div style={{ background:'#FCFCF9', border:'1px solid rgba(42, 29, 20, 0.14)', borderRadius:'12px', padding:'24px', marginBottom:'16px' }}>
-              <h3 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'1rem', fontWeight:'400', color:'#2A1D14', marginBottom:'16px' }}>{L('Legg til oppgave', 'Add task')}</h3>
+              <h3 style={{ fontFamily: 'Karla, sans-serif', fontSize:'1rem', fontWeight:'400', color:'#2A1D14', marginBottom:'16px' }}>{L('Legg til oppgave', 'Add task')}</h3>
               <div style={{ display:'flex', flexDirection:'column', gap:'12px' }}>
                 <input value={newChore.title} onChange={e => setNewChore(p => ({ ...p, title: e.target.value }))} placeholder={L('Oppgavetittel, f.eks. Rydde garasjen', 'Task title, e.g. Clear out the garage')} maxLength={200}
                   style={{ width:'100%', padding:'11px 14px', border:'1px solid rgba(42, 29, 20, 0.5)', borderRadius:'8px', fontSize:'0.875rem', background:'#F1F3EA', color:'#2A1D14', fontFamily:'Karla, sans-serif', boxSizing:'border-box' }} />

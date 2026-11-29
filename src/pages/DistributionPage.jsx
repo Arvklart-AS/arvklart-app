@@ -87,14 +87,14 @@ export default function DistributionPage({ session, onToast, isDemo }) {
   }
 
   const card = { background: '#FCFCF9', border: '1px solid rgba(42, 29, 20, 0.14)', borderRadius: '12px', padding: '16px', marginBottom: '12px' }
-  const h2 = { fontFamily: "'Bodoni Moda', 'Times New Roman', serif", fontSize: '1.25rem', fontWeight: 400, color: '#2A1D14', margin: '24px 0 10px' }
+  const h2 = { fontFamily: 'Karla, sans-serif', fontSize: '1.125rem', fontWeight: 400, color: '#2A1D14', margin: '24px 0 10px' }
   const small = { fontSize: '0.8125rem', color: '#2A1D14', lineHeight: 1.6, margin: 0 }
 
   return (
     <div style={{ maxWidth: '760px', margin: '0 auto', padding: '28px 16px 64px', fontFamily: 'Karla, sans-serif' }}>
       <button onClick={() => navigate(`/estate/${id}`)} style={{ background: 'none', border: 'none', color: '#4F463A', cursor: 'pointer', fontSize: '0.8125rem', padding: '0 0 16px', fontFamily: 'Karla, sans-serif' }}>{L('← Tilbake til boet', '← Back to the estate')}</button>
       <Overline>{L('Fordeling', 'Distribution')}</Overline>
-      <h1 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'clamp(1.9rem, 1.3rem + 2.6vw, 3rem)', lineHeight:1.08, letterSpacing:'-0.02em', fontWeight: 400, color: '#2A1D14', marginBottom: '8px' }}>{L('Fordelingen', 'The distribution')}</h1>
+      <h1 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem)', lineHeight:1.08, letterSpacing:'-0.02em', fontWeight: 400, color: '#2A1D14', marginBottom: '8px' }}>{L('Fordelingen', 'The distribution')}</h1>
       <p style={{ ...small, fontSize: '0.875rem', marginBottom: '16px' }}>
         {L('Slik står fordelingen nå. Verdiene er fordelingsverdiene dere har satt; verdiutjevningen er beslutningsstøtte, ikke en fasit. Alt er foreløpig til alle har godkjent fordelingen.',
           'This is how the distribution stands now. The values are the distribution values you have set; the value balance is decision support, not a final answer. Everything is provisional until everyone has approved the distribution.')}
@@ -127,7 +127,7 @@ export default function DistributionPage({ session, onToast, isDemo }) {
         <section key={h.heir_id || h.user_id || h.name} aria-label={h.name} style={card}>
           <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', alignItems: 'baseline' }}>
             <h3 style={{ fontSize: '1rem', fontWeight: 600, color: '#2A1D14', margin: 0 }}>{h.name}</h3>
-            <span style={{ fontFamily: "'Bodoni Moda', 'Times New Roman', serif", fontSize: '1.125rem', color: '#2A1D14' }}>{formatNOK(h.sum)}</span>
+            <span style={{ fontFamily: 'Karla, sans-serif', fontWeight: 700, fontSize: '1.125rem', color: '#2A1D14' }}>{formatNOK(h.sum)}</span>
           </div>
           <p style={small}>
             {L(`${h.items.length} ${h.items.length === 1 ? 'gjenstand' : 'gjenstander'}`, `${h.items.length} ${h.items.length === 1 ? 'item' : 'items'}`)}
@@ -151,7 +151,7 @@ export default function DistributionPage({ session, onToast, isDemo }) {
                 {h.items.map(i => (
                   <li key={i.id} style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.8125rem' }}>
                     <ItemThumb item={i} fill />
-                    <span style={{ fontFamily: "'Bodoni Moda', 'Times New Roman', serif", fontSize: '1.05rem', color: '#2A1D14' }}>{i.title}</span>
+                    <span style={{ fontFamily: 'Karla, sans-serif', fontWeight: 700, fontSize: '1.05rem', color: '#2A1D14' }}>{i.title}</span>
                     <span style={{ color: '#4F463A' }}>{itemValue(i) === null ? L('uten fordelingsverdi', 'no distribution value') : formatNOK(itemValue(i))}</span>
                   </li>
                 ))}
@@ -201,7 +201,7 @@ export default function DistributionPage({ session, onToast, isDemo }) {
 
       {singleOpen && single && (
         <Modal onClose={() => !singleBusy && setSingleOpen(false)} labelledBy="single-title" maxWidth={460}>
-          <h2 id="single-title" style={{ fontFamily: "'Bodoni Moda', 'Times New Roman', serif", fontSize: '1.25rem', fontWeight: 400, color: '#2A1D14', margin: '0 0 8px' }}>{L('Tildel det bare én ønsker', 'Assign what only one person wants')}</h2>
+          <h2 id="single-title" style={{ fontFamily: 'Karla, sans-serif', fontSize: '1.125rem', fontWeight: 400, color: '#2A1D14', margin: '0 0 8px' }}>{L('Tildel det bare én ønsker', 'Assign what only one person wants')}</h2>
           <p style={{ ...small, marginBottom: '10px' }}>{L('Alle som skal ta stilling, har svart på disse gjenstandene, og bare én ønsker hver av dem. Hver tildeling logges.', 'Everyone who should decide has answered on these items, and only one person wants each of them. Each assignment is logged.')}</p>
           <ul style={{ listStyle: 'none', padding: 0, display: 'grid', gap: '10px', maxHeight: '50vh', overflowY: 'auto', margin: '0 0 16px' }}>
             {single.ready.map(r => <li key={r.item.id} style={{ display: 'flex' }}><ItemHead item={r.item} size={72} still><span style={{ fontSize: '0.875rem', color: '#2A1D14' }}>{L('Til', 'To')} <strong>{r.heir.name}</strong></span></ItemHead></li>)}

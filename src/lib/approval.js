@@ -39,6 +39,20 @@ export function heirStatusText(h, nameOf) {
   return L('Har ikke svart ennå', 'Has not responded yet')
 }
 
+// Tilstanden til siste forslag, til fremdriften på oversikten. Samme to kall som proposalForMe, men skiller mellom
+// «ingen», «venter», «godkjent» og «utdatert» (proposalForMe gir null for alle tre). Bare lesing.
+// state: 'none' | 'pending' | 'objected' | 'not_digitally_approvable' | 'approved' | 'outdated'
+export async function proposalStatus(estateId, userId) {
+  const { data: v } = await latestVersion(estateId)
+  if (!v) return { state: 'none', needsMyResponse: false }
+  if (v.approved_at) return { state: 'approved', needsMyResponse: false, versionNo: v.version_no }
+  const { data: st } = await versionStatus(v.id)
+  if (!st) return null
+  if (st.outdated) return { state: 'outdated', needsMyResponse: false, versionNo: v.version_no }
+  const needsMyResponse = st.state !== 'approved' && (st.heirs || []).some(h => (h.user_id === userId || h.representative?.user_id === userId) && h.decision !== 'approve')
+  return { state: st.state, needsMyResponse, versionNo: v.version_no }
+}
+
 // Venter siste forslag på svar fra meg (selv eller som bekreftet representant)? Til «Hva gjenstår».
 export async function proposalForMe(estateId, userId) {
   const { data: v } = await latestVersion(estateId)

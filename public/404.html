@@ -16,7 +16,8 @@
     body { background: #ECF0E2; color: #2A1D14; font-family: 'Karla', Arial, sans-serif; font-size: 1.0625rem; min-height: 100vh; display: flex; flex-direction: column; }
     header { background: linear-gradient(160deg, #22402F, #1B3527 55%, #152C20); padding: 18px 24px; }
     header a { display: inline-flex; min-height: 44px; align-items: center; }
-    header img { height: 28px; display: block; }
+    /* Logoen som maske (som på nettsiden); SVG-en med innebygd rasterbilde ga svart boks i noen nettlesere */
+    header .logo { display: block; width: 124px; aspect-ratio: 460 / 122; background: #F4F2EB; -webkit-mask: url('/nettsted/logo-maske.png') no-repeat center / contain; mask: url('/nettsted/logo-maske.png') no-repeat center / contain; }
     main { flex: 1; max-width: 680px; margin: 0 auto; padding: 80px 24px; width: 100%; }
     h1 { font-family: 'Bodoni Moda', 'Times New Roman', serif; font-optical-sizing: none; font-weight: 400; font-size: clamp(2.2rem, 1.6rem + 2.4vw, 3.2rem); line-height: 1.1; letter-spacing: -.02em; margin-bottom: 18px; }
     p { color: #4F463A; line-height: 1.65; margin-bottom: 28px; }
@@ -32,7 +33,7 @@
   </style>
 </head>
 <body>
-  <header><a href="/"><img src="/ARVKLART Horizontal Negative.svg" alt="Arvklart" /></a></header>
+  <header><a href="/" aria-label="Arvklart"><span class="logo" aria-hidden="true"></span></a></header>
   <main>
     <h1>Fant ikke siden</h1>
     <p>Adressen finnes ikke, eller siden er flyttet. Sjekk at adressen er riktig, eller gå videre herfra.</p>

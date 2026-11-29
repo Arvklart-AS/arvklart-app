@@ -114,11 +114,11 @@ export default function AdminPage({ session, profile, onToast }) {
     <div style={{ maxWidth:'680px', margin:'0 auto', padding:'28px 16px', fontFamily:'Karla, sans-serif' }}>
       <button onClick={()=>navigate(`/estate/${id}`)} style={{ background:'none', border:'none', color:'#4F463A', cursor:'pointer', fontSize:'0.8125rem', padding:'0 0 20px', fontFamily:'Karla, sans-serif' }}>{L('← Tilbake til boet', '← Back to the estate')}</button>
       <Overline>{L('Boet', 'The estate')}</Overline>
-      <h1 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'clamp(1.9rem, 1.3rem + 2.6vw, 3rem)', lineHeight:1.08, letterSpacing:'-0.02em', fontWeight:'400', color:'#2A1D14', marginBottom:'28px' }}>{L('Administrer', 'Manage')} — {estate.name}</h1>
+      <h1 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem)', lineHeight:1.08, letterSpacing:'-0.02em', fontWeight:'400', color:'#2A1D14', marginBottom:'28px' }}>{L('Administrer', 'Manage')} — {estate.name}</h1>
 
       {/* Invitasjon: hovedveien er en ferdig melding per arving under «Arvinger». Lenken er en reserve. */}
       <Card style={{ padding:'28px', marginBottom:'20px' }}>
-        <h2 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'1.125rem', fontWeight:'400', color:'#2A1D14', marginBottom:'6px' }}>{L('Inviter arvingene', 'Invite the heirs')}</h2>
+        <h2 style={{ fontFamily: 'Karla, sans-serif', fontSize:'1.125rem', fontWeight:'400', color:'#2A1D14', marginBottom:'6px' }}>{L('Inviter arvingene', 'Invite the heirs')}</h2>
         <p style={{ fontSize:'0.875rem', color:'#2A1D14', marginBottom:'16px', lineHeight:'1.6' }}>
           {L('Under «Arvinger» får hver arving en ferdig melding med lenken, som du sender på SMS eller e-post. De blir med ved å logge inn med e-posten som er lagt inn på dem.', 'Under «Heirs» each heir gets a ready-made message with the link, which you send by text message or email. They join by logging in with the email added for them.')}
         </p>
@@ -143,7 +143,7 @@ export default function AdminPage({ session, profile, onToast }) {
 
       {/* Members */}
       <Card style={{ padding:'28px', marginBottom:'20px' }}>
-        <h2 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'1.125rem', fontWeight:'400', color:'#2A1D14', marginBottom:'16px' }}>{L('Medlemmer', 'Members')} ({members.length})</h2>
+        <h2 style={{ fontFamily: 'Karla, sans-serif', fontSize:'1.125rem', fontWeight:'400', color:'#2A1D14', marginBottom:'16px' }}>{L('Medlemmer', 'Members')} ({members.length})</h2>
         <div style={{ display:'flex', flexDirection:'column', gap:'8px' }}>
           {members.map(m => (
             <div key={m.user_id} style={{ display:'flex', alignItems:'center', gap:'12px', padding:'12px 14px', background:'#F1F3EA', border:'1px solid rgba(42, 29, 20, 0.14)', borderRadius:'8px' }}>
@@ -174,7 +174,7 @@ export default function AdminPage({ session, profile, onToast }) {
       {/* White-label branding */}
       <Card style={{ padding:'28px', marginBottom:'20px' }}>
         <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:'6px' }}>
-          <h2 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'1.125rem', fontWeight:'400', color:'#2A1D14' }}>{L('Merkevare', 'Branding')}</h2>
+          <h2 style={{ fontFamily: 'Karla, sans-serif', fontSize:'1.125rem', fontWeight:'400', color:'#2A1D14' }}>{L('Merkevare', 'Branding')}</h2>
         </div>
         <p style={{ fontSize:'0.8125rem', color:'#4F463A', marginBottom:'20px' }}>{L('Tilpass utseendet for dine klienter — din logo og farger i topplinjen.', 'Customise the look for your clients — your logo and colours in the top bar.')}</p>
 
@@ -202,7 +202,7 @@ export default function AdminPage({ session, profile, onToast }) {
           {logoPreview
             ? <StoredImage src={logoPreview} alt="" style={{ height:'24px', borderRadius:'4px' }} />
             : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F5F2EB" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v18M7 21h10M5 7h4M15 7h4M5 7L2.5 12a2.5 2.5 0 0 0 5 0L5 7zM19 7l-2.5 5a2.5 2.5 0 0 0 5 0L19 7z"/></svg>}
-          <span style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'0.9375rem', color:'#F4F2EB' }}>
+          <span style={{ fontFamily: 'Karla, sans-serif', fontWeight: 700, fontSize:'0.9375rem', color:'#F4F2EB' }}>
             {estate.name} · Arvklart
           </span>
         </div>
@@ -216,7 +216,7 @@ export default function AdminPage({ session, profile, onToast }) {
 
       {/* Categories */}
       <Card style={{ padding:'28px', marginBottom:'20px' }}>
-        <h2 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'1.125rem', fontWeight:'400', color:'#2A1D14', marginBottom:'6px' }}>{L('Kategorier', 'Categories')}</h2>
+        <h2 style={{ fontFamily: 'Karla, sans-serif', fontSize:'1.125rem', fontWeight:'400', color:'#2A1D14', marginBottom:'6px' }}>{L('Kategorier', 'Categories')}</h2>
         <p style={{ fontSize:'0.8125rem', color:'#4F463A', marginBottom:'16px' }}>{L('Administrer kategoriene som er tilgjengelige for gjenstander i dette boet.', 'Manage the categories available for items in this estate.')}</p>
         <button onClick={()=>navigate(`/estate/${id}/categories`)} style={{ padding:'9px 18px', background:'none', border:'1px solid rgba(42, 29, 20, 0.5)', borderRadius: '999px', cursor:'pointer', color:'#2A1D14', fontSize:'0.875rem', fontFamily:'Karla, sans-serif' }}>
           {L('Administrer kategorier →', 'Manage categories →')}
@@ -225,7 +225,7 @@ export default function AdminPage({ session, profile, onToast }) {
 
       {/* Avslutt boet */}
       <Card style={{ padding:'28px' }}>
-        <h2 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'1.125rem', fontWeight:'400', color:'#2A1D14', marginBottom:'6px' }}>{estate.status === 'closed' ? L('Boet er avsluttet', 'The estate is closed') : L('Avslutt boet', 'Close the estate')}</h2>
+        <h2 style={{ fontFamily: 'Karla, sans-serif', fontSize:'1.125rem', fontWeight:'400', color:'#2A1D14', marginBottom:'6px' }}>{estate.status === 'closed' ? L('Boet er avsluttet', 'The estate is closed') : L('Avslutt boet', 'Close the estate')}</h2>
         <p style={{ fontSize:'0.8125rem', color:'#4F463A', marginBottom:'16px', lineHeight:'1.6' }}>
           {estate.status === 'closed'
             ? `${L('Avsluttet', 'Closed')} ${estate.closed_at ? new Date(estate.closed_at).toLocaleDateString(locale(), { day:'numeric', month:'long', year:'numeric' }) : ''}. ${L('Boet oppbevares med bilder og dokumenter til det slettes; det finnes ingen automatisk sletting. Du kan be Arvklart slette det (admin@arvklart.no). Vi kontrollerer at forespørselen kommer fra en administrator av boet før noe slettes. Slettingen gjelder hele boet for alle medlemmer og kan ikke angres.', 'The estate is kept with its photos and documents until it is deleted; there is no automatic deletion. You can ask Arvklart to delete it (admin@arvklart.no). We check that the request comes from an administrator of the estate before anything is deleted. The deletion applies to the whole estate for all members and cannot be undone.')}`

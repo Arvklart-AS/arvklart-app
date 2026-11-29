@@ -92,7 +92,9 @@ export default function TopBar({ profile, session, estate }) {
 
       <div style={{ position: 'relative', zIndex: 200 }}>
         <button ref={logoRef} className="tb-logo" aria-label={L('Arvklart-meny', 'Arvklart menu')} aria-haspopup="menu" aria-expanded={logoMenuOpen} onClick={() => { setLogoMenuOpen(!logoMenuOpen); setMenuOpen(false) }}>
-          <img src="/ARVKLART Horizontal Negative.svg" alt="Arvklart" style={{ height: '32px', display: 'block' }} />
+          {/* Logoen som maske i tekstfargen, som headeren på nettsiden. SVG-en «Horizontal Negative» er et rasterbilde
+              med svart bakgrunn som gjøres gjennomsiktig med et filter; det svikter i noen nettlesere (svart boks). */}
+          <span role="img" aria-label="Arvklart" style={{ display: 'block', width: '124px', aspectRatio: '460 / 122', background: 'currentColor', WebkitMask: 'url(/nettsted/logo-maske.png) no-repeat center / contain', mask: 'url(/nettsted/logo-maske.png) no-repeat center / contain' }} />
           <span aria-hidden="true" style={{ fontSize: '0.625rem', opacity: 0.8 }}>▾</span>
         </button>
 

@@ -36,7 +36,7 @@ export default function StatusPage({ session }) {
     <div style={{ maxWidth:'560px', margin:'0 auto', padding:'28px 16px 60px', fontFamily:'Karla, sans-serif' }}>
       <button onClick={() => navigate(`/estate/${id}`)} style={{ background:'none', border:'none', color:'#4F463A', cursor:'pointer', fontSize:'0.8125rem', padding:'0 0 16px', fontFamily:'Karla, sans-serif' }}>{L('← Tilbake til boet', '← Back to the estate')}</button>
       <Overline>{L('Fordeling', 'Distribution')}</Overline>
-      <h1 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'clamp(1.9rem, 1.3rem + 2.6vw, 3rem)', lineHeight:1.08, letterSpacing:'-0.02em', fontWeight:'400', color:'#2A1D14', marginBottom:'4px' }}>{L('Hva gjenstår', 'What remains')}</h1>
+      <h1 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem)', lineHeight:1.08, letterSpacing:'-0.02em', fontWeight:'400', color:'#2A1D14', marginBottom:'4px' }}>{L('Hva gjenstår', 'What remains')}</h1>
       {estate?.name && <p style={{ color:'#4F463A', fontSize:'0.875rem', marginBottom:'20px' }}>{estate.name}</p>}
 
       <div style={{ marginBottom:'28px' }}>
@@ -55,7 +55,7 @@ export default function StatusPage({ session }) {
 
       {steps.length === 0 ? (
         <div style={{ background:'#EEF1E6', border:'1px solid rgba(42, 29, 20, 0.14)', borderRadius:'12px', padding:'24px', textAlign:'center' }}>
-          <div style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'1.125rem', color:'#2A1D14', marginBottom:'4px' }}>{L('Alt er klart', 'All done')}</div>
+          <div style={{ fontFamily: 'Karla, sans-serif', fontWeight: 700, fontSize:'1.125rem', color:'#2A1D14', marginBottom:'4px' }}>{L('Alt er klart', 'All done')}</div>
           <div style={{ fontSize:'0.8125rem', color:'#2A1D14' }}>{L('Det er ingenting som gjenstår i boet.', 'Nothing remains in the estate.')}</div>
         </div>
       ) : (

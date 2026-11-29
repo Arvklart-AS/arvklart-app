@@ -263,7 +263,7 @@ export default function ItemDetailPage({ session, profile, onToast, isDemo }) {
 
       <div style={{ background:'#FCFCF9', border:'1px solid rgba(42, 29, 20, 0.14)', borderRadius:'14px', padding:'28px', marginBottom:'20px' }}>
         <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:'8px' }}>
-          <h1 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'clamp(1.75rem, 1.3rem + 2vw, 2.5rem)', lineHeight:1.1, letterSpacing:'-0.02em', fontWeight:'400', color:'#2A1D14', margin:0 }}>{item.title}</h1>
+          <h1 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem)', lineHeight:1.1, letterSpacing:'-0.02em', fontWeight:'400', color:'#2A1D14', margin:0 }}>{item.title}</h1>
           <span style={{ fontSize:'0.75rem', color:'#4F463A', background:'#EEF1E6', padding:'4px 12px', borderRadius:'20px', marginLeft:'12px', whiteSpace:'nowrap' }}>{categoryLabel(cat.label)}</span>
         </div>
         <p style={{ color:'#4F463A', fontSize:'0.8125rem', marginBottom:'8px' }}>
@@ -282,7 +282,7 @@ export default function ItemDetailPage({ session, profile, onToast, isDemo }) {
           return (
             <div style={{ background:'#EEF1E6', border:'1px solid rgba(42, 29, 20, 0.14)', borderRadius:'10px', padding:'14px', marginBottom:'12px' }}>
               <div style={{ fontSize:'0.75rem', color:'#2F573E', fontWeight:'500', marginBottom:'4px' }}>{L('Verdiestimat (veiledende)', 'Value estimate (indicative)')}</div>
-              <div style={{ fontSize:'1.25rem', color:'#2A1D14', fontFamily:"'Bodoni Moda', 'Times New Roman', serif", marginBottom: showRange ? '2px' : '8px' }}>
+              <div style={{ fontSize:'1.125rem', color:'#2A1D14', fontFamily: 'Karla, sans-serif', fontWeight: 700, marginBottom: showRange ? '2px' : '8px' }}>
                 {showRange || formatNOK(item.estimated_value)}
               </div>
               {showRange && <div style={{ fontSize:'0.75rem', color:'#2F573E', marginBottom:'8px' }}>{L(`Sannsynlig spenn · lagret som ${formatNOK(item.estimated_value)}`, `Likely range · saved as ${formatNOK(item.estimated_value)}`)}</div>}
@@ -359,7 +359,7 @@ export default function ItemDetailPage({ session, profile, onToast, isDemo }) {
           }
           return (
             <section aria-labelledby="suggest-value-title" style={{ background:'#EEF1E6', border:'1px solid rgba(42, 29, 20, 0.14)', borderRadius:'10px', padding:'14px', marginBottom:'12px' }}>
-              <h2 id="suggest-value-title" style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontWeight:400, fontSize:'1.25rem', color:'#2A1D14', margin:'0 0 6px' }}>{L('Hva er den verdt?', 'What is it worth?')}</h2>
+              <h2 id="suggest-value-title" style={{ fontFamily: 'Karla, sans-serif', fontWeight:400, fontSize:'1.125rem', color:'#2A1D14', margin:'0 0 6px' }}>{L('Hva er den verdt?', 'What is it worth?')}</h2>
               <p style={{ fontSize:'0.8125rem', color:'#4F463A', lineHeight:'1.5', margin:'0 0 8px' }}>
                 {L('AI-en gir ikke et tall for kunst, smykker, sølv og gull, fordi den ofte bommer der. Har du en formening, et takstbeløp eller en solgt pris, kan du foreslå en verdi. Administrator setter fordelingsverdien.',
                   'The AI does not give a figure for art, jewellery, silver and gold, because it is often far off there. If you have an idea, an appraisal or a sold price, you can suggest a value. The administrator sets the distribution value.')}
@@ -604,7 +604,7 @@ export default function ItemDetailPage({ session, profile, onToast, isDemo }) {
       </div>
 
       <div style={{ background:'#FCFCF9', border:'1px solid rgba(42, 29, 20, 0.14)', borderRadius:'14px', padding:'24px' }}>
-        <h3 id="kommentarer" style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'1.125rem', fontWeight:'400', color:'#2A1D14', marginBottom:'16px' }}>
+        <h3 id="kommentarer" style={{ fontFamily: 'Karla, sans-serif', fontSize:'1.125rem', fontWeight:'400', color:'#2A1D14', marginBottom:'16px' }}>
           {L('Kommentarer', 'Comments')} ({comments.length})
         </h3>
         <div style={{ display:'flex', flexDirection:'column', gap:'12px', marginBottom:'16px', maxHeight:'360px', overflowY:'auto' }}>

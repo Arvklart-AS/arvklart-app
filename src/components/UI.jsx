@@ -41,7 +41,7 @@ export function Overline({ children }) {
 // til knappen som åpnet den. Første knapp får fokus (i bekreftelser er det «Avbryt»).
 // labelledBy: id på overskriften i dialogen.
 // Panelet er mørkt, som sidene i boet (estateTheme.js). panelStyle: egne farger på panelet.
-export function Modal({ onClose, labelledBy, maxWidth = 400, overlay = 'rgba(0,0,0,0.5)', zIndex = 200, panelStyle, children }) {
+export function Modal({ onClose, labelledBy, maxWidth = 400, overlay = 'rgba(20, 30, 24, 0.5)', zIndex = 200, panelStyle, children }) {
   const panelRef = useRef(null)
   const closeRef = useRef(onClose)
   closeRef.current = onClose
@@ -69,7 +69,7 @@ export function Modal({ onClose, labelledBy, maxWidth = 400, overlay = 'rgba(0,0
   return (
     <div onClick={() => closeRef.current?.()} style={{ position:'fixed', inset:0, background:overlay, display:'flex', alignItems:'center', justifyContent:'center', zIndex, padding:'20px' }}>
       <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={labelledBy} tabIndex={-1} onClick={e => e.stopPropagation()}
-        style={{ background:'#EEF1E6', color:'#2A1D14', border:'1px solid rgba(42, 29, 20, 0.14)', borderRadius:'10px', padding:'28px', maxWidth:`${maxWidth}px`, width:'100%', fontFamily:'Karla, sans-serif', maxHeight:'calc(100vh - 40px)', overflowY:'auto', ...panelStyle }}>
+        style={{ background:'#FCFCF9', color:'#2A1D14', border:'1px solid rgba(42, 29, 20, 0.14)', borderRadius:'14px', boxShadow:'0 24px 60px -20px rgba(16, 37, 26, 0.45)', padding:'24px', maxWidth:`${maxWidth}px`, width:'100%', fontFamily:'Karla, sans-serif', maxHeight:'calc(100vh - 40px)', overflowY:'auto', ...panelStyle }}>
         {children}
       </div>
     </div>

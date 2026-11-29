@@ -243,7 +243,7 @@ export default function AddItemPage({ session, profile, onToast, isDemo }) {
 
       <Overline>{L('Gjenstander', 'Items')}</Overline>
 
-      <h1 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'clamp(1.9rem, 1.3rem + 2.6vw, 3rem)', lineHeight:1.08, letterSpacing:'-0.02em', fontWeight: '400', color: '#2A1D14', marginBottom: '6px' }}>
+      <h1 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem)', lineHeight:1.08, letterSpacing:'-0.02em', fontWeight: '400', color: '#2A1D14', marginBottom: '6px' }}>
         {L('Legg til gjenstand', 'Add item')}
       </h1>
       <p style={{ color: '#4F463A', fontSize: '0.875rem', marginBottom: '12px' }}>
@@ -474,7 +474,7 @@ export default function AddItemPage({ session, profile, onToast, isDemo }) {
         {/* Verdiestimat-resultat */}
         {appraise && (
           <div role="status" style={{ background: '#EEF1E6', border: '2px solid #8A5A34', borderRadius: '12px', padding: '20px' }}>
-            <div style={{ fontFamily: "'Bodoni Moda', 'Times New Roman', serif", fontSize: '1.25rem', color: '#2A1D14', marginBottom: '8px' }}>{appraise.title}</div>
+            <div style={{ fontFamily: 'Karla, sans-serif', fontWeight: 700, fontSize: '1.125rem', color: '#2A1D14', marginBottom: '8px' }}>{appraise.title}</div>
             <p style={{ fontSize: '0.875rem', color: '#2A1D14', lineHeight: 1.6, margin: '0 0 8px' }}>{appraise.body}</p>
             <p style={{ fontSize: '0.8125rem', color: '#4F463A', lineHeight: 1.5, margin: 0 }}>
               {L('Verdien står tom (ukjent) når du lagrer. Etterpå kan dere legge inn solgte priser under «Sammenlign med markedet» på gjenstandssiden, så bygger verdien på dem.',
@@ -486,7 +486,7 @@ export default function AddItemPage({ session, profile, onToast, isDemo }) {
           <div style={{ background: '#EEF1E6', border: '1px solid rgba(42, 29, 20, 0.14)', borderRadius: '12px', padding: '20px' }}>
             <div style={{ fontSize: '0.8125rem', color: '#2F573E', fontWeight: '500', marginBottom: '8px' }}>{L('Veiledende AI-anslag (NOK)', 'Indicative AI estimate (NOK)')}</div>
             {/* Spennet er hovedtallet: ett tall alene gir et inntrykk av presisjon anslaget ikke har */}
-            <div style={{ fontSize: '1.375rem', color: '#2A1D14', fontFamily: "'Bodoni Moda', 'Times New Roman', serif", marginBottom: '4px' }}>{formatRange(aiEstimate.low_nok, aiEstimate.high_nok) || formatNOK(aiEstimate.likely_nok)}</div>
+            <div style={{ fontSize: '1.1875rem', color: '#2A1D14', fontFamily: 'Karla, sans-serif', fontWeight: 700, marginBottom: '4px' }}>{formatRange(aiEstimate.low_nok, aiEstimate.high_nok) || formatNOK(aiEstimate.likely_nok)}</div>
             <div style={{ fontSize: '0.8125rem', color: '#2F573E', marginBottom: '12px' }}>
               {L('Sannsynlig spenn', 'Likely range')}{aiEstimate.likely_nok ? L(` · lagres som ${formatNOK(aiEstimate.likely_nok)}`, ` · saved as ${formatNOK(aiEstimate.likely_nok)}`) : ''}
             </div>

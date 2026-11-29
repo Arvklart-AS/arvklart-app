@@ -26,7 +26,7 @@ export default function ProfileSetupPage({ session, profile, onSaved, onToast })
   return (
     <div style={{ minHeight:'100vh', background:'#F1F3EA', display:'flex', alignItems:'center', justifyContent:'center', padding:'20px', fontFamily:'Karla, sans-serif' }}>
       <div style={{ maxWidth:'400px', width:'100%', background:'#FCFCF9', border:'1px solid rgba(42, 29, 20, 0.14)', borderRadius:'14px', padding:'40px', boxShadow:'0 4px 32px rgba(16, 37, 26, 0.021)' }}>
-        <h2 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'1.5rem', fontWeight:'400', color:'#2A1D14', marginBottom:'8px' }}>{editing ? L('Min profil', 'My profile') : L('Velkommen', 'Welcome')}</h2>
+        <h2 style={{ fontFamily: 'Karla, sans-serif', fontSize:'1.125rem', fontWeight:'400', color:'#2A1D14', marginBottom:'8px' }}>{editing ? L('Min profil', 'My profile') : L('Velkommen', 'Welcome')}</h2>
         <p style={{ color:'#4F463A', fontSize:'0.875rem', lineHeight:'1.6', marginBottom:'28px' }}>{editing ? L('Navnet og fargen vises for de andre i boene dine.', 'Your name and colour are shown to the others in your estates.') : L('Sett opp profilen din så familiemedlemmer vet hvem du er.', 'Set up your profile so family members know who you are.')}</p>
 
         <div style={{ display:'flex', justifyContent:'center', marginBottom:'24px' }}>

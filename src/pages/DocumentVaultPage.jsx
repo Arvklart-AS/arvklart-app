@@ -134,7 +134,7 @@ export default function DocumentVaultPage({ session, onToast }) {
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:'28px', flexWrap:'wrap', gap:'12px' }}>
         <div>
           <Overline>{L('Praktisk', 'Practical')}</Overline>
-          <h1 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'clamp(1.9rem, 1.3rem + 2.6vw, 3rem)', lineHeight:1.08, letterSpacing:'-0.02em', fontWeight:'400', color:'#2A1D14', marginBottom:'4px' }}>{L('Dokumenthvelv', 'Document vault')}</h1>
+          <h1 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem)', lineHeight:1.08, letterSpacing:'-0.02em', fontWeight:'400', color:'#2A1D14', marginBottom:'4px' }}>{L('Dokumenthvelv', 'Document vault')}</h1>
           <p style={{ color:'#4F463A', fontSize:'0.875rem' }}>{L('Lagre og del viktige dokumenter trygt', 'Store and share important documents securely')}</p>
         </div>
         <button onClick={() => fileRef.current.click()} style={{ padding:'9px 18px', background:'#24392A', color:'#F4F2EB', border:'none', borderRadius: '999px', cursor:'pointer', fontSize:'0.875rem', fontFamily:'Karla, sans-serif' }}>
@@ -233,7 +233,7 @@ export default function DocumentVaultPage({ session, onToast }) {
       {/* Bekreft sletting */}
       {confirmDoc && (
         <Modal onClose={() => setConfirmDoc(null)} labelledBy="delete-doc-title">
-            <h3 id="delete-doc-title" style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'1.125rem', fontWeight:'400', color:'#2A1D14', marginBottom:'8px' }}>{L('Slett dokument', 'Delete document')}</h3>
+            <h3 id="delete-doc-title" style={{ fontFamily: 'Karla, sans-serif', fontSize:'1.125rem', fontWeight:'400', color:'#2A1D14', marginBottom:'8px' }}>{L('Slett dokument', 'Delete document')}</h3>
             <p style={{ fontSize:'0.875rem', color:'#2A1D14', marginBottom:'6px' }}>«{confirmDoc.name}»</p>
             <p style={{ fontSize:'0.8125rem', color:'#4F463A', marginBottom:'24px' }}>{L('Kan ikke angres.', 'This cannot be undone.')}</p>
             <div style={{ display:'flex', gap:'10px' }}>
@@ -248,7 +248,7 @@ export default function DocumentVaultPage({ session, onToast }) {
         <Modal onClose={() => setPreview(null)} labelledBy="preview-doc-title" maxWidth={560} overlay="rgba(0,0,0,0.6)">
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:'20px' }}>
               <div>
-                <h3 id="preview-doc-title" style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'1.125rem', fontWeight:'400', color:'#2A1D14', marginBottom:'4px', overflowWrap:'anywhere' }}>{preview.name}</h3>
+                <h3 id="preview-doc-title" style={{ fontFamily: 'Karla, sans-serif', fontSize:'1.125rem', fontWeight:'400', color:'#2A1D14', marginBottom:'4px', overflowWrap:'anywhere' }}>{preview.name}</h3>
                 <p style={{ fontSize:'0.8125rem', color:'#4F463A' }}>{L('Lastet opp av', 'Uploaded by')} {preview.uploader?.display_name || L('et tidligere medlem', 'a former member')} · {new Date(preview.created_at).toLocaleDateString(locale())}</p>
               </div>
               <button onClick={() => setPreview(null)} aria-label={L('Lukk', 'Close')} style={{ background:'none', border:'none', fontSize:'1.5rem', color:'#4F463A', cursor:'pointer', minWidth:'44px', minHeight:'44px' }}>×</button>

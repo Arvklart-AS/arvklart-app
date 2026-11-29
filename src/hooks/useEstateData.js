@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { getEstate, getItems, getCategories, supabase } from '../lib/supabase'
 import { loadStatusExtras } from '../lib/decisions'
-import { proposalForMe } from '../lib/approval'
+import { proposalStatus } from '../lib/approval'
 
 // Henter et bo med gjenstander, kategorier og egen rolle, og laster på nytt når gjenstander, ønsker eller
 // «nei takk» endres (sanntid). Brukes av oversikten (EstatePage) og gjenstandslisten (EstateItemsPage).
@@ -32,7 +32,8 @@ export function useEstateData(estateId, userId, { withProgress = false } = {}) {
     if (!withProgress) return
     const [extras, proposal] = await Promise.all([
       loadStatusExtras(estateId),
-      proposalForMe(estateId, userId).catch(() => null),
+      // Tilstanden til siste forslag (ingen, venter, godkjent, utdatert); needsMyResponse brukes av «Hva gjenstår»
+      proposalStatus(estateId, userId).catch(() => null),
     ])
     if (run !== latest.current) return
     setData(d => ({ ...d, extras, proposal }))

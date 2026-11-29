@@ -78,7 +78,7 @@ export default function ApprovalPanel({ estateId, userId, isAdmin, isDemo, close
 
   return (
     <section aria-labelledby="approval-title" style={{ marginTop: '28px' }}>
-      <h2 id="approval-title" style={{ fontFamily: "'Bodoni Moda', 'Times New Roman', serif", fontSize: '1.25rem', fontWeight: 400, color: '#2A1D14', margin: '0 0 10px' }}>{L('Godkjenning', 'Approval')}</h2>
+      <h2 id="approval-title" style={{ fontFamily: 'Karla, sans-serif', fontSize: '1.125rem', fontWeight: 400, color: '#2A1D14', margin: '0 0 10px' }}>{L('Godkjenning', 'Approval')}</h2>
       <p style={{ ...small, marginBottom: '12px' }}>
         {L('Fordelingen er godkjent når alle beslutningstakerne har godkjent den. Godkjenningen registreres i Arvklart med innloggingen din (e-post og passord). Arvklart verifiserer ikke identitet med BankID.',
           'The distribution is approved when all decision-makers have approved it. The approval is registered in Arvklart with your sign-in (email and password). Arvklart does not verify identity with BankID.')}

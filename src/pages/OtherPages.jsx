@@ -116,7 +116,7 @@ export function CategoriesPage({ onToast }) {
     <div style={{ maxWidth:'520px', margin:'0 auto', padding:'28px 16px', fontFamily:'Karla, sans-serif' }}>
       <button onClick={()=>navigate(`/estate/${id}/admin`)} style={{ background:'none', border:'none', color:'#4F463A', cursor:'pointer', fontSize:'0.8125rem', padding:'0 0 20px', fontFamily:'Karla, sans-serif' }}>{L('← Tilbake til administrasjon', '← Back to administration')}</button>
       <Overline>{L('Boet', 'The estate')}</Overline>
-      <h1 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'clamp(1.9rem, 1.3rem + 2.6vw, 3rem)', lineHeight:1.08, letterSpacing:'-0.02em', fontWeight:'400', color:'#2A1D14', marginBottom:'28px' }}>{L('Kategorier', 'Categories')}</h1>
+      <h1 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem)', lineHeight:1.08, letterSpacing:'-0.02em', fontWeight:'400', color:'#2A1D14', marginBottom:'28px' }}>{L('Kategorier', 'Categories')}</h1>
 
       <div style={{ background:'#FCFCF9', border:'1px solid rgba(42, 29, 20, 0.14)', borderRadius:'12px', padding:'24px', marginBottom:'16px' }}>
         <p style={{ fontSize:'0.8125rem', color:'#4F463A', marginBottom:'14px' }}>{L('Legg til ny kategori:', 'Add a new category:')}</p>
@@ -322,19 +322,19 @@ export function AccountPage({ session, onToast }) {
   return (
     <div style={{ maxWidth: '560px', margin: '0 auto', padding: '40px 20px', fontFamily: 'Karla, sans-serif' }}>
       <Overline>{L('Konto', 'Account')}</Overline>
-      <h1 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'clamp(1.9rem, 1.3rem + 2.6vw, 3rem)', lineHeight:1.08, letterSpacing:'-0.02em', fontWeight: '400', color: '#2A1D14', marginBottom: '6px' }}>{L('Min konto', 'My account')}</h1>
+      <h1 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem)', lineHeight:1.08, letterSpacing:'-0.02em', fontWeight: '400', color: '#2A1D14', marginBottom: '6px' }}>{L('Min konto', 'My account')}</h1>
       <p style={{ color: '#4F463A', fontSize: '0.875rem', marginBottom: '32px' }}>{session.user.email}</p>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
 
         <div style={{ background: '#FCFCF9', border: '1px solid rgba(42, 29, 20, 0.14)', borderRadius: '12px', padding: '24px' }}>
-          <h2 style={{ fontFamily: "'Bodoni Moda', 'Times New Roman', serif", fontSize: '1.0625rem', fontWeight: '400', color: '#2A1D14', marginBottom: '12px' }}>{L('Visning', 'Display')}</h2>
+          <h2 style={{ fontFamily: 'Karla, sans-serif', fontSize: '1.0625rem', fontWeight: '400', color: '#2A1D14', marginBottom: '12px' }}>{L('Visning', 'Display')}</h2>
           <TextSizeControl />
           <p style={{ fontSize: '0.8125rem', color: '#4F463A', marginTop: '10px', lineHeight: 1.5 }}>{L('Gjelder på denne enheten. Teksten følger også tekststørrelsen du har valgt på telefonen.', 'Applies on this device. The text also follows the text size you have chosen on your phone.')}</p>
         </div>
 
         {/* Språk per konto: følger brukeren til andre enheter. Endrer ikke det som er lagret i boet. */}
         <fieldset style={{ background: '#FCFCF9', border: '1px solid rgba(42, 29, 20, 0.14)', borderRadius: '12px', padding: '24px', margin: 0 }}>
-          <legend style={{ fontFamily: "'Bodoni Moda', 'Times New Roman', serif", fontSize: '1.0625rem', fontWeight: '400', color: '#2A1D14', padding: '0 4px' }}>{L('Språk', 'Language')}</legend>
+          <legend style={{ fontFamily: 'Karla, sans-serif', fontSize: '1.0625rem', fontWeight: '400', color: '#2A1D14', padding: '0 4px' }}>{L('Språk', 'Language')}</legend>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '4px' }}>
             {[['no', 'Norsk'], ['en', 'English']].map(([code, label]) => (
               <label key={code} style={{ display: 'flex', alignItems: 'center', gap: '8px', minHeight: '44px', padding: '8px 14px', border: `2px solid ${getLang() === code ? '#2F573E' : 'rgba(42, 29, 20, 0.14)'}`, borderRadius: '8px', cursor: 'pointer', fontSize: '0.9375rem', color: '#2A1D14' }}>
@@ -348,7 +348,7 @@ export function AccountPage({ session, onToast }) {
         </fieldset>
 
         <div style={{ background: '#FCFCF9', border: '1px solid rgba(42, 29, 20, 0.14)', borderRadius: '12px', padding: '24px' }}>
-          <h2 style={{ fontFamily: "'Bodoni Moda', 'Times New Roman', serif", fontSize: '1.0625rem', fontWeight: '400', color: '#2A1D14', marginBottom: '6px' }}>{L('Last ned dine data', 'Download your data')}</h2>
+          <h2 style={{ fontFamily: 'Karla, sans-serif', fontSize: '1.0625rem', fontWeight: '400', color: '#2A1D14', marginBottom: '6px' }}>{L('Last ned dine data', 'Download your data')}</h2>
           <p style={{ fontSize: '0.875rem', color: '#2A1D14', marginBottom: '16px', lineHeight: '1.6' }}>{L('Last ned personopplysningene vi har om deg som PDF: profil, bo du er med i, interesser, kommentarer, gjenstander og dokumenter du har lagt inn, og tilbakemeldinger.', 'Download the personal data we hold about you as a PDF: profile, estates you belong to, interests, comments, items and documents you have added, and feedback.')}</p>
           <button onClick={exportData} disabled={exporting} style={{ padding: '10px 20px', background: '#24392A', color: '#F4F2EB', border: 'none', borderRadius: '999px', cursor: 'pointer', fontSize: '0.875rem', fontFamily: 'Karla, sans-serif' }}>
             {exporting ? L('Eksporterer…', 'Exporting…') : L('Last ned mine data', 'Download my data')}
@@ -356,7 +356,7 @@ export function AccountPage({ session, onToast }) {
         </div>
 
         <div style={{ background: '#FCFCF9', border: '1px solid rgba(42, 29, 20, 0.14)', borderRadius: '12px', padding: '24px' }}>
-          <h2 style={{ fontFamily: "'Bodoni Moda', 'Times New Roman', serif", fontSize: '1.0625rem', fontWeight: '400', color: '#2A1D14', marginBottom: '6px' }}>{L('Samtykke til AI-analyse', 'Consent to AI analysis')}</h2>
+          <h2 style={{ fontFamily: 'Karla, sans-serif', fontSize: '1.0625rem', fontWeight: '400', color: '#2A1D14', marginBottom: '6px' }}>{L('Samtykke til AI-analyse', 'Consent to AI analysis')}</h2>
           <p style={{ fontSize: '0.875rem', color: '#2A1D14', marginBottom: '12px', lineHeight: '1.6' }}>
             {aiConsent
               ? L('Du har samtykket til at bilder og beskrivelser sendes til Anthropic når du bruker AI-analyse eller verdiestimat i denne nettleseren.', 'You have consented to photos and descriptions being sent to Anthropic when you use AI analysis or value estimates in this browser.')
@@ -368,13 +368,13 @@ export function AccountPage({ session, onToast }) {
         </div>
 
         <div style={{ background: '#FCFCF9', border: '1px solid rgba(42, 29, 20, 0.14)', borderRadius: '12px', padding: '24px' }}>
-          <h2 style={{ fontFamily: "'Bodoni Moda', 'Times New Roman', serif", fontSize: '1.0625rem', fontWeight: '400', color: '#2A1D14', marginBottom: '6px' }}>{L('Personvern og vilkår', 'Privacy and terms')}</h2>
+          <h2 style={{ fontFamily: 'Karla, sans-serif', fontSize: '1.0625rem', fontWeight: '400', color: '#2A1D14', marginBottom: '6px' }}>{L('Personvern og vilkår', 'Privacy and terms')}</h2>
           <p style={{ fontSize: '0.875rem', color: '#2A1D14', marginBottom: '12px', lineHeight: '1.6' }}>{L('Les vår personvernerklæring og vilkår for bruk av tjenesten.', 'Read our privacy policy and terms of use for the service.')}</p>
           <a href="/personvern" style={{ fontSize: '0.875rem', color: '#2F573E' }}>{L('Åpne personvernerklæring →', 'Open privacy policy →')}</a>
         </div>
 
         <div style={{ background: '#FCFCF9', border: '1px solid #9A3B2E', borderRadius: '12px', padding: '24px' }}>
-          <h2 style={{ fontFamily: "'Bodoni Moda', 'Times New Roman', serif", fontSize: '1.0625rem', fontWeight: '400', color: '#9A3B2E', marginBottom: '6px' }}>{L('Slett konto', 'Delete account')}</h2>
+          <h2 style={{ fontFamily: 'Karla, sans-serif', fontSize: '1.0625rem', fontWeight: '400', color: '#9A3B2E', marginBottom: '6px' }}>{L('Slett konto', 'Delete account')}</h2>
           <p style={{ fontSize: '0.875rem', color: '#2A1D14', marginBottom: '16px', lineHeight: '1.6' }}>{L('Sletter kontoen og personopplysningene dine permanent. Bo der du er eneste medlem, slettes med bilder og dokumenter. Bo du deler med andre, beholdes for dem: ønskene, kommentarene og profilen din slettes, mens gjenstander, bilder og dokumenter du har lagt inn, blir værende uten navnet ditt, og verdiforslagene og stemmene dine blir stående uten navnet ditt. Står du på listen over personer i boet, blir det som er registrert om deg der (navn, e-post, relasjon og andel) og om fordelingen (tildelinger og godkjenninger) stående til boet slettes. Er du eneste administrator, overtar den som har vært lengst med.', 'Permanently deletes your account and your personal data. Estates where you are the only member are deleted with photos and documents. Estates you share with others are kept for them: your wishes, comments and profile are deleted, while items, photos and documents you added remain without your name, and your value suggestions and votes remain without your name. If you are on the list of people in the estate, what is registered about you there (name, email, relationship and share) and about the distribution (assignments and approvals) remains until the estate is deleted. If you are the only administrator, the member who has been there longest takes over.')}</p>
           {!confirmDelete ? (
             <button onClick={() => setConfirmDelete(true)} style={{ padding: '10px 20px', background: 'none', border: '1px solid #9A3B2E', color: '#9A3B2E', borderRadius: '999px', cursor: 'pointer', fontSize: '0.875rem', fontFamily: 'Karla, sans-serif' }}>{L('Slett min konto', 'Delete my account')}</button>
