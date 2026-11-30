@@ -3,20 +3,29 @@
 // og gjenstandens ai_analysis (AI-vurderingen og familiens rettelser) når den finnes.
 //
 // Arvklart har ikke tilgang til markedsdata (FINN m.fl. har ikke gitt tilgang), så et AI-anslag er modellens egen
-// gjetning. Kalibreringen mot 20 solgte gjenstander (scripts/kalibrering/, 2026-11-19) viste at den bommer mest, og oftest for lavt,
-// der signatur, ekthet, metall og etterspørsel avgjør prisen: sølv (12 ganger for lavt), sølje og ur (3–4 ganger),
-// også når merket var kjent. Derfor:
-// - 'instead': ren AI-gjetning (ingen sammenligninger fra familien) som er over 10 000 kr, er kunst, smykker/ur eller
-//   samleobjekter, eller kan være sølv eller gull. Beløpet vises ikke og lagres ikke som verdi; familien rådes til å
-//   få gjenstanden vurdert, sjekke stempelet eller finne solgte priser selv.
-// - 'suggest': beløpet vises (som spenn), med en merknad om takst. Gjelder anslag fra familiens sammenligninger i
-//   de samme tilfellene.
+// gjetning. Kalibreringen mot 86 solgte gjenstander (scripts/kalibrering/, 2026-11-30) målte hva regelen er verdt: å holde tilbake
+// noe som helst flytter medianbommen blant de viste beløpene fra 1,84× til 1,75×, men å holde tilbake mer enn rundt
+// en femtedel kjøper ingenting målbart. Den forrige regelen skjulte 48 % av anslagene, og 32 % av dem bommet under
+// 1,5× — de ble skjult unødig. Derfor er regelen smalere nå:
+// - 'instead': ren AI-gjetning (ingen sammenligninger fra familien) som er over 10 000 kr, er kunst eller smykker/ur,
+//   eller kan være sølv eller gull uten at familien har svart på «Er det ekte sølv?». Beløpet vises ikke og lagres
+//   ikke som verdi; familien rådes til å få gjenstanden vurdert, sjekke stempelet eller finne solgte priser selv.
+// - 'suggest': beløpet vises (som spenn), med en merknad. Gjelder anslag fra familiens sammenligninger i de samme
+//   tilfellene, og gjenstander der familien har bekreftet sølv eller gull.
 // - 'none': spennet vises.
+//
+// Hva som ble tatt ut, og hvorfor:
+// - Samleobjekter: den beste kategorien i settet (median bom 1,15×, mot 1,84× samlet). Ingen tallmessig grunn til å
+//   skjule dem. Kunst er fortsatt klart verst (2,35×, 68 % mer enn dobbelt feil) og skjules.
+// - Edelmetall som familien har bekreftet: delregelen skjulte 12 anslag med median bom 1,63×, og halvparten av dem
+//   bommet under 1,5×. Har familien oppgitt finhet og vekt, viser metallverdien (src/lib/verdi/metalValue.js) dem gulvet
+//   ved tallet, og 12×-bommen på sølvbestikk fra forrige kalibrering reproduserte ikke: sølv var nå en av de beste
+//   kategoriene (1,43×). Er metallet bare AI-ens gjetning, holdes tallet fortsatt tilbake.
 import { formatNOK } from '../oversettelse/format.js'
 import { L } from '../oversettelse/lang.js'
 import { effectiveIdentification } from '../ai/aiCorrections.js'
 
-export const APPRAISE_CATEGORIES = ['art', 'jewelry_watches', 'collectibles']
+export const APPRAISE_CATEGORIES = ['art', 'jewelry_watches']
 export const APPRAISE_ABOVE_NOK = 10000
 
 const isAppraiseCategory = x => APPRAISE_CATEGORIES.includes(x?.basis?.category_key)
@@ -65,10 +74,17 @@ export function preciousMetal(record) {
   return null
 }
 
-// AI-en gir ikke tall for denne gjenstanden, ut fra vurderingen alene: mulig sølv eller gull, eller kunst, smykker/ur
-// og samleobjekter. Brukes på gjenstandssiden, så arvingene kan foreslå en verdi selv der AI-tallet holdes tilbake.
+// Mulig sølv eller gull som familien ikke har bekreftet. Da er materialet bare AI-ens gjetning fra bilder, og den
+// kan ikke se forskjell på sølv og forsølvet. Har familien svart på «Er det ekte sølv?», regnes metallet som kjent.
+const unconfirmedMetal = record => {
+  const metal = preciousMetal(record)
+  return !!metal && !metal.answered
+}
+
+// AI-en gir ikke tall for denne gjenstanden, ut fra vurderingen alene: ubekreftet sølv eller gull, eller kunst og
+// smykker/ur. Brukes på gjenstandssiden, så arvingene kan foreslå en verdi selv der AI-tallet holdes tilbake.
 export const withheldFor = record =>
-  !!preciousMetal(record) || APPRAISE_CATEGORIES.includes(record?.ai?.suggestion?.category_key)
+  unconfirmedMetal(record) || APPRAISE_CATEGORIES.includes(record?.ai?.suggestion?.category_key)
 
 export function valueAdvice(x, record = null) {
   if (!x || (x.status && x.status !== 'ok')) return 'none'
@@ -76,8 +92,10 @@ export function valueAdvice(x, record = null) {
   if (!(likely > 0)) return 'none'
   // Eldre svar uten method er AI-anslag; market_sold / market_asking bygger på familiens sammenligninger
   const isModel = !x.method || x.method === 'model'
-  const risky = likely > APPRAISE_ABOVE_NOK || isAppraiseCategory(x) || !!preciousMetal(record)
+  const risky = likely > APPRAISE_ABOVE_NOK || isAppraiseCategory(x) || unconfirmedMetal(record)
   if (risky) return isModel ? 'instead' : 'suggest'
+  // Familien har bekreftet sølv eller gull: beløpet vises, med merknad om å sammenligne med metallverdien
+  if (preciousMetal(record)) return 'suggest'
   return 'none'
 }
 
@@ -105,8 +123,8 @@ export function appraiseText(x, record = null) {
     ? {
         title: L('Kan ha reell verdi – få den vurdert', 'May have real value – get it appraised'),
         body: L(
-          'For kunst, smykker og samleobjekter avgjør signatur, ekthet, materiale og etterspørsel prisen, og et AI-anslag kan bomme med mye, også når merket er kjent. Få gjenstanden vurdert av en takstmann eller et auksjonshus, eller finn hva tilsvarende faktisk er solgt for.',
-          'For art, jewellery and collectibles the price depends on signature, authenticity, material and demand, and an AI estimate can be far off, even when the maker is known. Have the item appraised by a valuer or an auction house, or find out what similar items have actually sold for.',
+          'For kunst, smykker og ur avgjør signatur, ekthet, materiale og etterspørsel prisen, og et AI-anslag kan bomme med mye, også når merket er kjent. Få gjenstanden vurdert av en takstmann eller et auksjonshus, eller finn hva tilsvarende faktisk er solgt for.',
+          'For art, jewellery and watches the price depends on signature, authenticity, material and demand, and an AI estimate can be far off, even when the maker is known. Have the item appraised by a valuer or an auction house, or find out what similar items have actually sold for.',
         ),
       }
     : {
@@ -120,9 +138,15 @@ export function appraiseText(x, record = null) {
 
 // Merknaden når beløpet vises, men en takst kan gi et sikrere tall ('suggest')
 export function suggestText(x, record = null) {
-  if (preciousMetal(record)) return L('Sølv og gull: sjekk stempelet, og få det gjerne vurdert av en gullsmed.', 'Silver and gold: check the stamp, and consider having it assessed by a goldsmith.')
+  const metal = preciousMetal(record)
+  if (metal) {
+    return metal.answered
+      ? L('Dere har oppgitt ekte sølv eller gull. Sammenlign beløpet med metallverdien, og få det gjerne bekreftet av en gullsmed.',
+          'You have stated solid silver or gold. Compare the amount with the metal value, and consider having it confirmed by a goldsmith.')
+      : L('Sølv og gull: sjekk stempelet, og få det gjerne vurdert av en gullsmed.', 'Silver and gold: check the stamp, and consider having it assessed by a goldsmith.')
+  }
   return isAppraiseCategory(x)
-    ? L('For kunst, smykker og samleobjekter kan en takst gi et sikrere tall.', 'For art, jewellery and collectibles an appraisal can give a more reliable figure.')
+    ? L('For kunst, smykker og ur kan en takst gi et sikrere tall.', 'For art, jewellery and watches an appraisal can give a more reliable figure.')
     : L('Over 10 000 kr lønner det seg å få en takst før dere fordeler.', 'Above NOK 10,000 it pays to get an appraisal before you share things out.')
 }
 
