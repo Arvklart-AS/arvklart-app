@@ -1,5 +1,7 @@
 # Stripe – det som gjenstår
 
+> **Status 2026-11-30:** live. Testet i sandkassen (betaling → webhook → bo opprettet). Supabase bruker live-verdiene: en begrenset live-nøkkel (`rk_live_…`, kan opprette Checkout-økter), prisen `price_1Uhbkp7UYwZLsOnaEYouZdZW` (produktet «Arvklart», 1 990 NOK, engangspris), live-webhooken `we_1UhcfJ7UYwZLsOnapfbd4FK5` og `CHECKOUT_ORIGINS=https://www.arvklart.no`. Forhåndsvisningene kan derfor ikke starte betalinger. Sandkassen («Arvklart AS sandbox») har sin egen pris og webhook, som er klare hvis forhåndsvisningene skal testes igjen: bytt da hemmelighetene tilbake til sandkassen. Det som fortsatt står åpent, er under «Bør avklares før live».
+
 Betaling for nye bo med Stripe Checkout (Stripes egen betalingsside). Et nytt bo koster **1 990 kr** (engangsbeløp per bo). Demoen kan ikke kjøpe, og bo som finnes fra før, er fortsatt gratis. Denne fila er stedet for alt som må gjøres før betalingen virker og før den går live.
 
 ## Verdier som må settes
