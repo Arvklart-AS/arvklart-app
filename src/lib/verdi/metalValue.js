@@ -8,6 +8,7 @@
 // Regnes bare når familien selv har oppgitt både finhet og vekt (aldri ut fra AI-ens gjetning eller et stempel
 // AI-en har lest), og bare med en pris som er høyst 60 dager gammel.
 import { METAL_PRICES } from './metalPrices.js'
+import { withCorrections } from '../ai/aiCorrections.js'
 
 export const MAX_PRICE_AGE_DAYS = 60
 
@@ -15,6 +16,26 @@ export const MAX_PRICE_AGE_DAYS = 60
 const GOLD_KARAT = { 8: 333, 9: 375, 10: 417, 14: 585, 18: 750, 20: 833, 21: 875, 22: 916, 23: 958, 24: 999 }
 const GOLD_FINE = [333, 375, 417, 585, 750, 833, 875, 916, 958, 999]
 const SILVER_FINE = [800, 813, 826, 830, 835, 875, 900, 925, 935, 958, 999]
+
+// Stemplene familien får velge mellom i «Er det ekte sølv?» (src/components/MetalQuestion.jsx).
+// Før dette var stempelet et fritekstfelt som de fleste lot stå tomt, og uten finhet regnes ingen
+// metallverdi. I kalibreringen mot 86 solgte gjenstander slo det ut på nettopp sølvbestikk: annonsen
+// oppga «166 g sølv» uten finhet, og gjenstanden fikk derfor ingen metallverdi i det hele tatt.
+export const STAMP_CHOICES = {
+  silver: [{ stamp: '830S', fineness: 830 }, { stamp: '925S', fineness: 925 }, { stamp: 'Sterling', fineness: 925 }, { stamp: '800S', fineness: 800 }],
+  gold: [{ stamp: '14K', fineness: 585 }, { stamp: '18K', fineness: 750 }, { stamp: '9K', fineness: 375 }, { stamp: '21K', fineness: 875 }],
+}
+
+const FINE = { silver: SILVER_FINE, gold: GOLD_FINE }
+// Familiens svar lagret som tall, ikke som tekst vi må tolke på nytt: { kind, fineness, grams }
+const readStructured = m => {
+  if (!m || typeof m !== 'object') return null
+  const kind = m.kind === 'gold' || m.kind === 'silver' ? m.kind : null
+  const fineness = Number(m.fineness)
+  const grams = Number(m.grams)
+  if (!kind || !FINE[kind].includes(fineness) || !(grams > 0 && grams < 100000)) return null
+  return { kind, fineness, grams }
+}
 
 const norm = s => (typeof s === 'string' ? s.toLocaleLowerCase('nb') : '')
 // Svar som ikke er ekte metall, eller der familien ikke vet
@@ -55,6 +76,24 @@ export function parseMetal(text) {
   return { kind, fineness, grams: grams > 0 && grams < 100000 ? grams : null }
 }
 
+// Lagrer familiens svar på «Er det ekte sølv?» begge veier: som teksten i corrections.material (den familien
+// leser, og den preciousMetal i valueAdvice.js bygger på), og som tall i corrections.metal når de har oppgitt
+// både finhet og vekt. Tallene er fasiten for metallverdien, så vi aldri er avhengige av å tolke vår egen tekst.
+// corrections.metal er ikke et identifikasjonsfelt: applyCorrections i _shared/analysis.ts leser bare de feltene
+// den kjenner og lar resten stå, slik corrections.references alt ligger der.
+export function withMetalAnswer(record, { text, kind, fineness, grams }, userId, at = new Date().toISOString()) {
+  const next = withCorrections(record, { material: text }, userId, at)
+  if (!next) return null
+  const fields = readStructured({ kind, fineness, grams })
+  if (!fields) {
+    // Uten finhet eller vekt: ta bort et eldre talsvar, så det ikke overlever et nytt, vagere svar
+    if (!next.corrections?.metal) return next
+    const { metal, ...rest } = next.corrections
+    return { ...next, corrections: rest }
+  }
+  return { ...next, corrections: { ...next.corrections, metal: { ...fields, by: userId, at } } }
+}
+
 const daysBetween = (from, to) => (to.getTime() - Date.parse(`${from}T00:00:00Z`)) / 86_400_000
 
 // { kind, fineness, grams, value, perGram, date, bound } eller null.
@@ -62,7 +101,9 @@ const daysBetween = (from, to) => (to.getTime() - Date.parse(`${from}T00:00:00Z`
 export function metalValue(record, { prices = METAL_PRICES, today = new Date() } = {}) {
   const answer = record?.corrections?.material
   if (!answer || typeof answer !== 'object' || typeof answer.value !== 'string') return null
-  const m = parseMetal(answer.value)
+  // Familiens svar som tall når det finnes (corrections.metal, fra MetalQuestion), ellers tolkes teksten.
+  // Eldre svar har bare teksten, og skal fortsatt virke.
+  const m = readStructured(record?.corrections?.metal) || parseMetal(answer.value)
   if (!m?.fineness || !m.grams) return null
   const perGram = Number(prices?.[m.kind])
   if (!(perGram > 0) || !prices?.date || !/^\d{4}-\d{2}-\d{2}$/.test(prices.date)) return null

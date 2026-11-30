@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { L } from '../../lib/oversettelse/lang'
 import { MAX_CORRECTION_LENGTH } from '../../lib/ai/aiCorrections'
+import { STAMP_CHOICES, parseMetal } from '../../lib/verdi/metalValue'
 import { C } from '../../lib/utseende/estateTheme'
 
 // «Er det ekte sølv?»: vises når gjenstanden kan være sølv eller gull (preciousMetal i src/lib/verdi/valueAdvice.js) og
@@ -10,7 +11,8 @@ import { C } from '../../lib/utseende/estateTheme'
 // Svaret «vet ikke» lagres også, så spørsmålet ikke kommer igjen, men rådet om å sjekke stempelet gjelder fortsatt.
 export default function MetalQuestion({ metal, onAnswer, disabled = false, idPrefix = 'metal' }) {
   const [stamped, setStamped] = useState(null) // 'silver' | 'gold' når familien har sagt at det har stempel
-  const [stamp, setStamp] = useState('')
+  const [stamp, setStamp] = useState('')   // valgt blant de vanlige stemplene
+  const [other, setOther] = useState('')   // skrevet selv, for stempler som ikke står i listen
   const [grams, setGrams] = useState('')
   const [saving, setSaving] = useState(false)
   if (!metal) return null
@@ -18,16 +20,22 @@ export default function MetalQuestion({ metal, onAnswer, disabled = false, idPre
   const gold = metal.kind === 'gold'
   const choices = metal.kind === 'precious' ? ['silver', 'gold'] : [gold ? 'gold' : 'silver']
   const metalName = k => (k === 'gold' ? L('Gull', 'Gold') : L('Sølv', 'Silver'))
-  const answer = async text => {
+  const answer = async (text, fields = null) => {
     setSaving(true)
-    try { await onAnswer(text.slice(0, MAX_CORRECTION_LENGTH)) } finally { setSaving(false) }
+    try { await onAnswer(text.slice(0, MAX_CORRECTION_LENGTH), fields) } finally { setSaving(false) }
   }
   const saveStamped = e => {
     e.preventDefault()
     const g = grams.trim().replace(',', '.')
-    const weight = /^\d+(\.\d+)?$/.test(g) && Number(g) > 0 ? `, ${grams.trim()} g` : ''
-    const mark = stamp.trim() ? ` ${stamp.trim()}` : L(' med stempel', ' with hallmark')
-    answer(`${metalName(stamped)}${mark}${weight}`)
+    const gramsNum = /^\d+(\.\d+)?$/.test(g) && Number(g) > 0 ? Number(g) : null
+    const weight = gramsNum ? `, ${grams.trim()} g` : ''
+    const written = stamp || other.trim()
+    const mark = written ? ` ${written}` : L(' med stempel', ' with hallmark')
+    const text = `${metalName(stamped)}${mark}${weight}`
+    // Finheten fra knappen familien valgte, ellers lest ut av det de skrev selv (813S, 935 …).
+    // Tallene lagres ved siden av teksten, så metallverdien ikke avhenger av å tolke vår egen setning.
+    const fineness = STAMP_CHOICES[stamped].find(c => c.stamp === stamp)?.fineness ?? parseMetal(text)?.fineness ?? null
+    answer(text, fineness && gramsNum ? { kind: stamped, fineness, grams: gramsNum } : null)
   }
 
   const title = metal.kind === 'precious' ? L('Er det sølv eller gull?', 'Is it silver or gold?') : gold ? L('Er det ekte gull?', 'Is it real gold?') : L('Er det ekte sølv?', 'Is it real silver?')
@@ -45,14 +53,30 @@ export default function MetalQuestion({ metal, onAnswer, disabled = false, idPre
       </p>
       {stamped ? (
         <form onSubmit={saveStamped} style={{ display: 'grid', gap: '8px' }}>
-          <label htmlFor={`${idPrefix}-stamp`} style={{ display: 'grid', gap: '4px', fontSize: '0.8125rem', fontWeight: 600, color: C.lin }}>
-            {L('Hva står det i stempelet? (valgfritt)', 'What does the stamp say? (optional)')}
-            <input id={`${idPrefix}-stamp`} value={stamp} maxLength={30} autoComplete="off" disabled={off} onChange={e => setStamp(e.target.value)}
-              placeholder={stamped === 'gold' ? L('f.eks. 18K eller 750', 'e.g. 18K or 750') : L('f.eks. 830S eller 925S', 'e.g. 830S or 925S')} style={input} />
-          </label>
+          <fieldset style={{ border: 0, padding: 0, margin: 0, display: 'grid', gap: '6px' }}>
+            <legend style={{ padding: 0, fontSize: '0.8125rem', fontWeight: 600, color: C.lin }}>{L('Hva står det i stempelet?', 'What does the stamp say?')}</legend>
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+              {STAMP_CHOICES[stamped].map(c => (
+                <button key={c.stamp} type="button" disabled={off} aria-pressed={stamp === c.stamp}
+                  onClick={() => { setStamp(stamp === c.stamp ? '' : c.stamp); setOther('') }}
+                  style={stamp === c.stamp ? { ...btn, background: C.mose, color: C.natt, border: 'none', fontWeight: 600 } : btn}>
+                  {c.stamp}
+                </button>
+              ))}
+            </div>
+            <label htmlFor={`${idPrefix}-stamp`} style={{ display: 'grid', gap: '4px', fontSize: '0.8125rem', color: C.linDempet }}>
+              {L('Står det noe annet? Skriv det her', 'Does it say something else? Write it here')}
+              <input id={`${idPrefix}-stamp`} value={other} maxLength={30} autoComplete="off" disabled={off}
+                onChange={e => { setOther(e.target.value); if (e.target.value.trim()) setStamp('') }}
+                placeholder={stamped === 'gold' ? L('f.eks. 22K', 'e.g. 22K') : L('f.eks. 813S', 'e.g. 813S')} style={input} />
+            </label>
+          </fieldset>
           <label htmlFor={`${idPrefix}-grams`} style={{ display: 'grid', gap: '4px', fontSize: '0.8125rem', fontWeight: 600, color: C.lin }}>
-            {L('Vekt i gram (valgfritt, kjøkkenvekt holder)', 'Weight in grams (optional, a kitchen scale will do)')}
+            {L('Vekt i gram', 'Weight in grams')}
             <input id={`${idPrefix}-grams`} value={grams} inputMode="decimal" maxLength={10} autoComplete="off" disabled={off} onChange={e => setGrams(e.target.value)} style={input} />
+            <span style={{ fontSize: '0.75rem', color: C.linDempet, fontWeight: 400, lineHeight: 1.5 }}>
+              {L('En kjøkkenvekt holder. Stempel og vekt sammen gir dere hva metallet alene er verdt.', 'A kitchen scale will do. The stamp and the weight together give you what the metal alone is worth.')}
+            </span>
           </label>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             <button type="submit" disabled={off} style={{ ...btn, background: C.lin, color: C.natt, border: 'none', fontWeight: 600 }}>{saving ? L('Lagrer …', 'Saving …') : L('Lagre', 'Save')}</button>

@@ -438,7 +438,8 @@ await run('E6: kan være sølv: ikke noe AI-tall, spørsmålet om stempel og vek
   await page.getByText('Sølv eller forsølvet? Det avgjør verdien', { exact: false }).waitFor()
   assert.equal(await page.getByText('Veiledende AI-anslag, ikke en dokumentert markedsverdi', { exact: false }).count(), 0, 'AI-tallet ble vist for mulig sølv')
   await page.getByRole('button', { name: 'Sølv, med stempel' }).click()
-  await page.getByLabel(/Hva står det i stempelet/).fill('830S')
+  // Stempelet velges med en knapp: fritekstfeltet sto tomt for de fleste, og uten finhet regnes ingen metallverdi
+  await page.getByRole('button', { name: '830S', exact: true }).click()
   await page.getByLabel(/Vekt i gram/).fill('166')
   await page.getByRole('button', { name: 'Lagre', exact: true }).click()
   await page.getByRole('heading', { name: 'Er det ekte sølv?' }).waitFor({ state: 'detached' })
@@ -448,6 +449,10 @@ await run('E6: kan være sølv: ikke noe AI-tall, spørsmålet om stempel og vek
   await page.getByText('✓ 1 gjenstand lagt til i boet').waitFor()
   const body = calls.insertBodies[0]
   assert.equal(body.ai_analysis.corrections.material.value, 'Sølv 830S, 166 g')
+  // Tallene lagres ved siden av teksten, så metallverdien ikke avhenger av å tolke vår egen setning
+  assert.equal(body.ai_analysis.corrections.metal.fineness, 830)
+  assert.equal(body.ai_analysis.corrections.metal.grams, 166)
+  assert.equal(body.ai_analysis.corrections.metal.kind, 'silver')
   assert.equal(body.ai_analysis.ai.identification.material.value, 'Forsølvet metall', 'AI-forslaget ble endret')
   assert.equal(body.estimated_value, null)
   await ctx.close()

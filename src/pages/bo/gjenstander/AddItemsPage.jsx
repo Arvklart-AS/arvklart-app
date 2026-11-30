@@ -18,6 +18,7 @@ import { AiConsent, DemoNotice } from '../../../components/gjenstand/AiDialogs'
 import AnalysisDetails from '../../../components/gjenstand/AnalysisDetails'
 import AiCorrectionsForm from '../../../components/gjenstand/AiCorrectionsForm'
 import { withCorrections } from '../../../lib/ai/aiCorrections'
+import { withMetalAnswer } from '../../../lib/verdi/metalValue'
 import CameraCapture from '../../../components/gjenstand/CameraCapture'
 import { appraiseText, formatRange, preciousMetal, suggestText, valueAdvice } from '../../../lib/verdi/valueAdvice'
 import MetalQuestion from '../../../components/verdi/MetalQuestion'
@@ -996,11 +997,15 @@ function DraftCard({ draft: d, index, categories, locked, userId, onChange, onRe
   const [fixing, setFixing] = useState(false)
   // Rettet identifikasjon gjør et AI-anslag utdatert: anslaget fjernes, så «Anslå verdi» kan brukes på nytt.
   // Står AI-ens verdi fortsatt i feltet, tømmes det også (tomt er ukjent verdi, ikke 0 kr).
-  const saveFix = values => {
-    setFixing(false)
-    const next = withCorrections(d.analysis, values, userId)
+  const applyFix = next => {
     if (next) onChange(aiValue ? { analysis: next, estimate: null, estimateMissing: null, appraise: null, value: '' } : { analysis: next, estimate: null, estimateMissing: null, appraise: null })
   }
+  const saveFix = values => {
+    setFixing(false)
+    applyFix(withCorrections(d.analysis, values, userId))
+  }
+  // Svaret på «Er det ekte sølv?» lagres som teksten og, når finhet og vekt er oppgitt, som tall (metalValue.js)
+  const saveMetal = (text, fields) => applyFix(withMetalAnswer(d.analysis, { text, ...fields }, userId))
   const multiple = ai ? multipleItemsText(ai) : ''
   // Kan være sølv eller gull: spør om stempel og vekt (svaret lagres som rettelse av materialet, som saveFix)
   const metal = preciousMetal(d.analysis)
@@ -1080,7 +1085,7 @@ function DraftCard({ draft: d, index, categories, locked, userId, onChange, onRe
           {multiple}{d.photos.length > 1 ? ` ${L('Du kan også dele opp kortet nedenfor.', 'You can also split the card below.')}` : ''}
         </p>
       )}
-      {metal && !metal.answered && !disabled && <MetalQuestion metal={metal} idPrefix={`metal-${d.key}`} onAnswer={text => saveFix({ material: text })} />}
+      {metal && !metal.answered && !disabled && <MetalQuestion metal={metal} idPrefix={`metal-${d.key}`} onAnswer={(text, fields) => saveMetal(text, fields)} />}
       {metal?.answered && <MetalValueNote record={d.analysis} idPrefix={`metal-value-${d.key}`} />}
       {(d.estimate || d.estimating) && valueField}
       {d.appraise && !d.estimate && !d.estimating && (
