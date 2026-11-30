@@ -14,8 +14,11 @@ async function invoke(body) {
   if (!error) return data
   let details = null
   try { details = await error.context?.json() } catch { /* ikke JSON */ }
+  // Feilen i konsollen, så den kan feilsøkes (koden fra funksjonen, eller HTTP-status når funksjonen ikke svarte selv)
+  console.error('estate-checkout:', error.context?.status, details || error.message)
   const err = new Error(details?.code || error.message)
-  err.code = details?.code
+  // 404: funksjonen er ikke satt opp (ikke deployet) – betaling er ikke tilgjengelig
+  err.code = details?.code || (error.context?.status === 404 ? 'payment_unavailable' : undefined)
   throw err
 }
 
