@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { supabase, upsertProfile } from './lib/supabase'
 import { PlanProvider } from './hooks/usePlan'
@@ -23,7 +23,7 @@ import { L } from './lib/lang'
 import RouteMeta from './seo/RouteMeta'
 import { APP_HOME, HOME, LANDING_STATE } from './lib/routes'
 import AnalyticsConsent from './components/AnalyticsConsent'
-import { isLightAppPath, appDarkCss } from './lib/estateTheme'
+import { isLightAppPath, appCss } from './lib/estateTheme'
 // Den innloggede appen lastes ved behov; offentlige sider over er i hovedfilen (forhåndsrendres og hydreres)
 import {
   ProfileSetupPage, EstatesPage, EstatePage, EstateItemsPage, ItemDetailPage, AddItemPage, AddItemsPage, SwipePage, EditItemPage, AdminPage,
@@ -31,6 +31,10 @@ import {
   preloadAppPages,
 } from './appPages'
 import PageErrorBoundary, { PageLoading } from './components/PageErrorBoundary'
+// Sidemenyen i et bo (bare på brede skjermer). Lastes ved behov: hovedfilen lastes også på de offentlige sidene.
+const EstateNav = lazy(() => import('./components/EstateNav'))
+// /estate/:id og undersidene, unntatt veiviseren i boet (iframe med eget oppsett)
+const estateIdOf = pathname => (/^\/estate\/[^/]+\/guide\/?$/.test(pathname) ? null : pathname.match(/^\/estate\/([^/]+)/)?.[1] || null)
 
 // Pages that must never be hijacked by post-login redirects (e.g. legal text opened in a new tab)
 const NO_REDIRECT_PATHS = ['/personvern']
@@ -190,22 +194,30 @@ export default function App({ prerendered = false }) {
   return (
     <PlanProvider session={session}>
       {/* app-shell: på /veiviser står veiviseren under appen i siden, og høyden følger da innholdet (veiviserHost.js).
-          Appen er mørk (estateTheme.js), unntatt sidene som også vises for utloggede og har et lyst oppsett. */}
-      <style>{appDarkCss}</style>
-      <div className={isLightAppPath(pathname) ? 'app-shell' : 'app-shell app-mork'} style={{ minHeight: '100vh', background: isLightAppPath(pathname) ? '#F5F2EB' : undefined }}>
+          Appen har lyse arbeidsflater under en smaragd topplinje (estateTheme.js); sidene som også vises for
+          utloggede, har sitt eget oppsett. */}
+      <style>{appCss}</style>
+      <div className={isLightAppPath(pathname) ? 'app-shell' : 'app-shell app-flate'} style={{ minHeight: '100vh', background: isLightAppPath(pathname) ? '#F5F2EB' : undefined }}>
         <RouteMeta />
         <VeiviserHostGuard />
         {/* Innlogget: aldri statistikk; lastet fra en offentlig side, lastes siden på nytt uten */}
         <AnalyticsConsent loggedIn />
         <TopBar profile={profile} session={session} onToast={showToast} />
         {isDemo && (
-          <div style={{ background: '#2F4A43', padding: '8px 20px', textAlign: 'center', fontSize: '0.8125rem', color: '#F2EEE6', fontFamily: 'Karla, sans-serif' }}>
+          // Varm lin, ikke grønn: banneret er en opplysning, og skal ikke se ut som en del av navigasjonen over.
+          // Størrelsen er uendret: test/e2e/swipe.mjs krever at sveipeknappene synes på små telefoner med banneret
+          <div style={{ background: '#EFE4D3', boxShadow: 'inset 0 -1px 0 rgba(42, 29, 20, 0.14)', padding: '8px 20px', textAlign: 'center', fontSize: '0.8125rem', color: '#2A1D14', fontFamily: 'Karla, sans-serif' }}>
             {/* Alle besøkende deler demoen (samme konto og bo), og den nullstilles når noen åpner den */}
             {L('Du ser på en', 'You are viewing a')} <strong>demo</strong> {L('av Fam. Hansen sitt bo. Du er Mona, en av tre arvinger og administrator; Kari og Lars har allerede svart. Dette er et offentlig eksempelbo. Ikke skriv personopplysninger. Endringer kan bli nullstilt når andre prøver demoen.', 'of the Hansen family estate. You are Mona, one of three heirs and the administrator; Kari and Lars have already answered. This is a public example estate. Do not enter personal information. Changes may be reset when others try the demo.')}
           </div>
         )}
         <Toasts success={toast} errors={errors} onDismiss={dismissError} />
         {!isDemo && <FeedbackWidget session={session} onToast={showToast} />}
+        {/* I et bo: sidemeny til venstre på brede skjermer (.app-ramme i estateTheme.js). Smalere enn 1100 px er
+            den skjult, og navigasjonen er som før: oversikten, nedtrekksgruppene og «Tilbake»-lenkene. */}
+        <div className={estateIdOf(pathname) ? 'app-ramme' : undefined}>
+        {estateIdOf(pathname) && <Suspense fallback={<div className="app-sidemeny" aria-hidden="true" />}><EstateNav estateId={estateIdOf(pathname)} userId={session.user.id} isDemo={isDemo} /></Suspense>}
+        <div className="app-innhold">
         <PageErrorBoundary resetKey={pathname}>
         <Suspense fallback={<PageLoading />}>
         <Routes>
@@ -255,6 +267,8 @@ export default function App({ prerendered = false }) {
         </Routes>
         </Suspense>
         </PageErrorBoundary>
+        </div>
+        </div>
       </div>
     </PlanProvider>
   )

@@ -3,7 +3,7 @@
 //
 // Oversikten viser bare hva brukeren kan gjøre. Hvert valg leder videre til en egen side (en «løype»):
 // sveiping, legg til, alle gjenstander, løsningsmetoder, fordelingen osv. Detaljene står der, ikke her.
-import { getUndecided, isContested } from './estateProgress.js'
+import { getUndecided, isContested, decidingMembers } from './estateProgress.js'
 import { L } from './lang.js'
 
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`
@@ -207,3 +207,108 @@ export function overviewGroups({ estateId, counts, steps, isAdmin, isDemo }) {
   ]
   return groups.map(g => ({ ...g, links: g.links.filter(Boolean) }))
 }
+
+// FREMDRIFTEN PÅ OVERSIKTEN (Andreas forslag, første versjon)
+//
+// Fem deler av arbeidet, hver med en status som bare bygger på data oversikten allerede henter (gjenstandene,
+// medlemmene, «nei takk», listen over arvinger og tilstanden til siste forslag). Ingen ny datamodell og ingen
+// prosent: en prosent ville påstått at arbeidet har en kjent størrelse, og det har det ikke (nye gjenstander kan
+// legges inn underveis, og fordelingen kan gå i flere runder).
+//
+// Stegene er ikke en trapp. Hvert har sin egen status, og flere kan pågå samtidig:
+//   'ferdig'  objektivt fullført nå (kan bli «pågår» igjen hvis noe nytt legges inn)
+//   'pagar'   noe er gjort, noe gjenstår
+//   'lopende' gjenstandene: registreres så lenge boet er åpent, blir aldri «ferdig»
+//   'ikke'    ikke startet
+//   null      vet ikke ennå (dataene lastes, eller kallet feilet): ingen status vises
+// Statusen står alltid som tekst og symbol, aldri bare som farge.
+//
+// extras: { members, passes, heirs } fra loadStatusExtras() eller null. proposal: proposalStatus() eller null.
+const normEmail = e => (e || '').trim().toLowerCase()
+
+export function progressSteps({ estateId, items, userId, extras, proposal, isAdmin }) {
+  const base = `/estate/${estateId}`
+  const total = items.length
+  const assigned = items.filter(i => i.status === 'assigned').length
+  const open = items.filter(i => i.status !== 'assigned')
+  const disposed = open.filter(i => i.disposition).length
+  const unresolved = open.filter(i => !i.disposition).length
+  const contested = open.filter(isContested).length
+  const known = !!extras
+
+  // 1. Boet og familien: hvem på listen som har blitt med (koblet konto eller samme e-post som et medlem)
+  let familie = { status: null, detail: '' }
+  if (known) {
+    const memberEmails = extras.members.map(m => normEmail(m.profiles?.email)).filter(Boolean)
+    const heirs = extras.heirs || []
+    const joined = heirs.filter(h => h.user_id || (h.email && memberEmails.includes(normEmail(h.email)))).length
+    familie = !heirs.length
+      ? { status: 'pagar', detail: L('Ingen arvinger lagt inn ennå', 'No heirs added yet') }
+      : joined === heirs.length
+        ? { status: 'ferdig', detail: L(`Alle ${heirs.length} på listen er med`, `All ${heirs.length} on the list have joined`) }
+        : { status: 'pagar', detail: L(`${joined} av ${heirs.length} på listen er med`, `${joined} of ${heirs.length} on the list have joined`) }
+  }
+
+  // 2. Gjenstandene: løpende, aldri «ferdig»
+  const gjenstander = total
+    ? { status: 'lopende', detail: L(`${total} registrert. Flere kan legges til underveis`, `${total} registered. More can be added along the way`) }
+    : { status: 'ikke', detail: L('Ingen gjenstander ennå', 'No items yet') }
+
+  // 3. Ønskene: alle som skal ta stilling, har svart på alt som ikke er tildelt
+  let onsker = { status: null, detail: '', mine: null }
+  if (known && total) {
+    const deciders = decidingMembers(extras.members, extras.heirs)
+    const undecided = getUndecided(items, extras.members, extras.passes, extras.heirs)
+    const done = deciders.length - undecided.length
+    const mine = undecided.find(u => u.member.user_id === userId)?.items.length || 0
+    onsker = {
+      status: !open.length || !undecided.length ? 'ferdig' : done === 0 && !items.some(i => i.interests?.length) ? 'ikke' : 'pagar',
+      detail: !undecided.length
+        ? L('Alle har svart på alle gjenstandene', 'Everyone has answered on every item')
+        : L(`${done} av ${deciders.length} har svart på alt`, `${done} of ${deciders.length} have answered everything`),
+      mine: deciders.some(m => m.user_id === userId) ? mine : null,
+    }
+  } else if (known) onsker = { status: 'ikke', detail: L('Kommer når gjenstandene er lagt inn', 'Starts once items are added'), mine: null }
+
+  // 4. Fordelingen: hver gjenstand er tildelt eller har et vedtak (selg, gi bort, kast)
+  const fordeling = !total
+    ? { status: 'ikke', detail: L('Ingen gjenstander å fordele ennå', 'No items to distribute yet') }
+    : unresolved === 0
+      ? { status: 'ferdig', detail: L('Alle gjenstandene er avklart', 'All items are settled') }
+      : {
+          status: assigned || disposed ? 'pagar' : 'ikke',
+          detail: [
+            L(`${assigned} av ${total} tildelt`, `${assigned} of ${total} assigned`),
+            contested ? L(`${contested} ønskes av flere`, `${contested} wanted by several`) : null,
+          ].filter(Boolean).join(' · '),
+        }
+
+  // 5. Dokumentasjonen: forslaget og godkjenningene. Utkastet som PDF kan alltid lastes ned.
+  const P = {
+    none: { status: 'ikke', detail: L('Ingen forslag lagt frem. Utkast som PDF kan lastes ned', 'No proposal yet. A draft PDF can be downloaded') },
+    pending: { status: 'pagar', detail: L('Forslaget venter på svar', 'The proposal is waiting for responses') },
+    objected: { status: 'pagar', detail: L('Noen er ikke enige i forslaget', 'Someone disagrees with the proposal') },
+    not_digitally_approvable: { status: 'pagar', detail: L('Forslaget kan ikke godkjennes digitalt ennå', 'The proposal cannot be approved digitally yet') },
+    outdated: { status: 'pagar', detail: L('Forslaget er utdatert og må legges frem på nytt', 'The proposal is outdated and must be proposed again') },
+    approved: { status: 'ferdig', detail: L('Godkjent av alle i Arvklart', 'Approved by everyone in Arvklart') },
+  }
+  const dok = proposal ? (P[proposal.state] || { status: null, detail: '' }) : { status: null, detail: '' }
+
+  return [
+    { key: 'familie', title: L('Bo og familie', 'Estate and family'), ...familie, path: `${base}/heirs` },
+    { key: 'gjenstander', title: L('Registrer gjenstander', 'Register items'), ...gjenstander, path: `${base}/gjenstander` },
+    { key: 'onsker', title: L('Samle ønsker', 'Gather wishes'), ...onsker, path: onsker.mine ? `${base}/swipe` : `${base}/gjenstander` },
+    { key: 'fordeling', title: L('Fordel', 'Distribute'), ...fordeling,
+      note: isAdmin ? null : L('Administrator fordeler', 'The administrator distributes'),
+      path: `${base}/${isAdmin && contested ? 'conflicts' : 'fordeling'}` },
+    // Ikke «Dokumenter»: det er navnet på dokumentarkivet (testament, skjøter), og de to skal ikke forveksles
+    { key: 'dokumentasjon', title: L('Protokoll og godkjenning', 'Record and approval'), ...dok, path: `${base}/fordeling` },
+  ]
+}
+
+export const progressLabel = status => ({
+  ferdig: L('Ferdig', 'Done'),
+  pagar: L('Pågår', 'In progress'),
+  lopende: L('Løpende', 'Ongoing'),
+  ikke: L('Ikke startet', 'Not started'),
+}[status] || '')

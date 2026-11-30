@@ -2,23 +2,24 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useEstateData } from '../hooks/useEstateData'
 import { buildRemainingSteps } from '../lib/estateProgress'
-import { overviewCounts, recommendation, overviewGroups } from '../lib/estateOverview'
-import { darkCss } from '../lib/estateThemeCss'
+import { overviewCounts, recommendation, overviewGroups, progressSteps, progressLabel } from '../lib/estateOverview'
+import { boCss } from '../lib/estateThemeCss'
 import { L, locale } from '../lib/lang'
 import { APP_HOME } from '../lib/routes'
+import { useWide } from '../lib/useWide'
 
-// Oversikten i et bo. Den svarer bare på «hva vil du gjøre?»:
-//  1. Hvor langt boet har kommet (én linje).
-//  2. «Anbefalt nå»: det viktigste for denne brukeren akkurat nå, med én knapp.
-//  3. Fire nummererte nedtrekksgrupper (Gjenstander, Fordeling, Arvinger, Praktisk) med lenker videre til egne
-//     sider, i samme stil som «Før dere begynner» på arvklart.no.
-// Gjenstandene med bilder, søk, filter og analyse ligger på /estate/:id/gjenstander (EstateItemsPage).
+// Oversikten i et bo — et rolig dashbord, ikke en landingsside. Det svarer på fem ting på én laptopskjerm:
+//  1. Hvilket bo du er i (kompakt hode med nøkkeltall og din rolle).
+//  2. Hva neste naturlige handling er («Neste steg»: én linje og én knapp, recommendation()).
+//  3. Hvor langt familien har kommet og hva som gjenstår (fem steg, progressSteps(); ingen prosent).
+//  4. Hvor funksjonene er: sidemenyen på brede skjermer (EstateNav), nedtrekksgruppene på smale.
 // Hva som vises for administrator, arving og demo, bestemmes i src/lib/estateOverview.js.
 export default function EstatePage({ session, isDemo }) {
   const { id } = useParams()
   const userId = session.user.id
   const { loading, estate, items, myRole, extras, proposal } = useEstateData(id, userId, { withProgress: true })
   const [openGroups, setOpenGroups] = useOpenGroups(id)
+  const wide = useWide() // fra 1100 px står navigasjonen i sidemenyen (EstateNav)
 
   if (loading) return <Message>{L('Laster…', 'Loading…')}</Message>
   if (!estate) return <Message>{L('Fant ikke boet. Det kan være slettet, eller du er ikke medlem.', 'Estate not found. It may have been deleted, or you are not a member.')}</Message>
@@ -28,33 +29,33 @@ export default function EstatePage({ session, isDemo }) {
   const steps = extras ? buildRemainingSteps({ estateId: id, userId, items, ...extras, proposal }) : null
   const next = recommendation({ estateId: id, estate, counts, steps, isAdmin, isDemo })
   const groups = overviewGroups({ estateId: id, counts, steps, isAdmin, isDemo })
-  const progress = counts.total ? Math.round(counts.assigned / counts.total * 100) : 0
+  const fremdrift = progressSteps({ estateId: id, items, userId, extras, proposal, isAdmin })
 
   return (
-    <div className="bo-mork">
-      <style>{darkCss}</style>
-      <div className="bo-side">
+    <div className="bo-flate">
+      <style>{boCss}</style>
+      <div className="bo-side dash">
         {/* Demoen har bare ett bo, og kan ikke administreres (notForDemo i App.jsx) */}
         {!isDemo && (
           <div className="bo-topplinje">
-            <Link to={APP_HOME} className="bo-lenke">{L('← Alle bo', '← All estates')}</Link>
+            {/* Fra 1100 px står «← Mine bo» øverst i sidemenyen */}
+            {wide ? <span /> : <Link to={APP_HOME} className="bo-lenke">{L('← Alle bo', '← All estates')}</Link>}
             {isAdmin && <Link to={`/estate/${id}/admin`} className="bo-lenke">{L('Administrer boet', 'Manage the estate')}</Link>}
           </div>
         )}
 
-        <header className="bo-hode">
-          <p className="bo-overlinje">{L('Ditt bo', 'Your estate')}</p>
-          <h1>{estate.name}</h1>
-          {estate.description && <p className="bo-ingress">{estate.description}</p>}
-          <p className="bo-status">
-            {counts.total > 0 && <span className="bo-spor" aria-hidden="true"><span style={{ width: `${progress}%` }} /></span>}
-            <span>
-              {counts.total > 0
-                ? L(`${counts.assigned} av ${counts.total} gjenstander fordelt`, `${counts.assigned} of ${counts.total} items distributed`)
-                : L('Ingen gjenstander ennå', 'No items yet')}
-              {counts.members !== null && ` · ${counts.members} ${counts.members === 1 ? L('medlem', 'member') : L('medlemmer', 'members')}`}
-            </span>
-          </p>
+        <header className="dash-hode">
+          <div className="dash-navn">
+            <p className="bo-overlinje">{L('Ditt bo', 'Your estate')}</p>
+            <h1>{estate.name}</h1>
+            {estate.description && <p className="dash-ingress">{estate.description}</p>}
+          </div>
+          <dl className="dash-tall">
+            <div><dt>{L('Gjenstander', 'Items')}</dt><dd>{counts.total}</dd></div>
+            <div><dt>{L('Fordelt', 'Distributed')}</dt><dd>{counts.assigned}<span className="av"> {L('av', 'of')} {counts.total}</span></dd></div>
+            <div><dt>{L('Medlemmer', 'Members')}</dt><dd>{counts.members ?? '–'}</dd></div>
+            <div><dt>{L('Din rolle', 'Your role')}</dt><dd className="rolle">{isAdmin ? L('Administrator', 'Administrator') : L('Deltaker', 'Participant')}</dd></div>
+          </dl>
         </header>
 
         {estate.status === 'closed' && (
@@ -65,10 +66,11 @@ export default function EstatePage({ session, isDemo }) {
           </p>
         )}
 
+        {/* Neste steg: tydelig, men en stripe, ikke et kort som tar hele skjermen */}
         {next && (
-          <section className="bo-anbefalt" aria-labelledby="anbefalt-tittel">
+          <section className="dash-neste" aria-labelledby="anbefalt-tittel">
             <div className="tekst">
-              <p className="bo-overlinje">{L('Anbefalt nå', 'Recommended now')}</p>
+              <p className="dash-neste__lab">{L('Neste steg', 'Next step')}</p>
               <h2 id="anbefalt-tittel"><Emphasize text={next.title} /></h2>
               {next.text && <p>{next.text}</p>}
             </div>
@@ -76,7 +78,32 @@ export default function EstatePage({ session, isDemo }) {
           </section>
         )}
 
-        <section aria-labelledby="valg-tittel" className="bo-valgseksjon">
+        <section className="dash-fremdrift" aria-labelledby="fremdrift-tittel">
+          <div className="dash-seksjonshode">
+            <h2 id="fremdrift-tittel">{L('Hvor dere står', 'Where you are')}</h2>
+            <p>{L('Stegene kan gå parallelt, og fordelingen kan skje i flere runder.', 'The steps can run in parallel, and the distribution can happen in several rounds.')}</p>
+          </div>
+          <ol className="dash-steg">
+            {fremdrift.map((st, i) => (
+              <li key={st.key}>
+                <Link to={st.path} className="dash-kort">
+                  <span className="topp">
+                    <span className="nr" aria-hidden="true">{i + 1}</span>
+                    <span className="tittel">{st.title}</span>
+                  </span>
+                  {st.status && <Status status={st.status} />}
+                  {st.detail && <span className="detalj">{st.detail}</span>}
+                  {st.mine > 0 && <span className="din">{L(`Du mangler ${st.mine}`, `You have ${st.mine} left`)}</span>}
+                  {st.mine === 0 && st.status !== 'ferdig' && <span className="din ok">{L('Du har svart på alt', 'You have answered everything')}</span>}
+                  {st.note && <span className="detalj">{st.note}</span>}
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {/* Navigasjonen på smale skjermer. Fra 1100 px står de samme lenkene i sidemenyen (EstateNav). */}
+        {!wide && <section aria-labelledby="valg-tittel" className="bo-valgseksjon">
           <p className="bo-overlinje">{L('Alt i boet', 'Everything in the estate')}</p>
           <h2 id="valg-tittel" className="bo-stor">{L('Hva vil du gjøre?', 'What do you want to do?')}</h2>
           <div className="bo-grupper">
@@ -109,9 +136,25 @@ export default function EstatePage({ session, isDemo }) {
               </details>
             ))}
           </div>
-        </section>
+        </section>}
       </div>
     </div>
+  )
+}
+
+// Status på et fremdriftssteg: symbol og tekst, aldri bare farge
+function Status({ status }) {
+  const ikon = {
+    ferdig: <path d="M3.5 8.4 6.6 11.4 12.5 4.8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />,
+    pagar: <><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M8 2a6 6 0 0 1 0 12z" fill="currentColor" /></>,
+    lopende: <><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" strokeWidth="1.6" /><circle cx="8" cy="8" r="2.4" fill="currentColor" /></>,
+    ikke: <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeDasharray="2.6 2.2" />,
+  }[status]
+  return (
+    <span className={`dash-status s-${status}`}>
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">{ikon}</svg>
+      {progressLabel(status)}
+    </span>
   )
 }
 
@@ -140,8 +183,8 @@ function useOpenGroups(estateId) {
 
 function Message({ children }) {
   return (
-    <div className="bo-mork">
-      <style>{darkCss}</style>
+    <div className="bo-flate">
+      <style>{boCss}</style>
       <p role="status" className="bo-dempet" style={{ padding: '80px 16px', textAlign: 'center' }}>{children}</p>
     </div>
   )

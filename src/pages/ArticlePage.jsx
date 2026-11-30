@@ -60,7 +60,7 @@ export default function ArticlePage() {
       `}</style>
       <div className="ga">
         <header>
-          <a href="/"><img src="/ARVKLART Horizontal Negative.svg" alt="Arvklart" /></a>
+          <a href="/" style={{ color: '#F4F2EB' }}><span role="img" aria-label="Arvklart" style={{ display: 'block', width: '124px', aspectRatio: '460 / 122', background: 'currentColor', WebkitMask: 'url(/nettsted/logo-maske.png) no-repeat center / contain', mask: 'url(/nettsted/logo-maske.png) no-repeat center / contain' }} /></a>
           <a className="back" href="/">{L('Til forsiden', 'To the home page')}</a>
         </header>
         <main>
