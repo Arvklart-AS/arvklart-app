@@ -124,7 +124,7 @@ function Utdyp({ tittel, children }) {
 // En hoveddel: nummer, overskrift, én kort forklaring, og det som hører til under.
 function Del({ n, id, overline, h2, lead, children }) {
   return (
-    <section className={`ground ${n % 2 ? 'g-papir' : 'g-lin'} sec`} aria-labelledby={id}>
+    <section className={`ground ${n % 2 ? 'g-papir' : 'g-salvie'} sec`} aria-labelledby={id}>
       <div className="wrap del">
         <p className="overline">{overline}</p>
         <h2 id={id} className="del__h">

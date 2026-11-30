@@ -55,7 +55,7 @@ export default function AboutPage({ loggedIn = false }) {
       </section>
 
       {/* ============ §2 TEAMET ============ */}
-      <section className="ground g-lin sec" aria-labelledby="h2-2">
+      <section className="ground g-salvie sec" aria-labelledby="h2-2">
         <div className="wrap">
           <p className="overline">{L('De fire', 'The four of us')}</p>
           <h2 id="h2-2" className="h2-sek">

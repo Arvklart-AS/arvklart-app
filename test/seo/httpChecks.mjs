@@ -168,7 +168,7 @@ export async function runHttpChecks(base, { headers = {}, preview = false, fetch
 
   await check('Forsiden «/» uten JavaScript: tekst, lenkene til de offentlige sidene, WebSite, Organization og VideoObject', async () => {
     const { body } = await get('/')
-    for (const text of [...H1_NO, 'Slik fordeler dere innboet', 'Teamet bak', 'Kan jeg prøve uten å opprette en konto?', 'Prøv demo'])
+    for (const text of [...H1_NO, 'Slik fordeler dere innboet', 'Kan jeg prøve uten å opprette en konto?', 'Prøv demo'])
       assert(body.includes(text), `mangler «${text}»`)
     for (const href of ['/slik-fungerer-det', '/om-oss', '/veiviser', '/kontakt', '/personvern', '/logg-inn'])
       assert(body.includes(`href="${href}"`), `lenken til ${href} mangler`)

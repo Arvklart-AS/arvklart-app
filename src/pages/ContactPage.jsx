@@ -144,7 +144,7 @@ export default function ContactPage({ loggedIn = false }) {
       </section>
 
       {/* ============ §3 AVSLUTNING ============ */}
-      <section className="ground g-lin sec" aria-labelledby="h2-4">
+      <section className="ground g-salvie sec" aria-labelledby="h2-4">
         <div className="wrap">
           <div className="end">
             <p className="overline overline--c">{L('Hvem vi er', 'Who we are')}</p>

@@ -18,7 +18,7 @@ samtykket og analysen.
 
 | Valg | Hvorfor |
 |---|---|
-| **Smaragd bare i hero, veiviser og bunntekst** (som v4) | Resten er lys silke (`g-papir`) og varm lin (`g-lin`). «Slik fungerer det» hadde fire mørke seksjoner; med smaragd i alle ville siden druknet. |
+| **Smaragd bare i hero, veiviser og bunntekst** (som v4) | Resten er lys silke (`g-papir`) og salvie (`g-salvie`, lysegrønn; erstattet den beige `g-lin` 30.11.2026, etter teamets ønske om ingen beige seksjonsbakgrunner). «Slik fungerer det» hadde fire mørke seksjoner; med smaragd i alle ville siden druknet. |
 | **Myke, asymmetriske overganger** (`kurve-ned`, `kurve-begge`) | Fra v4: den mørke flaten maskeres med en bred kurve og legges over naboen. Ren CSS-maske, ingen animasjon. Naboen får like mye ekstra luft (`--inn`/`--ut`). |
 | **Statiske materialer** | Korn og silkefolder er CSS-gradienter og et lite SVG-korn (`data:`, tillatt i CSP). **v4s glidende foldelag (70 s) er ikke tatt med**: det er nesten usynlig, men krever et fullskjermslag og ville utløst et nytt pausekrav (WCAG 2.2.2). |
 | **Ingen scrolldrevet overgang** under heroen | Den gamle signaturen (`--lift`, rAF-løkke) fulgte rullingen og var i praksis en parallakse. Filmen står nå stille i lyset. Filmlogikken er uendret: plakaten er LCP og lastes ivrig, `<video>` settes inn først ved trykk, tekstalternativet står. |
@@ -39,9 +39,9 @@ Målt kontrast (WCAG 2.2 AA), også på det lyseste punktet i smaragdgradienten 
 | Dempet `#E2DED2` | smaragd / lyseste punkt | 9,9 / 5,1 |
 | Overlinje `#EDE4C9` | smaragd / lyseste punkt | 10,4 / 5,4 |
 | Ordfargen `#D7BA9A` (bare h1) | lyseste punkt | 3,7 (stor tekst, krav 3:1) |
-| Blekk `#2A1D14` | silke `#ECF0E2` / lin `#EFE9DC` | 14,1 / 13,4 |
-| Dempet `#4F463A` | silke / lin | 8,0 / 7,6 |
-| Messing `#654527` (lenker, overlinjer) | silke / lin | 7,5 / 7,1 |
+| Blekk `#2A1D14` | silke `#ECF0E2` / salvie `#E3EAD6` | 14,1 / 13,2 |
+| Dempet `#4F463A` | silke / salvie | 8,0 / 7,5 |
+| Messing `#654527` (lenker, overlinjer) | silke / salvie | 7,5 / 7,0 |
 | Knapp `#24392A` med lin tekst | — | 11,1 |
 
 Lysflekken midt i smaragden er dempet fra v4 (alfa ,88 → ,5) for å holde disse tallene.
@@ -145,7 +145,7 @@ Engelsk er oppdatert tilsvarende. Engelsk kan fortsatt ikke indekseres (se
 
 ## 6. Teknisk
 
-* `src/site/site.css`: ny palett og typografisk skala, flatene `g-natt`/`g-papir`/`g-lin`/`g-jord`,
+* `src/site/site.css`: ny palett og typografisk skala, flatene `g-natt`/`g-papir`/`g-salvie`/`g-jord`,
   kurvene, rammene, prosessen og filmsonen. Død CSS fra fanene, radfanene og signaturen er fjernet.
 * `src/site/Prosess.jsx` (ny) erstatter `src/site/Journey.jsx` (slettet). Testene som pekte på
   `Journey.jsx` (`nettsted.test.js`, `demoContent.test.js`) peker nå på `Prosess.jsx` med samme krav.
@@ -174,3 +174,14 @@ allerede (fremdriftslinjen, «Anbefalt nå», «Se hva som gjenstår»), og PR #
 samme oversikt. Forslaget er å gjøre den ene linjen om til fire tellere (gjenstander, ønsker,
 fordeling, godkjenning) bygget på tallene `overviewCounts()` allerede regner ut — uten ny logikk
 eller nye tabeller, og uten å late som rekkefølgen er fast.
+
+## Endringer 30.11.2026 (bare de offentlige sidene)
+
+* **Team-seksjonen på forsiden er fjernet** («Om oss / Teamet bak Arvklart» med portrettene). Teamet står fortsatt på
+  `/om-oss`, som nås fra menyen og bunnteksten. Spørsmål og svar har tatt plassen og står på salvie, så forsiden ikke får
+  tre silkeflater på rad.
+* **Ingen beige seksjonsbakgrunner.** `g-lin` (`#EFE9DC`) er erstattet av `g-salvie` (`#E3EAD6`, lysegrønn) på
+  forsiden, «Slik fungerer det», «Om oss» og «Kontakt». Kontrasten er målt (tabellen over).
+* **Veiviseren på `/veiviser`** står på nettsidens lysegrønne silke (`#ECF0E2`) i stedet for rammens beige
+  (`#FBF9F5`). Satt i `src/seo/veiviserHost.js`, så det gjelder bare den offentlige siden; veiviseren i et bo (iframen)
+  er uendret. Kortene, knappene og merkene inne i veiviseren har fortsatt rammens brune og beige farger.

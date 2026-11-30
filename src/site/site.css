@@ -7,7 +7,7 @@
    har ingen regler som treffer inn hit. Byttes rotklassen, må denne
    filen byttes i samme slengen.
    
-   Flatene (.g-natt / .g-papir / .g-jord) setter --ink, --muted, --rule,
+   Flatene (.g-natt / .g-papir / .g-salvie / .g-jord) setter --ink, --muted, --rule,
    --accent, --btn-bg og --focus videre. Det er dette som gjør at samme
    komponent virker på både lys og mørk bakgrunn. Behold mønsteret.
    
@@ -56,7 +56,7 @@
   --natt:#1B3527; --natt-dyp:#152C20; --smaragd:#2F573E; --jade:#3D6B4F; --sheen:#9CC7AA;
   --lin:#F4F2EB; --lin-dempet:#E2DED2;
   --mose:#E5D8B2; --messing-lys:#EDE4C9;
-  --papir:#ECF0E2; --silke-lys:#FAF9F3; --salvie:#D2DEBA; --kalk:#F4F0E7; --linflate:#EFE9DC;
+  --papir:#ECF0E2; --silke-lys:#FAF9F3; --salvie:#D2DEBA; --kalk:#F4F0E7; --salvieflate:#E3EAD6;
   --blekk:#2A1D14; --skifer:#4F463A;
   --granskog:#24392A; --messing:#654527; --strek:#C9C8B8; --rust:#9A3B2E;
   --jord:#152C20;
@@ -114,7 +114,7 @@
   max-width:100%;display:block;height:auto
 }
 /* opsz-aksen i Bodoni Moda gjør store A-er til hårstreker. Låst. */
-.ak h1,.ak h2,.ak h3,.ak .row__t,.ak .team__n,.ak .foot__t,.ak .cap i,.ak .phero,.ak .kort__t,.ak .lane__t,.ak .big,.ak .fase__t,.ak .steg__t,.ak .def__t{
+.ak h1,.ak h2,.ak h3,.ak .row__t,.ak .foot__t,.ak .cap i,.ak .phero,.ak .kort__t,.ak .lane__t,.ak .big,.ak .fase__t,.ak .steg__t,.ak .def__t{
   font-optical-sizing:none
 }
 .ak h1,.ak h2,.ak h3{
@@ -167,15 +167,16 @@
     radial-gradient(44% 38% at 86% 54%,rgba(210,222,186,.6),rgba(210,222,186,0)),
     var(--papir)
 }
-/* Varm lin: en rolig, beige flate for rytme mellom de silkegrønne. */
-.ak .g-lin{
-  --ground:var(--linflate);--ink:var(--blekk);--muted:var(--skifer);
-  --rule:rgba(42,29,20,.16);--accent:var(--messing);--link:var(--messing);
+/* Salvie: en lysegrønn flate for rytme mellom de silkegrønne (erstatter den beige «g-lin», 30.11.2026).
+   Kontrast: blekk 13,2:1, dempet 7,5:1, messing 7,0:1, smaragd 6,7:1. */
+.ak .g-salvie{
+  --ground:var(--salvieflate);--ink:var(--blekk);--muted:var(--skifer);
+  --rule:rgba(42,29,20,.16);--accent:var(--smaragd);--link:var(--messing);
   --btn-bg:var(--granskog);--btn-ink:var(--lin);--btn-hover:var(--smaragd);--focus:var(--smaragd);color:var(--blekk);
   background:
     var(--korn-lys),
-    radial-gradient(50% 42% at 82% 48%,rgba(250,247,238,.85),rgba(250,247,238,0)),
-    var(--linflate)
+    radial-gradient(50% 42% at 82% 48%,rgba(236,240,226,.8),rgba(236,240,226,0)),
+    var(--salvieflate)
 }
 /* g-jord var en brun flate; nå den dypeste smaragden, roligere enn heroen (som bunnteksten) */
 .ak .g-jord{
@@ -279,7 +280,7 @@
   font-family:var(--sans);font-size:var(--fs-label);font-weight:600;line-height:1.45;
   letter-spacing:.18em;text-transform:uppercase;color:var(--messing-lys)
 }
-.ak .g-papir .overline,.ak .g-lin .overline{
+.ak .g-papir .overline,.ak .g-salvie .overline{
   color:var(--messing)
 }
 .ak .overline::before{
@@ -335,7 +336,7 @@
 .ak .g-natt .ul:hover,.ak .g-jord .ul:hover{
   color:#fff
 }
-.ak .g-papir .ul:hover,.ak .g-lin .ul:hover{
+.ak .g-papir .ul:hover,.ak .g-salvie .ul:hover{
   color:var(--blekk)
 }
 .ak .ul--sub{
@@ -624,13 +625,13 @@ må holde kontrastkravet. */
 .ak .who--koord{
   color:var(--messing-lys)
 }
-.ak .g-papir .who--koord,.ak .g-lin .who--koord{
+.ak .g-papir .who--koord,.ak .g-salvie .who--koord{
   color:var(--messing)
 }
 .ak .who--arv{
   color:var(--mose)
 }
-.ak .g-papir .who--arv,.ak .g-lin .who--arv{
+.ak .g-papir .who--arv,.ak .g-salvie .who--arv{
   color:var(--granskog)
 }
 .ak .who--alle{
@@ -1110,28 +1111,6 @@ overskriften lys og peker mot den varme lyskjeglen bak. */
 @media (max-width:820px){
   .ak .valgfri__grid{
     grid-template-columns:1fr;gap:14px
-  }
-}
-/* ============================================================
-   §5 — teamet
-   ============================================================ */
-.ak .team{
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
-  gap:clamp(20px,2.4vw,32px);margin-top:clamp(32px,4vw,56px)
-}
-.ak .team__n{
-  font-family:var(--serif);font-size:var(--fs-h4);line-height:1.22;
-  color:var(--ink);text-wrap:balance
-}
-.ak .team__r{
-  font-size:var(--fs-small);line-height:1.45;color:var(--muted);margin-top:.3em
-}
-.ak .team__links{
-  display:flex;gap:clamp(18px,2.5vw,32px);flex-wrap:wrap;margin-top:clamp(24px,3vw,40px)
-}
-@media (max-width:860px){
-  .ak .team{
-    grid-template-columns:repeat(2,minmax(0,1fr));row-gap:28px
   }
 }
 /* Seksjonsoverskrift under en overlinje: samme luft overalt i stedet for inline-stiler */

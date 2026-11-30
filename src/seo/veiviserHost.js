@@ -123,6 +123,9 @@ export async function veiviserHostParts(root = process.cwd()) {
     // Appens nullstilling (index.html: * { margin: 0; padding: 0 }) gjelder ikke i veiviseren, som i rammen
     `${SCOPE} *, ${SCOPE} *::before, ${SCOPE} *::after { margin: revert; padding: revert; }`,
     scopeCss(css),
+    // På den offentlige siden står veiviseren på nettsidens lysegrønne silke (--papir i src/site/site.css), ikke på
+    // rammens beige. Bare her: i et bo (iframen) er bakgrunnen uendret. Tekstfargene holder 4,5:1 også mot denne.
+    `${SCOPE}[data-veiviser-host] { --bg: #ECF0E2; }`,
     // Appens topplinje og «Tilbake»-linjen blir stående øverst mens man blar, slik de gjorde over iframen
     'html:not(.vv-off) #root { position: sticky; top: 0; z-index: 60; }',
     // Innlogget: appens ramme (App.jsx) fyller ellers hele skjermen og ville dekket veiviseren

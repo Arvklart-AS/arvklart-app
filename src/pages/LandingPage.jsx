@@ -18,15 +18,6 @@ import { HOME } from '../lib/routes'
 // Innlogget vises forsiden bare når appen ber om den («Tilbake til hjemmesiden», LANDING_STATE).
 // Da ligger menyen i TopBar, så sidens egen header er skjult, og demoknappen går til «Mine bo».
 
-// Kalles ved visning, ikke ved import, så L() leser språket som gjelder nå.
-// Titlene beskriver arbeidsområder, ikke formelle ansvarsområder.
-const TEAM = () => [
-  { bilde: 't-bard.webp', navn: 'Bård Jakobsen Rinnan', rolle: L('CEO | Produkt og marked', 'CEO | Product and Marketing') },
-  { bilde: 't-andrea.webp', navn: 'Andrea Hufthammer Vik', rolle: L('COO | Drift og fremdrift', 'COO | Operations and Delivery') },
-  { bilde: 't-orjan.webp', navn: 'Ørjan Westre', rolle: L('Teknologi og økonomi', 'Technology and Finance') },
-  { bilde: 't-julie.webp', navn: 'Julie Tvedt', rolle: L('Brukeropplevelse og piloter', 'User Experience and Pilots') },
-]
-
 export default function LandingPage({ loggedIn = false }) {
   const demo = useDemo({ loggedIn })
   // WCAG 2.2.2: ordskiftet i overskriften kan stanses. Se src/site/Rotator.jsx.
@@ -89,38 +80,8 @@ export default function LandingPage({ loggedIn = false }) {
         </div>
       </section>
 
-      {/* ============ §5 TEAMET ============ */}
-      <section className="ground g-lin sec" aria-labelledby="h2-5">
-        <div className="wrap">
-          <p className="overline">{L('Om oss', 'About us')}</p>
-          <h2 id="h2-5" className="h2-sek">{L('Teamet bak Arvklart', 'The team behind Arvklart')}</h2>
-          <p className="body">{L(
-            'Ideen kom fra et behov i egen familie. Gjennom Venture Creation ved NHH ble vi fire som ville bygge løsningen sammen, så flere familier kan fordele innbo med mindre strev.',
-            'The idea came from a need in our own family. Through Venture Creation at NHH, four of us decided to build it together, so more families can share out a home with less strain.',
-          )}</p>
-
-          <ul className="team">
-            {TEAM().map(p => (
-              <li key={p.navn}>
-                <div className="portrait portrait--foto">
-                  <Img src={p.bilde} w={460} h={575} lazy
-                    alt={L(`Portrett av ${p.navn}, en av de fire bak Arvklart.`, `Portrait of ${p.navn}, one of the four behind Arvklart.`)} />
-                </div>
-                <p className="team__n">{p.navn}</p>
-                <p className="team__r">{p.rolle}</p>
-              </li>
-            ))}
-          </ul>
-
-          <p className="team__links">
-            <a className="ul" href="/om-oss">{L('Les om oss', 'Read about us')}</a>
-            <a className="ul" href="/kontakt">{L('Kontakt oss', 'Contact us')}</a>
-          </p>
-        </div>
-      </section>
-
       {/* ============ §6 SPØRSMÅL OG SVAR ============ */}
-      <section className="ground g-papir sec" aria-labelledby="h2-6">
+      <section className="ground g-salvie sec" aria-labelledby="h2-6">
         <div className="wrap faq-oppsett">
           <div>
             <p className="overline">{L('Spørsmål og svar', 'Questions and answers')}</p>
