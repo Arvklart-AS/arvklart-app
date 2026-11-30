@@ -8,6 +8,28 @@
 //   dobbel justering); den gjør bare intervallet bredere og senker sikkerheten når grunnlaget er usikkert.
 // - For lite grunnlag gir ingen verdi (aldri 0 kr).
 // - Svaret er klart for en senere markedsmotor: price_type, market_area og sources.
+//
+// Kjent svakhet: anslaget trekkes mot midten, og det er målt, ikke antatt.
+// Kalibreringen mot 86 solgte FINN-gjenstander (scripts/kalibrering/, 2026-11-30, utvalget «justering»: 62 gjenstander
+// × 2 runder) ga, ved regresjon av log(anslag) mot log(pris), stigningstall 0,71 for bilde+familie og
+// 0,53 for bare bilder, der 1,00 er ingen kompresjon. Tidobles prisen, øker anslaget bare 5,1× / 3,4×.
+// Utslaget er monotont over prisnivåene (bilde+familie, median anslag/pris): 2,00× ved 200 kr, 1,20× ved
+// 420 kr, 0,87× ved 1 800 kr, 0,64× ved 3 200 kr, 0,51× ved 7 400 kr. 13 av 62 gjenstander ble solgt
+// under 300 kr, men modellen ga «likely» under 300 kr bare tre ganger: den har et gulv rundt 300–350 kr
+// som markedet ikke har.
+//
+// To forsøk på å rette det er gjort og forkastet. Ikke gjenta dem uten nytt grunnlag:
+// 1. Etterkalibrering i koden (strekke anslaget fra midten med en eksponent) flyttet medianbommen bare
+//    1,83× → 1,74× og gjorde ikke de grove bommene færre. Spredningen er for stor til at en
+//    kurvekorreksjon hjelper.
+// 2. Prompt-punkter som uttrykkelig ba modellen bruke hele prisspennet, og sa at beløp under 300 kr er
+//    et riktig svar for vanlig brukt innbo (målt 2026-11-30, $0,30, 62 gjenstander × 2 runder):
+//    ingen av endringene var statistisk reelle. Kompresjonen sto stille (0,71 → 0,66, konfidensintervall
+//    [−0,11, +0,01]), og de billigste gjenstandene ble noe verre (2,00× → 2,49×). Modellen ga flere lave
+//    beløp, men ikke på de gjenstandene som faktisk var billige.
+// Tolkningen: modellen mangler pris på den konkrete gjenstanden, og legger seg da på typisk verdi for
+// kategorien uansett hva prompten sier. Veien videre er markedsmotoren (_shared/verdi/market.ts) med faktiske
+// solgte priser, ikke mer instruksjon.
 import { CONFIDENCE, clip, oneOf, type CategoryKey, type Schema, type Validation } from '../ai/aiCore.ts'
 import type { Analysis } from '../ai/analysis.ts'
 
