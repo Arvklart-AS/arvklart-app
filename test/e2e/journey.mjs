@@ -5,13 +5,48 @@ const browser = await launch()
 const results = []
 const check = checker(browser, results)
 
-await check('Nytt bo åpnes direkte etter opprettelse', async page => {
+// Betaling for nye bo (Stripe Checkout): «Stripe» simuleres ved at estate-checkout sender nettleseren rett tilbake
+const ORDER = '0f0f0f0f-0000-4000-8000-000000000001'
+const checkoutRoute = (page, bodies, { back = `${BASE}/app?betaling=fullfort&ordre=${ORDER}`, confirm = { status: 'completed', estate_id: EST, source: 'app' } } = {}) =>
+  page.route('https://test.supabase.co/functions/v1/estate-checkout', route => {
+    const body = JSON.parse(route.request().postData() || '{}')
+    bodies.push(body)
+    const res = body.action === 'create' ? { url: back, order_id: ORDER } : confirm
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(res) })
+  })
+
+await check('Nytt bo: pris og vilkår, betaling med Stripe, og boet åpnes når betalingen er bekreftet', async (page, calls) => {
+  const bodies = []
+  await checkoutRoute(page, bodies)
   await page.goto(`${BASE}/`)
   await page.getByText('Testbo').first().waitFor()
   await page.getByRole('button', { name: '+ Nytt bo' }).click()
   await page.getByLabel('Navn på boet *').fill('Boet etter mormor')
-  await page.getByRole('button', { name: /^Opprett/ }).last().click()
+  await page.getByText(/Et nytt bo koster 1\s990\skr \(engangsbeløp per bo\)/).waitFor()
+  const pay = page.getByRole('button', { name: /^Gå til betaling/ })
+  assert(await pay.isDisabled(), 'kan gå til betaling uten å godta vilkårene')
+  await page.getByRole('checkbox', { name: /Jeg godtar vilkårene/ }).check()
+  await pay.click()
   await page.waitForURL(`**/estate/${EST}`)
+  const create = bodies.find(b => b.action === 'create')
+  assert(create?.name === 'Boet etter mormor' && create.source === 'app', `feil bestilling: ${JSON.stringify(create)}`)
+  assert(bodies.some(b => b.action === 'confirm' && b.order_id === ORDER), 'appen spurte ikke etter boet')
+  assert(!calls.some(c => c.method === 'POST' && c.table === 'estates'), 'boet ble opprettet direkte i databasen')
+})
+
+await check('Nytt bo: avbrutt betaling oppretter ingenting, og adressen ryddes', async (page, calls) => {
+  await page.goto(`${BASE}/app?betaling=avbrutt&ordre=${ORDER}`)
+  await page.getByText('Betalingen ble avbrutt. Ingen bo er opprettet', { exact: false }).waitFor()
+  assert(new URL(page.url()).search === '', `adressen er ikke ryddet: ${page.url()}`)
+  assert(!calls.some(c => c.path.includes('estate-checkout')), 'kalte betalingen')
+})
+
+await check('Nytt bo: betalingen er ikke bekreftet ennå – sier fra, uten å late som boet finnes', async page => {
+  const bodies = []
+  await checkoutRoute(page, bodies, { confirm: { status: 'expired', source: 'app' } })
+  await page.goto(`${BASE}/app?betaling=fullfort&ordre=${ORDER}`)
+  await page.getByText('Betalingen ble ikke fullført, og økten er utløpt.', { exact: false }).waitFor()
+  assert(page.url().endsWith('/app'), page.url())
 })
 
 await check('«Legg til gjenstander» går til «Legg til flere», både fra oversikten og fra gjenstandslisten', async page => {

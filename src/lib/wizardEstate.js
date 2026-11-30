@@ -2,7 +2,7 @@
 // oppgaver (neste steg) og selve svarene, slik at brukeren kan gå tilbake og endre dem.
 // Rader som kommer fra veiviseren merkes med WIZARD_TAG, slik at de kan erstattes ved ny lagring
 // uten å røre det brukeren har lagt inn selv.
-import { supabase, createEstate, ensureDefaultCategories } from './supabase'
+import { supabase } from './supabase'
 
 export const WIZARD_TAG = 'Fra arveveiviseren'
 const PENDING_KEY = 'arvklart-veiviser-pending-save'
@@ -35,7 +35,6 @@ export function getPendingSave(email) {
 export const setPendingSave = data => store.set(PENDING_KEY, { ...data, email: normEmail(data.email), createdAt: Date.now() })
 export const clearPendingSave = () => store.remove(PENDING_KEY)
 
-const genCode = () => Math.random().toString(36).substring(2, 8).toUpperCase()
 const str = (v, max) => String(v ?? '').slice(0, max)
 const num = v => (Number.isFinite(Number(v)) ? Number(v) : 0)
 
@@ -58,19 +57,6 @@ function sanitize(payload = {}) {
       priority: Math.round(num(t.priority)) || 99,
     })).filter(t => t.title),
   }
-}
-
-export async function createWizardEstate(userId, name) {
-  const { data, error } = await createEstate({
-    name: str(name, 200).trim() || 'Arveoppgjør',
-    description: 'Opprettet fra arveveiviseren',
-    owner_id: userId, invite_code: genCode(), branding_color: '#1F221E', status: 'active',
-  })
-  if (error) return { error }
-  const { error: memberError } = await supabase.from('estate_members').insert({ estate_id: data.id, user_id: userId, role: 'admin' })
-  if (memberError) return { error: memberError }
-  await ensureDefaultCategories(data.id)
-  return { data }
 }
 
 export async function listAdminEstates(userId) {

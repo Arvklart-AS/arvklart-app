@@ -64,10 +64,16 @@ supabase functions deploy founder-delete --no-verify-jwt --use-api
 supabase functions deploy demo-login --no-verify-jwt --use-api
 supabase functions deploy cleanup-closed-estates --no-verify-jwt --use-api
 supabase functions deploy cleanup-orphan-images --no-verify-jwt --use-api
+# Betaling for nye bo (Stripe): estate-checkout krever innlogget bruker; Stripe kaller stripe-webhook uten økt
+# (signaturen sjekkes). Oppsettet steg for steg står i STRIPE_INTEGRATION_TODO.md.
+supabase functions deploy estate-checkout --use-api
+supabase functions deploy stripe-webhook --no-verify-jwt --use-api
 
 supabase secrets set DEMO_PASSWORD='<passordet til demokontoen Mona>'
 supabase secrets set DEMO_USER_ID='<bruker-id-en til Mona (vises av scripts/demo-identity.mjs)>'
 supabase secrets set CRON_SECRET="$(openssl rand -hex 32)"
+supabase secrets set STRIPE_SECRET_KEY='<sk_test_… / sk_live_…>' STRIPE_PRICE_ID='<price_…>' STRIPE_WEBHOOK_SECRET='<whsec_…>'
+supabase secrets set CHECKOUT_ORIGINS='https://www.arvklart.no,<forhåndsvisningene, f.eks. https://arvklart-*.vercel.app>'
 ```
 
 Funksjonene `analyze-item`, `estimate-value`, `delete-account` og `founder-delete` krever innlogget bruker (`founder-delete` i tillegg founder-rolle og tofaktor, `aal2`). Sjekk `verify_jwt` per funksjon med `supabase functions list` før deploy, og behold innstillingen som står i prod. `demo-login` og cleanup-funksjonene kalles uten brukerøkt og har derfor `--no-verify-jwt`. Cleanup-funksjonene sjekker i stedet headeren `x-cron-secret` (minst 32 tegn; mangler `CRON_SECRET` eller er den for kort, avvises alle kall). Hemmeligheten sendes bare som header, aldri i URL-en (URL-er logges av Supabase), og skrives aldri ut i svar eller logg.

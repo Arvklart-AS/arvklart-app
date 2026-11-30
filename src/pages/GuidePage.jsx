@@ -4,8 +4,9 @@ import { signIn, signUp } from '../lib/supabase'
 import { isDemoSession } from '../lib/demo'
 import {
   getPendingSave, setPendingSave, clearPendingSave,
-  createWizardEstate, listAdminEstates, loadWizardContext, saveWizardToEstate,
+  listAdminEstates, loadWizardContext, saveWizardToEstate,
 } from '../lib/wizardEstate'
+import { checkoutReturn, estatePrice } from '../lib/checkoutFlow'
 import { L, isEn } from '../lib/lang'
 import { HOME, LANDING_STATE } from '../lib/routes'
 import { usePageData } from '../seo/pageData'
@@ -16,6 +17,9 @@ import useDemo from '../site/useDemo'
 
 // Hindrer at en ventende lagring kjøres to ganger hvis siden monteres på nytt underveis
 let processingPending = false
+
+// Betalingen hentes først når den trengs: /veiviser er en offentlig side med budsjett for JavaScript
+const loadCheckout = () => import('../lib/estateCheckout')
 
 // Veiviseren kan vises på to måter:
 //  - Direkte i siden (/veiviser lastet fra serveren): byggesteget legger hele veiviseren i <main id="veiviser"
@@ -52,7 +56,7 @@ const FRAME = '/arveveiviser/ramme.html'
 export default function GuidePage({ standalone = false, session = null, onToast = () => {} }) {
   const navigate = useNavigate()
   const { id } = useParams()
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const pageData = usePageData()
   const hydrated = useHydrated()
   // Demoinngangen i headeren er den samme som på de andre offentlige sidene (src/site/useDemo.js)
@@ -63,11 +67,9 @@ export default function GuidePage({ standalone = false, session = null, onToast 
   const frameRef = useRef(null)
   const contextRef = useRef(null)
   const contextSeq = useRef(0)
-  // Bo som er opprettet her, men der lagringen feilet: brukes igjen i stedet for å opprette et nytt
-  const createdRef = useRef(null)
   // Brukeren logget inn for å lagre svar fra veiviseren: veiviseren kan ta med svarene fra før innlogging
   const adoptRef = useRef(false)
-  const [modal, setModal] = useState(null) // { kind: 'auth' | 'choose', login, request }
+  const [modal, setModal] = useState(null) // { kind: 'auth' | 'choose', login, request, newName }
   const [busy, setBusy] = useState(false)
   const userId = session?.user?.id
   const userEmail = session?.user?.email || ''
@@ -128,9 +130,11 @@ export default function GuidePage({ standalone = false, session = null, onToast 
     return result
   }, [userId, toFrame])
 
-  // Lagring som ble startet før innlogging, fullføres når brukeren er logget inn – men bare for
-  // brukeren som startet den (samme e-post), og bare ett forsøk: feiler det, prøver vi ikke igjen
-  // av oss selv, men brukeren kan lagre på nytt fra resultatet.
+  // Lagring som venter (samme e-post som startet den, ett forsøk):
+  //  - Startet før innlogging: brukeren velger bo når hen er logget inn. Et nytt bo betales, så det opprettes
+  //    aldri av seg selv.
+  //  - Startet før betalingen (orderId): tilbake fra Stripe venter vi på boet serveren oppretter, og lagrer der.
+  //    Feiler lagringen, står boet i listen, og brukeren kan lagre på nytt i det.
   useEffect(() => {
     if (!userId) return
     if (isDemo) { clearPendingSave(); return }
@@ -141,17 +145,18 @@ export default function GuidePage({ standalone = false, session = null, onToast 
     clearPendingSave()
     adoptRef.current = true
     if (contextRef.current) sendContext()
+    if (!pending.orderId) {
+      processingPending = false
+      setModal({ kind: 'choose', request: pending.request, newName: pending.estateName })
+      return
+    }
+    const ret = checkoutReturn(search)
+    if (ret) navigate(pathname, { replace: true })
     ;(async () => {
       setBusy(true)
       try {
-        const { data: estate, error } = await createWizardEstate(userId, pending.estateName)
-        if (error) { toast(L('Kunne ikke opprette bo: ', 'Could not create estate: ') + error.message, 'error'); return }
-        createdRef.current = estate
-        const saved = await doSave(estate.id, pending.request)
-        if (!saved) { toast(L(`Boet «${estate.name}» er opprettet, men resultatet ble ikke lagret der. Prøv å lagre på nytt.`, `The estate «${estate.name}» was created, but the result was not saved there. Try saving again.`), 'error'); return }
-        createdRef.current = null
-        toast(L('Boet er opprettet, og resultatet fra veiviseren er lagret ✓', 'The estate has been created and the guide result saved ✓'))
-        navigate(`/estate/${estate.id}/guide`)
+        const { finishWizardCheckout } = await loadCheckout()
+        await finishWizardCheckout({ pending, ret, doSave, toast, navigate })
       } catch (err) {
         toast(L('Kunne ikke lagre resultatet: ', 'Could not save the result: ') + (err?.message || L('ukjent feil', 'unknown error')), 'error')
       } finally {
@@ -218,24 +223,27 @@ export default function GuidePage({ standalone = false, session = null, onToast 
     const saved = await doSave(estateId, modal.request)
     setBusy(false)
     if (!saved) return
-    if (createdRef.current?.id === estateId) createdRef.current = null
     setModal(null)
     toast(L(`Resultatet er lagret i «${estateName}» ✓`, `The result has been saved in «${estateName}» ✓`))
     navigate(`/estate/${estateId}/guide`)
   }
 
+  // Nytt bo: betales med Stripe. Svarene tas vare på til brukeren er tilbake (se lagringen som venter over).
   const createAndSave = async (name) => {
-    // Feilet lagringen etter at boet ble opprettet, lagrer vi i det samme boet i stedet for å lage et nytt
-    let estate = createdRef.current
-    if (!estate) {
-      setBusy(true)
-      const { data, error } = await createWizardEstate(userId, name)
+    const request = modal.request
+    setBusy(true)
+    let checkout = null
+    try {
+      checkout = await loadCheckout()
+      await checkout.startEstateCheckout({ name, source: 'veiviser' }, (url, data) => {
+        setPendingSave({ request, estateName: name, email: userEmail, orderId: data.order_id })
+        window.location.assign(url)
+      }, () => setBusy(false))
+    } catch (err) {
       setBusy(false)
-      if (error) { toast(L('Kunne ikke opprette bo: ', 'Could not create estate: ') + error.message, 'error'); return }
-      estate = data
-      createdRef.current = data
+      // Uten modulen (nettfeil) vises nettleserens feilmelding
+      toast(checkout ? checkout.checkoutErrorMessage(err?.code) : String(err?.message), 'error')
     }
-    await saveInto(estate.id, estate.name)
   }
 
   // «Tilbake» utelått der den offentlige headeren står over: den har både logoen og menyen,
@@ -259,7 +267,7 @@ export default function GuidePage({ standalone = false, session = null, onToast 
         <AuthModal startInLogin={modal.login} request={modal.request} onClose={closeModal} />
       )}
       {modal?.kind === 'choose' && (
-        <ChooseEstateModal userId={userId} busy={busy} onClose={closeModal} onChoose={saveInto} onCreate={createAndSave} />
+        <ChooseEstateModal userId={userId} busy={busy} initialName={modal.newName} onClose={closeModal} onChoose={saveInto} onCreate={createAndSave} />
       )}
     </>
   )
@@ -378,7 +386,7 @@ function AuthModal({ startInLogin, request, onClose }) {
         setLoading(false)
         // Tom identities betyr at e-posten allerede er registrert
         if (data?.user && !data.user.identities?.length) { setError(message('already registered')); clearPendingSave() }
-        else setInfo(L('Vi har sendt deg en e-post. Bekreft adressen og logg inn – svarene dine er tatt vare på og blir lagt inn i boet når du logger inn.', 'We have sent you an email. Confirm your address and log in – your answers are kept and will be added to the estate when you log in.'))
+        else setInfo(L('Vi har sendt deg en e-post. Bekreft adressen og logg inn – svarene dine er tatt vare på, og du kan lagre dem i et bo når du logger inn.', 'We have sent you an email. Confirm your address and log in – your answers are kept, and you can save them in an estate when you log in.'))
         return
       }
     } else {
@@ -390,7 +398,7 @@ function AuthModal({ startInLogin, request, onClose }) {
         return
       }
     }
-    // Innloggingen fører til at appen åpner veiviseren på nytt og fullfører lagringen.
+    // Innloggingen fører til at appen åpner veiviseren på nytt, der brukeren velger bo (se lagringen som venter).
   }
 
   const onKey = e => { if (e.key === 'Enter') submit() }
@@ -405,8 +413,8 @@ function AuthModal({ startInLogin, request, onClose }) {
     <Overlay
       title={mode === 'signup' ? L('Opprett bruker og lagre', 'Create account and save') : L('Logg inn og lagre', 'Log in and save')}
       intro={L(
-        'Vi oppretter et bo for deg i Arvklart og legger inn arvingene, den beregnede fordelingen og stegene dere bør gjøre. Svarene lagres, så du kan gå tilbake og endre dem når som helst.',
-        'We create an estate for you in Arvklart and add the heirs, the calculated distribution and the steps you should take. Your answers are saved, so you can go back and change them at any time.',
+        `Når du er logget inn, lagrer du resultatet i et bo: arvingene, fordelingen og stegene dere bør gjøre. Et nytt bo koster ${estatePrice()} (engangsbeløp). Du kan endre svarene når som helst.`,
+        `Once logged in, you save the result in an estate: the heirs, the distribution and the steps you should take. A new estate costs ${estatePrice()} (one-off payment). You can change the answers at any time.`,
       )}
       onClose={close}>
       {info ? (
@@ -451,9 +459,10 @@ function AuthModal({ startInLogin, request, onClose }) {
   )
 }
 
-function ChooseEstateModal({ userId, busy, onClose, onChoose, onCreate }) {
+function ChooseEstateModal({ userId, busy, initialName, onClose, onChoose, onCreate }) {
   const [estates, setEstates] = useState(null)
-  const [name, setName] = useState(() => L('Arveoppgjør', 'Estate settlement'))
+  const [name, setName] = useState(() => initialName || L('Arveoppgjør', 'Estate settlement'))
+  const [accepted, setAccepted] = useState(false)
   useEffect(() => { listAdminEstates(userId).then(setEstates) }, [userId])
 
   return (
@@ -476,8 +485,15 @@ function ChooseEstateModal({ userId, busy, onClose, onChoose, onCreate }) {
             </div>
           )}
           <label style={labelStyle} htmlFor="wz-new-estate">{estates.length ? L('Eller opprett et nytt bo', 'Or create a new estate') : L('Navn på det nye boet', 'Name of the new estate')}</label>
-          <input id="wz-new-estate" value={name} onChange={e => setName(e.target.value)} maxLength={200} style={{ ...inputStyle, marginBottom: '14px' }} />
-          <PrimaryButton disabled={!name.trim() || busy} onClick={() => onCreate(name.trim())}>{busy ? L('Lagrer …', 'Saving …') : L('Opprett bo og lagre', 'Create estate and save')}</PrimaryButton>
+          <input id="wz-new-estate" value={name} onChange={e => setName(e.target.value)} maxLength={200} style={{ ...inputStyle, marginBottom: '10px' }} />
+          <p style={{ fontSize: '0.8125rem', color: '#575B5E', lineHeight: 1.6, margin: '0 0 12px' }}>
+            {L(`Et nytt bo koster ${estatePrice()} (engangsbeløp), betalt hos Stripe.`, `A new estate costs ${estatePrice()} (one-off payment), paid with Stripe.`)}
+          </p>
+          <label style={{ display: 'flex', gap: '10px', alignItems: 'flex-start', fontSize: '0.8125rem', color: '#1F2326', lineHeight: 1.5, margin: '0 0 14px', cursor: 'pointer' }}>
+            <input type="checkbox" checked={accepted} onChange={e => setAccepted(e.target.checked)} style={{ marginTop: '3px', accentColor: '#2F4A43', width: '16px', height: '16px', flexShrink: 0 }} />
+            <span>{L('Jeg godtar', 'I accept the')} <a href="/personvern#vilkar" target="_blank" rel="noopener noreferrer" style={{ color: '#2F4A43' }}>{L('vilkårene', 'terms')}</a>{L(', og ber om at boet opprettes straks etter betalingen.', ', and ask for the estate to be created right after the payment.')}</span>
+          </label>
+          <PrimaryButton disabled={!name.trim() || !accepted || busy} onClick={() => onCreate(name.trim())}>{busy ? L('Går til betaling …', 'Going to payment …') : L(`Gå til betaling (${estatePrice()})`, `Go to payment (${estatePrice()})`)}</PrimaryButton>
         </>
       )}
     </Overlay>

@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { getMyEstates, createEstate, ensureDefaultCategories, supabase } from '../lib/supabase'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { getMyEstates } from '../lib/supabase'
 import { usePlan } from '../hooks/usePlan'
 import { joinEstateByCode } from '../lib/joinEstate'
+import { isDemoSession } from '../lib/demo'
+import { APP_HOME } from '../lib/routes'
+import { checkoutErrorMessage, checkoutReturn, estatePrice, orderStatusMessage, startEstateCheckout, waitForEstate } from '../lib/estateCheckout'
 import { Card, Overline } from '../components/UI'
 import { L, locale } from '../lib/lang'
-
-function genCode() { return Math.random().toString(36).substring(2,8).toUpperCase() }
 
 export default function EstatesPage({ session, profile, onToast }) {
   const [estates, setEstates] = useState([])
@@ -15,6 +16,11 @@ export default function EstatesPage({ session, profile, onToast }) {
   const [newName, setNewName] = useState('')
   const [newDesc, setNewDesc] = useState('')
   const [creating, setCreating] = useState(false)
+  const [accepted, setAccepted] = useState(false)
+  // Tilbake fra Stripe: { status: 'waiting' } mens boet opprettes, ellers meldingen om hvorfor det ikke er klart
+  const [payment, setPayment] = useState(null)
+  const { search } = useLocation()
+  const returned = useRef(false)
   const [joinCode, setJoinCode] = useState('')
   const navigate = useNavigate()
   const [joining, setJoining] = useState(false)
@@ -29,24 +35,44 @@ export default function EstatesPage({ session, profile, onToast }) {
 
   useEffect(() => { load() }, [])
 
+  // Et nytt bo betales med Stripe (engangsbeløp). Boet opprettes av serveren når betalingen er bekreftet, og
+  // brukeren kommer tilbake hit (se effekten under). Demoen kan ikke kjøpe.
   const create = async () => {
-    if (!newName.trim()) return
+    if (!newName.trim() || !accepted || creating) return
+    if (isDemoSession(session)) { onToast(checkoutErrorMessage('demo'), 'error'); return }
     const myEstates = estates.filter(e => e.role === 'admin').length
     if (myEstates >= limit('estates')) { onToast(L(`Oppgrader for å opprette mer enn ${limit('estates')} bo`, `Upgrade to create more than ${limit('estates')} estates`), 'error'); return }
     setCreating(true)
-    const { data, error } = await createEstate({
-      name: newName.trim(), description: newDesc.trim(),
-      owner_id: session.user.id, invite_code: genCode(),
-      branding_color: '#1F221E', status: 'active',
-    })
-    if (error) { onToast(L('Kunne ikke opprette boet: ', 'Could not create the estate: ') + error.message, 'error'); setCreating(false); return }
-    const { error: memberError } = await supabase.from('estate_members').insert({ estate_id: data.id, user_id: session.user.id, role: 'admin' })
-    if (memberError) { onToast(L('Boet ble opprettet, men du ble ikke lagt til som admin: ', 'The estate was created, but you were not added as admin: ') + memberError.message, 'error'); setCreating(false); return }
-    await ensureDefaultCategories(data.id)
-    onToast(L('Bo opprettet! ✓', 'Estate created! ✓'))
-    // Rett inn i det nye boet, der neste steg vises
-    navigate(`/estate/${data.id}`)
+    try {
+      await startEstateCheckout({ name: newName.trim(), description: newDesc.trim(), source: 'app' }, undefined, () => setCreating(false))
+      // Nettleseren er på vei til Stripe; knappen står som «Går til betaling …» til siden byttes
+    } catch (err) {
+      onToast(checkoutErrorMessage(err?.code), 'error')
+      setCreating(false)
+    }
   }
+
+  // Tilbake fra Stripe (?betaling=fullfort|avbrutt&ordre=…): vent på boet og åpne det, eller si hvorfor ikke
+  useEffect(() => {
+    const ret = checkoutReturn(search)
+    if (!ret || returned.current) return
+    returned.current = true
+    navigate(APP_HOME, { replace: true })
+    if (ret.status === 'avbrutt') {
+      onToast(L('Betalingen ble avbrutt. Ingen bo er opprettet, og du er ikke belastet.', 'The payment was cancelled. No estate has been created, and you have not been charged.'))
+      return
+    }
+    setPayment({ status: 'waiting' })
+    waitForEstate(ret.order).then(result => {
+      if (result?.status === 'completed' && result.estate_id) {
+        onToast(L('Betalingen er mottatt, og boet er opprettet ✓', 'Payment received, and the estate has been created ✓'))
+        navigate(`/estate/${result.estate_id}`)
+        return
+      }
+      setPayment({ status: result?.status || 'pending', text: orderStatusMessage(result) })
+      load()
+    })
+  }, [search])
 
   const joinByCode = async () => {
     if (!joinCode.trim() || joining) return
@@ -74,6 +100,16 @@ export default function EstatesPage({ session, profile, onToast }) {
         }}>{L('+ Nytt bo', '+ New estate')}</button>
       </div>
 
+      {payment && (
+        <Card style={{ padding:'20px 24px', marginBottom:'24px' }}>
+          <p role="status" style={{ fontSize:'0.9375rem', color:'#F2EEE6', lineHeight:1.6 }}>
+            {payment.status === 'waiting'
+              ? L('Betalingen er mottatt. Vi oppretter boet …', 'Payment received. We are creating the estate …')
+              : payment.text}
+          </p>
+        </Card>
+      )}
+
       {showNew && (
         <Card style={{ padding:'28px', marginBottom:'24px' }}>
           <h3 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'1.125rem', fontWeight:'400', color:'#F2EEE6', marginBottom:'20px' }}>{L('Opprett nytt bo', 'Create new estate')}</h3>
@@ -89,10 +125,22 @@ export default function EstatesPage({ session, profile, onToast }) {
                 style={{ width:'100%', padding:'11px 14px', border:'1px solid rgba(242, 238, 230, 0.4)', borderRadius:'8px', fontSize:'0.9375rem', background:'#1F221E', color:'#F2EEE6', fontFamily:'Karla, sans-serif', boxSizing:'border-box' }} />
             </div>
           </div>
+          <p style={{ fontSize:'0.875rem', color:'#F2EEE6', lineHeight:1.6, marginBottom:'6px' }}>
+            {L(`Et nytt bo koster ${estatePrice()} (engangsbeløp per bo).`, `A new estate costs ${estatePrice()} (one-off payment per estate).`)}
+          </p>
+          <p style={{ fontSize:'0.8125rem', color:'#B9B4A8', lineHeight:1.6, marginBottom:'14px' }}>
+            {L('Du betaler hos Stripe, og boet opprettes så snart betalingen er gjennomført. Hele familien kan bli med uten å betale.', 'You pay with Stripe, and the estate is created as soon as the payment has gone through. The whole family can join without paying.')}
+          </p>
+          <label style={{ display:'flex', gap:'10px', alignItems:'flex-start', fontSize:'0.8125rem', color:'#F2EEE6', lineHeight:1.5, marginBottom:'20px', cursor:'pointer' }}>
+            <input type="checkbox" checked={accepted} onChange={e=>setAccepted(e.target.checked)} style={{ marginTop:'3px', accentColor:'#9DAA8C', width:'16px', height:'16px', flexShrink:0 }} />
+            <span>
+              {L('Jeg godtar', 'I accept the')} <a href="/personvern#vilkar" target="_blank" rel="noopener noreferrer" style={{ color:'#F2EEE6' }}>{L('vilkårene', 'terms')}</a>{L(', og ber om at boet opprettes straks etter betalingen.', ', and ask for the estate to be created right after the payment.')}
+            </span>
+          </label>
           <div style={{ display:'flex', gap:'10px' }}>
             <button onClick={()=>setShowNew(false)} style={{ flex:1, padding:'11px', background:'none', border:'1px solid rgba(242, 238, 230, 0.14)', borderRadius: '999px', cursor:'pointer', color:'#F2EEE6', fontSize:'0.875rem', fontFamily:'Karla, sans-serif' }}>{L('Avbryt', 'Cancel')}</button>
-            <button onClick={create} disabled={!newName.trim()||creating} style={{ flex:2, padding:'11px', background:newName.trim()?'#F2EEE6':'rgba(242, 238, 230, 0.14)', color:'#1F221E', border:'none', borderRadius: '999px', cursor:newName.trim()?'pointer':'not-allowed', fontSize:'0.875rem', fontFamily:'Karla, sans-serif' }}>
-              {creating?L('Oppretter…','Creating…'):L('Opprett bo','Create estate')}
+            <button onClick={create} disabled={!newName.trim()||!accepted||creating} style={{ flex:2, padding:'11px', background:newName.trim()&&accepted?'#F2EEE6':'rgba(242, 238, 230, 0.14)', color:newName.trim()&&accepted?'#1F221E':'#B9B4A8', border:'none', borderRadius: '999px', cursor:newName.trim()&&accepted?'pointer':'not-allowed', fontSize:'0.875rem', fontFamily:'Karla, sans-serif' }}>
+              {creating?L('Går til betaling…','Going to payment…'):L(`Gå til betaling (${estatePrice()})`, `Go to payment (${estatePrice()})`)}
             </button>
           </div>
         </Card>
