@@ -1,9 +1,14 @@
 // Rapport fra kalibreringen (scripts/kalibrering/verdi.mjs): hvor mye anslaget bommer mot kjent pris, om spennet treffer, om
 // «høy/middels/lav sikkerhet» henger sammen med hvor mye det bommer, og om «få det vurdert» (src/lib/verdi/valueAdvice.js)
-// skjuler de anslagene som bommer mest. Kjør: node scripts/kalibrering/rapport.mjs <resultat.json> [flere.json …]
+// skjuler de anslagene som bommer mest. Kjør: node scripts/kalibrering/rapport.mjs <resultat.json> [flere.json …] [--utvalg justering|utenfor]
+// --utvalg: «justering» er settet vi justerer mot; «utenfor» (rundt 30 %, fast etter FINN-koden) holdes utenfor all
+// justering og brukes bare til sluttmålingen. Uten --utvalg vises begge, hver for seg og samlet.
 import fs from 'node:fs'
 
-const files = process.argv.slice(2)
+const argv = process.argv.slice(2)
+const ui = argv.indexOf('--utvalg')
+const only = ui >= 0 ? argv[ui + 1] : null
+const files = argv.filter((a, i) => ui < 0 || (i !== ui && i !== ui + 1))
 if (!files.length) { console.error('Bruk: node scripts/kalibrering/rapport.mjs <resultat.json> …'); process.exit(2) }
 
 const median = xs => { const s = [...xs].sort((a, b) => a - b); const n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : NaN }
@@ -28,7 +33,7 @@ function summary(rows, label) {
 
 for (const file of files) {
   const data = JSON.parse(fs.readFileSync(file, 'utf8'))
-  const res = data.results.filter(r => !r.error)
+  const res = data.results.filter(r => !r.error && (!only || r.split === only))
   console.log(`\n═══ ${file}\nModell ${data.model}, innsats ${data.effort}, ${data.rounds} runde(r), ${res.length} kjøringer, kostnad ${data.cost_usd.toFixed(4)} USD`)
   console.log(`Fasit: ${data.price_definition}\n`)
 
@@ -52,6 +57,38 @@ for (const file of files) {
     }
     console.log('')
   }
+
+  // Det brukeren faktisk ser: anslag der appen viser et beløp (ikke «få det vurdert»)
+  for (const sc of ['bilde', 'bilde+familie']) {
+    const rows = res.map(r => ({ ...r, s: r.scenarios[sc] })).filter(r => r.s.status === 'ok' && r.s.advice !== 'instead')
+    console.log(summary(rows, `▸ vist beløp, ${sc}`))
+  }
+  // Etter delingen, prisnivå og kategori (bilde+familie)
+  const fam = res.map(r => ({ ...r, s: r.scenarios['bilde+familie'] }))
+  if (!only && res.some(r => r.split)) {
+    console.log('\nEtter utvalg (bilde+familie):')
+    for (const sp of ['justering', 'utenfor']) console.log(summary(fam.filter(r => r.split === sp), `  ${sp}`))
+  }
+  const band = p => (p < 300 ? 'a) under 300' : p < 1000 ? 'b) 300–1 000' : p < 5000 ? 'c) 1 000–5 000' : p < 20000 ? 'd) 5 000–20 000' : 'e) over 20 000')
+  const groupBy = (rows, key) => Object.entries(rows.reduce((m, r) => ((m[key(r)] ||= []).push(r), m), {})).sort(([a], [b]) => a.localeCompare(b, 'nb'))
+  const line = (label, rows) => {
+    const ok = rows.filter(r => r.s.status === 'ok'); if (!ok.length) return `  ${label.padEnd(18)} n=${rows.length} ingen anslag`
+    const f = ok.map(r => factor(r.s.estimate.likely, r.price))
+    const over = ok.filter(r => r.s.estimate.likely > r.price).length
+    const hidden = ok.filter(r => r.s.advice === 'instead').length
+    return `  ${label.padEnd(18)} n=${String(ok.length).padStart(3)}  bommer (median) ${median(f).toFixed(2)}×  >2× feil ${pct(f.filter(x => x > 2).length, ok.length).padStart(5)}  over prisen ${pct(over, ok.length).padStart(5)}  skjult ${pct(hidden, ok.length).padStart(5)}`
+  }
+  console.log('\nEtter prisnivå (bilde+familie):')
+  for (const [k, rows] of groupBy(fam, r => band(r.price))) console.log(line(k.slice(3), rows))
+  console.log('\nEtter kategori (bilde+familie):')
+  for (const [k, rows] of groupBy(fam, r => r.group || '–')) console.log(line(k, rows))
+  // Metallverdien som gulv: ligger salgsprisen over metallverdien?
+  const metal = res.filter(r => r.metal_value && r.round === 1)
+  if (metal.length) {
+    const ratio = metal.map(r => r.price / r.metal_value)
+    console.log(`\nMetallverdi (familien oppgir finhet og vekt): ${metal.length} gjenstander · solgt pris / metallverdi (median) ${median(ratio).toFixed(2)} · solgt under metallverdien: ${metal.filter(r => r.price < r.metal_value).map(r => `#${r.nr} ${r.type} (${r.price} mot ${r.metal_value})`).join(', ') || 'ingen'}`)
+  }
+  console.log('')
 
   // Identifikasjon fra bildene: fant AI-en merket når annonsen oppgir det?
   const withBrand = res.filter(r => r.analysis?.brands && r.merke && !/^ukjent/i.test(r.merke))
