@@ -59,13 +59,13 @@ Utenfor krypteringen er det bare sjekksummer, størrelser, antall og tidspunkter
 
 ## Før første kjøring (engangsoppsett)
 
-1. **Nøkler (founderne, offline):** hver founder lager sin age-nøkkel (`age-keygen -o arvklart-backup.key`) og oppbevarer den i passordhvelvet. Lag i tillegg en tredje nøkkel som skrives ut og legges i safe/bankboks. De offentlige nøklene (`age1…`) legges i variabelen `BACKUP_AGE_RECIPIENTS`. Uten minst én privat nøkkel kan ingen kopi leses. Prøv derfor alle nøklene i første øvelse.
+1. **Nøkler (offline), bestemt 2026-12-01:** to age-nøkler. Ørjans nøkkel (`age-keygen -o arvklart-backup.key`) oppbevares i passordhvelvet. En papirnøkkel skrives ut og legges i safe/bankboks, og fila slettes. Bård har ikke egen nøkkel, men kan bruke papirnøkkelen. De offentlige nøklene (`age1…`) legges i variabelen `BACKUP_AGE_RECIPIENTS`. Uten minst én privat nøkkel kan ingen kopi leses. Prøv derfor begge nøklene i første øvelse. Skal flere få nøkkel senere, legges den offentlige nøkkelen til i variabelen. Den gjelder bare nye kopier.
 2. **Lager: Hetzner Object Storage** (valgt 2026-12-01), i et **eget Hetzner Cloud-prosjekt** som bare brukes til sikkerhetskopien. Hetzners S3-nøkler gjelder alle bøttene i prosjektet, så et eget prosjekt er måten å gi nøkkelen tilgang til bare denne bøtta på.
    - Bøtte: privat, i **Nürnberg (`nbg1`)**, valgt 2026-12-01 (Hetzner har også `fsn1` og `hel1`). Endepunktet er `https://nbg1.your-objectstorage.com`, og regionen er `nbg1`.
    - **Object lock** slås på når bøtta opprettes (kan ikke slås på senere, og slår også på versjonering). Standardregel: governance, 7 dager. Da kan ikke en lekket nøkkel slette kopiene for godt.
    - Livssyklusregel: slett **gamle versjoner etter 7 dager** (kommandoen står i «Hetzner: livssyklusregel» under).
    - Jobben setter `AWS_REQUEST_CHECKSUM_CALCULATION`/`AWS_RESPONSE_CHECKSUM_VALIDATION=when_required`, fordi nyere `aws` CLI sender sjekksummer som ikke alle S3-kompatible lagre godtar. Gjør det samme når du kjører kommandoene selv.
-3. **Leverandøren er en ny databehandler.** Det trengs en databehandleravtale. Personvernerklæringen (`OtherPages.jsx`, listen over databehandlere) må nevne den før første kjøring. Innholdet er kryptert før det sendes, men leverandøren lagrer det likevel.
+3. **Databehandleravtale med Hetzner:** inngått 2026-12-01 (DPA v1.2 med TOM v1.3, lagret utenfor repoet). Behandling bare i EU (§ 3). Kryptering er kundens ansvar (vedlegg 2), og det er løst med age. Hetzner står i personvernerklæringen. Gjenstår: oppdater adressen og org.nr. på Hetzner-kontoen (avtalen har en annen adresse enn Enhetsregisteret), og utfyll vedlegg 1 med hvilke data og personer det gjelder.
 4. **Database-URL:** Supabase → Connect → *Session pooler* (IPv4; GitHub har ikke IPv6), med postgres-brukeren og passordet. Tilkoblingen må være session pooler fordi fingeravtrykket bruker en midlertidig funksjon. Transaction pooler virker ikke.
 5. **GitHub → Settings → Environments → `sikkerhetskopi`:** begrens miljøet til `main`, og legg inn:
 
@@ -82,8 +82,8 @@ Utenfor krypteringen er det bare sjekksummer, størrelser, antall og tidspunkter
 | `BACKUP_KEEP_DAYS` | variabel | valgfri, standard 30 |
 | `SUPABASE_CLI_VERSION` | variabel | anbefalt: lås til versjonen som er prøvd, f.eks. `3.4.0` |
 
-6. **Første kjøring:** Actions → Sikkerhetskopi → *Run workflow*. Følg den, og gjør deretter en øvelse (under) med alle nøklene. Før resultatet i loggen nederst.
-7. **Personvernerklæringen og founder-tekstene:** sletting fra sikkerhetskopiene skjer ved at de utløper (står allerede). Oppdater «Sikkerhetskopier» i `FounderGdprPanel.jsx` og teksten i `FounderDeleteDialog.jsx`, som i dag bare nevner Supabase, med «inntil 37 dager i Arvklarts egen kopi».
+6. **Første kjøring:** Actions → Sikkerhetskopi → *Run workflow*. Følg den, og gjør deretter en øvelse (under) med begge nøklene. Før resultatet i loggen nederst.
+7. **Personvernerklæringen og founder-tekstene:** gjort 2026-12-01. Hetzner står i listen over databehandlere, og lagringstiden står under «Lagringstid». Founder-panelet og slettedialogen sier 7 dager hos Supabase og inntil 37 dager hos Hetzner.
 
 ### Hetzner: livssyklusregel
 

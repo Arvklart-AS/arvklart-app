@@ -44,7 +44,7 @@ const RETENTION = () => [
   [L('AI-bruk', 'AI usage'), L('Forslag: 13 måneder; slettes alltid med kontoen', 'Proposal: 13 months; always deleted with the account')],
   [L('Tilbakemeldinger', 'Feedback'), L('Forslag: 24 måneder, eller til kontoen eller boet slettes', 'Proposal: 24 months, or until the account or estate is deleted')],
   [L('Sletteloggen', 'Deletion log'), L('Forslag: 5 år (bare id-er og antall)', 'Proposal: 5 years (ids and counts only)')],
-  [L('Sikkerhetskopier', 'Backups'), L('Supabase-planens rotasjon', 'The Supabase plan’s rotation')],
+  [L('Sikkerhetskopier', 'Backups'), L('Supabase: planens rotasjon (7 dager). Egen kopi hos Hetzner: 30 dager, gamle versjoner 7 dager til', 'Supabase: the plan’s rotation (7 days). Own backup at Hetzner: 30 days, old versions 7 more days')],
   [L('Betaling og faktura', 'Payments and invoices'), L('5 år etter regnskapsårets slutt (bokføringsloven § 13)', '5 years after the end of the financial year (Bookkeeping Act § 13)')],
 ]
 
