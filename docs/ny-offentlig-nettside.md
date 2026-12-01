@@ -12,7 +12,7 @@ demodata.
 ## 1. Hva som er bygget
 
 ```
-src/site/                 felles grunnlag for de offentlige sidene
+src/nettsted/                 felles grunnlag for de offentlige sidene
   site.css                all CSS, avgrenset til rotklassen «.ak»
   SiteLayout.jsx          header, meny, bunntekst, demoknapp, hoppelenke, språkvalg
   PageHero.jsx            sidetopp med brødsmule (undersidene)
@@ -71,7 +71,7 @@ begrunnelsen er valgfri; en gjenstand kan legges inn uten bilde; alle medlemmer 
 
 ### 2.2 Pause/start for ordskiftet (WCAG 2.2.2)
 
-`RotatorPause` i `src/site/Rotator.jsx`, plassert i heroen ved siden av «Ingen registrering».
+`RotatorPause` i `src/nettsted/Rotator.jsx`, plassert i heroen ved siden av «Ingen registrering».
 
 * `<button>` med `aria-pressed`, og navnet skifter mellom «Pause ordskiftet» og «Start ordskiftet»
   (engelsk: «Pause/Resume the word animation»).
@@ -102,7 +102,7 @@ vedtektsfestet formål: «Produsere digital løsning for å gjøre arveoppgjør 
 oversiktlig for familier.»
 ```
 
-`COMPANY` i `src/pages/OtherPages.jsx` er satt til `Arvklart AS` / `938 816 085`, så
+`COMPANY` i `src/pages/offentlig/PrivacyPage.jsx` er satt til `Arvklart AS` / `938 816 085`, så
 personvernerklæringen og bunnteksten oppgir det samme. `test/seo/nettsted.test.js` feiler hvis de
 to skiller lag.
 
@@ -425,8 +425,8 @@ den faste demoknappen, spørsmål og svar og mobilmenyen er beholdt.
 ### 5.1 Rollebetegnelsene — avklart 20.11.2026
 
 Titlene er bekreftet av eier og beskriver **arbeidsområder**, ikke formelle roller eller
-ansvarsområder. De står likt på forsiden (`src/pages/LandingPage.jsx`, `TEAM()`) og på «Om oss»
-(`src/pages/AboutPage.jsx`, `FOLK()`).
+ansvarsområder. De står likt på forsiden (`src/pages/offentlig/LandingPage.jsx`, `TEAM()`) og på «Om oss»
+(`src/pages/offentlig/AboutPage.jsx`, `FOLK()`).
 
 | Person | Norsk | Engelsk |
 |---|---|---|
@@ -503,7 +503,7 @@ Uten begge kan verken `scripts/check-seo.mjs` eller `scripts/smoke-browser.mjs` 
 
 Påstanden «appen treffes ikke av en eneste regel» gjelder **én vei**.
 
-**Fra de offentlige sidene og ut:** ingen regel i `src/site/site.css` kan treffe utenfor `.ak`.
+**Fra de offentlige sidene og ut:** ingen regel i `src/nettsted/site.css` kan treffe utenfor `.ak`.
 Hver eneste selektor i fila begynner med `.ak`, og `test/seo/nettsted.test.js` sjekker det.
 `@font-face` definerer bare familien `Bodoni Moda`, som appen ikke bruker, og de to
 reservefamiliene.
@@ -596,7 +596,7 @@ Punkt 2.13 over beskriver bilder som ikke lenger finnes; det står som historikk
   lav skjerm (980×900 ga ellers 882×1103).
 * **Bildeteksten er fjernet** etter avtale. Plakaten har derfor ingen synlig merking av at
   innholdet er fra eksempelboet. Tekstalternativet (WCAG 1.2.1) ligger skjult ved filmen
-  (`aria-describedby`), og `src/site/Signature.jsx` er tatt ut av etikett-testen i
+  (`aria-describedby`), og `src/nettsted/Signature.jsx` er tatt ut av etikett-testen i
   `test/seo/nettsted.test.js` med en kommentar om hvorfor.
 * **Knappens `aria-label` begynner med den synlige teksten.** axe fanget `label-content-name-mismatch`
   (WCAG 2.5.3): et tilgjengelig navn som ikke inneholder den synlige teksten, gjør at talestyring

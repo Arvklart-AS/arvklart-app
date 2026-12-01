@@ -8,7 +8,6 @@ import { execFile } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
 const SCRIPT = fileURLToPath(new URL('../../scripts/demo-identity.mjs', import.meta.url))
-const DEMO = 'deed0001-0000-0000-0000-000000000001'
 
 function fakeSupabase({ users, otherEstates = {} }) {
   const writes = []

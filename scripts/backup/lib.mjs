@@ -1,5 +1,5 @@
 // Ren logikk for sikkerhetskopien (ingen nettverk, ingen filer): nøkler, utvalg, lagringstid og sammenligning.
-// Brukes av scripts/backup/cli.mjs og testes i test/backup/backup.test.js. Oppsettet står i docs/sikkerhetskopi.md.
+// Brukes av scripts/backup/cli.mjs og testes i test/scripts/backup/backup.test.js. Oppsettet står i docs/sikkerhetskopi.md.
 import { createHmac } from 'node:crypto'
 
 // Snapshot-id: UTC-tid uten kolon, sorterer kronologisk som tekst. Eksempel: 2026-12-01T021503Z

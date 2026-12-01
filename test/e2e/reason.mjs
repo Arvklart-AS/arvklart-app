@@ -2,7 +2,7 @@
 // Databasen sørger for at bare egen begrunnelse kan endres (test/db/rls.sql); her sjekkes flyten:
 // «+ Si hvorfor» i sveipingen uten dialog, at sveipingen fortsetter, at påbegynt tekst ikke går tapt,
 // og at begrunnelsen kan endres og fjernes fra gjenstanden og fra «Mine». Kjøres av test/e2e/run.sh.
-import { BASE, EST, UID, ITEM, FIXTURES, now, category, launch, checker, assert } from './fixtures.mjs'
+import { BASE, EST, UID, ITEM, now, category, launch, checker, assert } from './fixtures.mjs'
 import { createRequire } from 'node:module'
 
 const require = createRequire(import.meta.url)

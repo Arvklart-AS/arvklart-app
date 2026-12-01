@@ -1,8 +1,8 @@
 // Akseptansetester for «Sammenlign med markedet» på gjenstandssiden (M1): søkelenker, familiens egne
 // sammenligninger og verdianslaget fra estimate-value, i Chromium med simulert Supabase. Kjøres av test/e2e/run.sh.
 import { BASE, EST, UID, ITEM, FIXTURES, launch, checker, assert } from './fixtures.mjs'
-import { METAL_PRICES } from '../../src/lib/metalPrices.js'
-import { metalValue } from '../../src/lib/metalValue.js'
+import { METAL_PRICES } from '../../src/lib/verdi/metalPrices.js'
+import { metalValue } from '../../src/lib/verdi/metalValue.js'
 
 const browser = await launch()
 const results = []
@@ -130,7 +130,7 @@ await check('Kan være sølv: spørsmålet om stempel på gjenstandssiden, og sv
   assert(sent[0].ai_analysis.ai.identification.material.value === 'Sølv, oksidert', 'AI-forslaget ble endret')
 }, { fixtures: { items: [{ ...FIXTURES.items[0], ai_analysis: brooch }] } })
 
-// Metallverdien når familien har oppgitt stempel og vekt (src/lib/metalValue.js), med prisen som ligger i repoet.
+// Metallverdien når familien har oppgitt stempel og vekt (src/lib/verdi/metalValue.js), med prisen som ligger i repoet.
 // Er prisen eldre enn 30 dager, settes klokken tilbake til dagen etter prisdatoen, så testen ikke blir rød når prisen
 // blir for gammel til å vises. Aldri fram i tid: innloggingen i testoppsettet går ut etter en time.
 const priceClock = page => {

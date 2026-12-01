@@ -99,7 +99,6 @@ const photoTotal = async (page) => {
   return m ? Number(m[1]) : 0
 }
 const header = (page) => page.locator('[role=dialog] span[aria-live]').first().textContent()
-const cards = (page) => page.locator('text=/^(Gjenstand|Item) \\d+/')
 
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium',
@@ -395,7 +394,7 @@ await run('E3: verdianslaget bruker bildeanalysen (ingen bilder sendes), og AI-e
   await ctx.close()
 })
 
-// Kunst som ren AI-gjetning (ingen sammenligninger): «få den vurdert» i stedet for et tall (src/lib/valueAdvice.js)
+// Kunst som ren AI-gjetning (ingen sammenligninger): «få den vurdert» i stedet for et tall (src/lib/verdi/valueAdvice.js)
 const estimateArt = { ...estimateV2, estimate: { low: 2000, likely: 6000, high: 20000 }, confidence: 'low',
   basis: { used_analysis: true, identified: [], category_key: 'art', specificity: 'generic' },
   market: { ...estimateV2.market, low_nok: 2000, likely_nok: 6000, high_nok: 20000 }, summary: { low_nok: 2000, likely_nok: 6000, high_nok: 20000 } }

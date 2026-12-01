@@ -1,4 +1,4 @@
-// Code splitting (src/appPages.js, src/lib/lazyPage.js) mot det bygde nettstedet (test/e2e/staticServer.mjs):
+// Code splitting (src/appPages.js, src/lib/navigasjon/lazyPage.js) mot det bygde nettstedet (test/e2e/staticServer.mjs):
 // offentlige sider laster bare hovedfilen og holder seg innenfor budsjettet, innloggede får resten i bakgrunnen,
 // en åpen fane etter en ny utrulling lastes på nytt én gang, og en side som ikke kan lastes gir en melding, ikke en
 // tom side. Kjøres av test/e2e/run.sh med DIST satt til byggemappen.
@@ -25,7 +25,7 @@ const APP_CHUNK = /\/assets\/(EstatesPage|EstatePage|ItemDetailPage|AddItemsPage
 await check('Offentlige sider: bare hovedfilen, innenfor budsjettet og uten diagrambiblioteket', async () => {
   assert(DIST, 'DIST (byggemappen) er ikke satt')
   // Alle forhåndsrendrede sider i bygget, også guidene (testinnholdet, ARVKLART_CONTENT_DIR)
-  for (const page of publicRegistry(process.env.ARVKLART_CONTENT_DIR || 'test/fixtures/content').filter(p => p.prerender)) {
+  for (const page of publicRegistry(process.env.ARVKLART_CONTENT_DIR || 'test/testdata/content').filter(p => p.prerender)) {
     const html = readFileSync(join(DIST, prerenderFile(page.path)), 'utf8')
     const files = assetsOf(html)
     const code = files.map(f => readFileSync(join(DIST, f)))

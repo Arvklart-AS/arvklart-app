@@ -1,4 +1,4 @@
-// Betaling for et nytt bo (Stripe Checkout). Reglene står i _shared/estateCheckout.ts.
+// Betaling for et nytt bo (Stripe Checkout). Reglene står i _shared/betaling/estateCheckout.ts.
 // Krever innlogget bruker (deployes uten --no-verify-jwt, og brukeren sjekkes i tillegg med getUser).
 //
 // Hemmeligheter (supabase secrets set …):
@@ -7,9 +7,9 @@
 //   CHECKOUT_ORIGINS   – adressene brukeren kan sendes tilbake til, kommaseparert. Standard https://www.arvklart.no.
 //                        Stjerne for forhåndsvisningene, f.eks. https://www.arvklart.no,https://arvklart-*.vercel.app
 import { adminClient, getUser, isDemoUser, json, preflight } from '../_shared/http.ts'
-import { handleEstateCheckout, type Order } from '../_shared/estateCheckout.ts'
-import { stripeClient } from '../_shared/stripe.ts'
-import { closeOrder, completeOrder } from '../_shared/estateOrders.ts'
+import { handleEstateCheckout, type Order } from '../_shared/betaling/estateCheckout.ts'
+import { stripeClient } from '../_shared/betaling/stripe.ts'
+import { closeOrder, completeOrder } from '../_shared/betaling/estateOrders.ts'
 
 const secretKey = Deno.env.get('STRIPE_SECRET_KEY')
 const origins = (Deno.env.get('CHECKOUT_ORIGINS') || 'https://www.arvklart.no').split(',')

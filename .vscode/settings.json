@@ -1,0 +1,18 @@
+{
+  // Felles visning av repoet i VS Code (deles i git, se .gitignore).
+  // Filer vises før mapper, så _LESMEG.md (beskrivelsen av mappen) står øverst i hver mappe.
+  "explorer.sortOrder": "filesFirst",
+
+  // Mapper som lages av npm og bygget, skjules (de finnes fortsatt på disken).
+  "files.exclude": {
+    "**/node_modules": true,
+    "dist": true
+  },
+
+  // Filer man sjelden åpner, legges under package.json (trykk på pilen for å se dem).
+  "explorer.fileNesting.enabled": true,
+  "explorer.fileNesting.expand": false,
+  "explorer.fileNesting.patterns": {
+    "package.json": "package-lock.json, .env.example, .gitignore"
+  }
+}

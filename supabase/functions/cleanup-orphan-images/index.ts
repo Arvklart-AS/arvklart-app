@@ -4,8 +4,8 @@
 //   2. POST { "dry_run": false, "confirm": "<token>" } → sletter akkurat de filene, eller 409 hvis listen er endret
 // Krever headeren x-cron-secret (CRON_SECRET), som cleanup-closed-estates.
 import { adminClient, json, preflight } from '../_shared/http.ts'
-import { handleCleanupOrphanImages } from '../_shared/orphanImages.ts'
-import { safeError } from '../_shared/cleanup.ts'
+import { handleCleanupOrphanImages } from '../_shared/bilder/orphanImages.ts'
+import { safeError } from '../_shared/sletting/cleanup.ts'
 
 Deno.serve(async (req) => {
   const pre = preflight(req)
