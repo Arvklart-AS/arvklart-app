@@ -131,6 +131,10 @@ Malene for e-postene fra Supabase Auth ligger i `supabase/templates/`. Repoet er
 - **Test:** `go run test/emails/render.go` kjører i CI og sjekker at malene kan tolkes med Go sine maler, og at de gir norsk som standard og engelsk med `lang = "en"`.
 - **Før lansering:** de engelske tekstene skal gjennomgås språklig og juridisk.
 
+## Sikkerhetskopi
+
+Supabase sine daglige kopier dekker bare databasen. Arvklarts egen kopi av databasen og alle filene i Storage, kryptert og utenfor Supabase, med gjenopprettingstest hver natt og øvelse hver måned: `docs/sikkerhetskopi.md` (`scripts/backup/`, `.github/workflows/backup.yml`). Ikke i drift før engangsoppsettet der er gjort.
+
 ## Sletting av bo og kontoer
 
 Et bo slettes på forespørsel fra founder-dashboardet (`/founder`, `founder-delete`); rutinen, hva som slettes og forslaget til lagringstider står i `docs/sletting-av-bo.md`.
