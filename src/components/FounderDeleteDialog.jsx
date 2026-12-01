@@ -85,7 +85,7 @@ export default function FounderDeleteDialog({ target, onClose, onDeleted }) {
           : L('Kontoen slettes som når kunden sletter den selv: bo kunden er alene om, slettes; i delte bo fjernes navnet, og administratorrollen gis videre.',
             'The account is deleted as when customers delete it themselves: estates they are alone in are deleted; in shared estates the name is removed and the admin role is handed over.')}
         {' '}<strong>{L('Det kan ikke angres.', 'This cannot be undone.')}</strong>
-        {' '}{L('Slettede data ligger i Supabase sine sikkerhetskopier til de roterer ut.', 'Deleted data stays in Supabase backups until they rotate out.')}
+        {' '}{L('Slettede data ligger i sikkerhetskopiene til de utløper: hos Supabase i 7 dager, i Arvklarts egen kopi hos Hetzner i inntil 37 dager.', 'Deleted data stays in the backups until they expire: 7 days at Supabase, up to 37 days in Arvklart’s own backup at Hetzner.')}
       </p>
 
       {!plan && !error && <p role="status" style={{ fontSize: '0.875rem', color: SLATE }}>{L('Teller hva som slettes …', 'Counting what will be deleted …')}</p>}
