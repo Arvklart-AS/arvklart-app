@@ -1238,7 +1238,7 @@ select t_eq((select count(*)::int from interests where item_id = 'face0001-0000-
 reset role;
 
 -- ═══ 20261023: avklart gjenstand, «single», kontroller i metodene og pending_responses ═══
--- Felles tilfeller med JS-testen (test/fixtures/settled_cases.json, sendes inn som :cases av run.sh)
+-- Felles tilfeller med JS-testen (test/testdata/settled_cases.json, sendes inn som :cases av run.sh)
 reset role; select t_as(null);
 select set_config('test.cases', :'cases', false);
 do $$

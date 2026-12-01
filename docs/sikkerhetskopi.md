@@ -1,6 +1,6 @@
 # Sikkerhetskopi og gjenoppretting
 
-Rutinen for sikkerhetskopi av databasen og filene i Supabase Storage (bilder i `item-images`, dokumenter i `estate-docs`), og for gjenoppretting. Koden ligger i `scripts/backup/`, jobben i `.github/workflows/backup.yml`, testene i `test/backup/backup.test.js` og `test/db/run.sh`.
+Rutinen for sikkerhetskopi av databasen og filene i Supabase Storage (bilder i `item-images`, dokumenter i `estate-docs`), og for gjenoppretting. Koden ligger i `scripts/backup/`, jobben i `.github/workflows/backup.yml`, testene i `test/scripts/backup/backup.test.js` og `test/db/run.sh`.
 
 **Status:** koden er klar og testet, men **ikke i drift**. Jobben kjører ikke før oppsettet under er gjort. Se «Før første kjøring».
 
@@ -52,7 +52,7 @@ Utenfor krypteringen er det bare sjekksummer, størrelser, antall og tidspunkter
 
 ### Hva som ikke er med
 
-- **Innstillinger i Supabase-dashbordet:** Auth (leaked password protection, Confirm email, Redirect URLs), e-postmalene (`supabase/templates/`) og bøttenes innstillinger. De står i `supabase/README.md` og settes for hånd ved gjenoppretting.
+- **Innstillinger i Supabase-dashbordet:** Auth (leaked password protection, Confirm email, Redirect URLs), e-postmalene (`supabase/e-postmaler/`) og bøttenes innstillinger. De står i `supabase/_LESMEG.md` og settes for hånd ved gjenoppretting.
 - **Hemmelighetene til edge-funksjonene** (`ANTHROPIC_API_KEY`, `DEMO_PASSWORD`, Stripe-nøklene osv.). De ligger i passordhvelvet og legges inn på nytt.
 - **Edge-funksjonene:** de deployes fra repoet.
 - **Passord-hashene** er med (`auth.users`), så brukerne kan logge inn som før i et gjenopprettet prosjekt. JWT-hemmeligheten er ny, så alle må logge inn på nytt.
@@ -140,8 +140,8 @@ TARGET_SERVICE_ROLE_KEY=… node scripts/backup/cli.mjs check-files --dir ./gjen
 4. Kontroller: `psql "<url>" -X -q -f scripts/backup/fingerprint.sql | tail -n 1 > ny.json`, og `node scripts/backup/cli.mjs compare ny.json <før> <etter>` (før/etter fra `gjenoppretting/fingerprint.json`, som i `drill.sh`).
 5. Filene: `upload` og `check-files` (punkt B).
 6. Bøttene er private og har riktige navn fra `storage.buckets`. Kontroller at de ikke er offentlige.
-7. Edge-funksjonene og hemmelighetene: `supabase/README.md` → «Edge-funksjoner» (samme flagg for `verify_jwt`).
-8. Dashbordet: «Innstillinger i dashbordet» og e-postmalene i `supabase/README.md`.
+7. Edge-funksjonene og hemmelighetene: `supabase/_LESMEG.md` → «Edge-funksjoner» (samme flagg for `verify_jwt`).
+8. Dashbordet: «Innstillinger i dashbordet» og e-postmalene i `supabase/_LESMEG.md`.
 9. Vercel: `VITE_SUPABASE_URL` og `VITE_SUPABASE_ANON_KEY`, og ny utrulling. CSP-en i `vercel.json` (Supabase-domenet, også `wss://`) må få den nye adressen.
 10. Stripe: webhook-adressen til `stripe-webhook` i det nye prosjektet, og ny `STRIPE_WEBHOOK_SECRET`.
 11. Demoen: `DEMO_USER_ID` er uendret (id-ene er med). Prøv «Prøv demo».
@@ -199,7 +199,7 @@ Lukk saken når en ny kjøring er grønn. Har jobben feilet i mer enn to døgn, 
 
 ## Tester
 
-- `npm test` (`test/backup/backup.test.js`): hele veien med ekte age-kryptering, et lokalt lager og et simulert Storage. Testen dekker:
+- `npm test` (`test/scripts/backup/backup.test.js`): hele veien med ekte age-kryptering, et lokalt lager og et simulert Storage. Testen dekker:
   - Ingenting i lageret er lesbart uten nøkkelen.
   - Bare endringer hentes, og en fil som forsvinner under kopieringen, regnes ikke som feil.
   - Gjenopprettingen gir de samme filene.

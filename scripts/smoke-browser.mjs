@@ -53,7 +53,7 @@ async function check(name, fn, opts) {
 const assert = (c, m) => { if (!c) throw new Error(m) }
 const notBroken = async page => assert(await page.getByText('Siden kunne ikke lastes').count() === 0, '«Siden kunne ikke lastes» vises')
 
-// «Prøv demo» er en lenke til /#demo som starter demoen med JavaScript (src/site/useDemo.js),
+// «Prøv demo» er en lenke til /#demo som starter demoen med JavaScript (src/nettsted/useDemo.js),
 // ikke en knapp. Den i toppmenyen er alltid synlig, også på smale skjermer.
 const demoKnapp = page => page.locator('.hdr a.btn')
 

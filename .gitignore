@@ -27,6 +27,7 @@ lerna-debug.log*
 # Editor
 .vscode/*
 !.vscode/extensions.json
+!.vscode/settings.json
 .idea
 *.suo
 *.ntvs*
@@ -43,5 +44,5 @@ supabase/.temp/
 supabase/.branches/
 
 # Kalibrering: data og resultater (bilder og annonsedata legges aldri i repoet)
-eval/data/
-eval/**/resultat-*.json
+scripts/kalibrering/data/
+scripts/kalibrering/**/resultat-*.json

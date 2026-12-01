@@ -135,7 +135,7 @@ for (const p of PAGES) {
       //  - innhold i en lukket <details> (mobilmenyen) vises ikke
       //  - flater som klipper med vilje: visuelt skjult tekst for skjermlesere, og ordskiftet i
       //    forsidens overskrift, der uttrykkene som ikke er aktive står parkert utenfor kanten
-      //    (src/site/Rotator.jsx). Begge bruker clip-path; ingen andre flater gjør det.
+      //    (src/nettsted/Rotator.jsx). Begge bruker clip-path; ingen andre flater gjør det.
       const medVilje = el => {
         if (getComputedStyle(el).clipPath !== 'none') return true
         if ([...el.querySelectorAll('*')].some(c => getComputedStyle(c).clipPath !== 'none')) return true

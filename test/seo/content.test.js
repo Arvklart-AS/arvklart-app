@@ -8,7 +8,7 @@ import { renderMarkdown } from '../../src/seo/markdown.js'
 import { PUBLIC_PAGES, SITE_URL, headTags, sitemapXml, articleJsonLd, breadcrumbJsonLd } from '../../src/seo/pages.js'
 import { guideData } from '../../src/seo/vitePlugin.js'
 
-const FX = 'test/fixtures/content'
+const FX = 'test/testdata/content'
 const guide = (meta, body = 'Tekst.') => `---\n${Object.entries(meta).map(([k, v]) => Array.isArray(v) ? `${k}:\n${v.map(x => `  - ${x}`).join('\n')}` : `${k}: ${v}`).join('\n')}\n---\n${body}\n`
 const OK = { title: 'Tittel', description: 'Beskrivelse.', status: 'published', author: 'Arvklart', published: '2026-10-01' }
 
@@ -91,7 +91,7 @@ test('produksjonsinnholdet (content/) publiserer ingen guide ennå; malen er et 
 })
 
 test('interne lenker i en guide må gå til publiserte sider, ellers stopper bygget', () => {
-  assert.throws(() => publicRegistry('test/fixtures/content-broken'), /peker ikke til en publisert side/)
+  assert.throws(() => publicRegistry('test/testdata/content-broken'), /peker ikke til en publisert side/)
 })
 
 test('guidens head: canonical, og:type article, datoer, Article og BreadcrumbList; ingen tekst i nettleserens metadata', () => {
@@ -113,8 +113,8 @@ test('guidens head: canonical, og:type article, datoer, Article og BreadcrumbLis
   assert.deepEqual(Object.keys(data).sort(), ['author', 'description', 'html', 'kind', 'path', 'published', 'related', 'sources', 'title', 'updated'])
 })
 
-test('README for guidene beskriver alle feltene loaderen godtar', () => {
-  const readme = readFileSync(new URL('../../content/guider/README.md', import.meta.url), 'utf8')
+test('_LESMEG.md for guidene beskriver alle feltene loaderen godtar', () => {
+  const readme = readFileSync(new URL('../../content/guider/_LESMEG.md', import.meta.url), 'utf8')
   for (const k of ['title', 'description', 'status', 'author', 'published', 'updated', 'canonical', 'og_image', 'schema', 'sources', 'related'])
-    assert.ok(readme.includes(`\`${k}\``), `${k} mangler i README`)
+    assert.ok(readme.includes(`\`${k}\``), `${k} mangler i _LESMEG.md`)
 })

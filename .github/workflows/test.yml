@@ -20,12 +20,12 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      # age trengs av testen av sikkerhetskopien (test/backup), som ellers hoppes over
+      # age trengs av testen av sikkerhetskopien (test/scripts/backup), som ellers hoppes over
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq age >/dev/null
       - run: npm test
       - run: npm run build
-      # E-postmalene (supabase/templates) tolkes med Go sine maler, slik Supabase Auth gjør. Go finnes på ubuntu-latest.
-      - run: go run test/emails/render.go
+      # E-postmalene (supabase/e-postmaler) tolkes med Go sine maler, slik Supabase Auth gjør. Go finnes på ubuntu-latest.
+      - run: go run test/e-postmaler/render.go
 
   e2e:
     runs-on: ubuntu-latest

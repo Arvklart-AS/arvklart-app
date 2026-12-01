@@ -2,7 +2,7 @@
 // Veiviseren står direkte i siden (src/seo/veiviserHost.js) i stedet for i en iframe, så søkemotorer leser
 // innholdet uten JavaScript. Testene viser at
 //  - all tekst, alle lenker og alle forklaringer (title/aria-label) er de samme som før ombyggingen: fasiten
-//    test/fixtures/veiviser-tekst.json er tatt fra main (iframen) før endringen, og siden og rammen sammenlignes
+//    test/testdata/veiviser-tekst.json er tatt fra main (iframen) før endringen, og siden og rammen sammenlignes
 //    med den, både uten og med JavaScript;
 //  - metadata, overskrifter, /veiviser.html (308) og rammen (noindex) er riktige;
 //  - veiviseren virker som før: spørsmål, fram og tilbake, faser, ordliste, gravferdssjekken, lenker, «Tilbake»,
@@ -10,10 +10,10 @@
 // Kjøres av test/e2e/run.sh med det ekte innholdet i veiviseren (public/arveveiviser).
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { BASE, EST, UID, launch, checker, assert, session, sessionFor, FIXTURES, DEMO } from './fixtures.mjs'
+import { BASE, EST, UID, launch, checker, assert, session, DEMO } from './fixtures.mjs'
 import { SITE_URL } from '../../src/seo/pages.js'
 
-const FASIT = JSON.parse(readFileSync(new URL('../fixtures/veiviser-tekst.json', import.meta.url), 'utf8'))
+const FASIT = JSON.parse(readFileSync(new URL('../testdata/veiviser-tekst.json', import.meta.url), 'utf8'))
 const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js')
 const browser = await launch()
 const results = []
@@ -193,7 +193,7 @@ await check('Mobil: startkortet står i første skjermbilde', async page => {
   assert(start && start.y + start.height <= 844, `Start-knappen er under første skjermbilde: ${JSON.stringify(start)}`)
 }, { loggedIn: false })
 
-// Den offentlige headeren er den samme komponenten som på de andre sidene (src/site/SiteLayout.jsx),
+// Den offentlige headeren er den samme komponenten som på de andre sidene (src/nettsted/SiteLayout.jsx),
 // og erstatter «Tilbake til hjemmesiden» på /veiviser: logoen og menyen fører samme vei.
 await check('Felles offentlig header: blir stående øverst når man blar, og har Kontakt i menyen', async page => {
   await page.goto(`${BASE}/veiviser`)

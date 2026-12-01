@@ -1,5 +1,5 @@
 // Automatisk sletting av avsluttede bo mot ekte Postgres + PostgREST (som service_role, slik edge-funksjonen
-// kjører): spørringene i supabase/functions/_shared/closedEstates.ts, on delete cascade og kjøreloggen.
+// kjører): spørringene i supabase/functions/_shared/sletting/closedEstates.ts, on delete cascade og kjøreloggen.
 // Storage simuleres. Kjøres av test/db/run.sh. Krever Node 22.18+ (TypeScript).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -8,8 +8,8 @@ import { PostgrestClient } from '@supabase/postgrest-js'
 import { fakeSupabase, manyFiles } from '../functions/fakeSupabase.js'
 
 const TS = !!process.features?.typescript
-const { handleCleanupClosedEstates } = TS ? await import('../../supabase/functions/_shared/closedEstates.ts') : {}
-const { handleFounderDelete } = TS ? await import('../../supabase/functions/_shared/founderDelete.ts') : {}
+const { handleCleanupClosedEstates } = TS ? await import('../../supabase/functions/_shared/sletting/closedEstates.ts') : {}
+const { handleFounderDelete } = TS ? await import('../../supabase/functions/_shared/sletting/founderDelete.ts') : {}
 
 const SECRET = 'super-secret-jwt-token-with-at-least-32-characters'
 const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url')

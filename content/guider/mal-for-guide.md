@@ -1,6 +1,6 @@
 ---
 # Mal for en ny guide. Kopier filen til <slug>.md (adressen blir /guider/<slug>), fyll inn og sett
-# status: published når guiden er klar. Utkast (draft) bygges aldri. Se content/guider/README.md.
+# status: published når guiden er klar. Utkast (draft) bygges aldri. Se content/guider/_LESMEG.md.
 title: Tittelen på guiden (blir H1 og <title>)
 description: Én til to setninger som beskriver guiden (meta description, høyst 200 tegn).
 status: draft

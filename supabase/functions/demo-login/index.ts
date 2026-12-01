@@ -1,5 +1,5 @@
 // «Test ut demo»: nullstiller demoboet og logger inn på demokontoen Mona uten at passordet ligger i nettleseren.
-// Reglene (hvilken konto, nullstilling før innlogging, bare passordet settes tilbake) står i _shared/demoLoginHandler.ts.
+// Reglene (hvilken konto, nullstilling før innlogging, bare passordet settes tilbake) står i _shared/demo/demoLoginHandler.ts.
 //
 // Hemmeligheter (supabase secrets set …):
 //   DEMO_PASSWORD  – passordet til demokontoen Mona. Settes på nytt ved behov, så demoen virker selv om noen har
@@ -7,7 +7,7 @@
 //   DEMO_USER_ID   – bruker-ID-en til Mona (anbefalt). Uten den letes det etter kontoen med merket
 //                    app_metadata.arvklart_demo = 'mona'.
 import { adminClient, anonClient, json, preflight } from '../_shared/http.ts'
-import { handleDemoLogin, type AuthUser } from '../_shared/demoLoginHandler.ts'
+import { handleDemoLogin, type AuthUser } from '../_shared/demo/demoLoginHandler.ts'
 
 async function findMona(): Promise<AuthUser | null> {
   const admin = adminClient()
