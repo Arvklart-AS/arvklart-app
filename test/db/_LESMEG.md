@@ -8,3 +8,4 @@ Kjører alle SQL-filene i `supabase/` mot en lokal Postgres + PostgREST i Docker
 - `rls.sql` – tilgangsreglene testet som ulike brukere
 - `queries.mjs` – appens spørringer mot PostgREST
 - `cleanup.mjs` – slettingen av avsluttede bo mot ekte database
+- `security.mjs` – sikkerhetstesten med to adskilte bo (se `docs/sikkerhetstest.md`)
