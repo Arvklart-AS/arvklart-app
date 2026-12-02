@@ -14,10 +14,10 @@ export async function joinEstateByCode(code, email) {
   // Administrator har fjernet kontoen fra boet; bare administrator kan gi tilgangen tilbake (Administrer → Medlemmer)
   if (msg.includes('access_removed')) {
     return {
-      reason: 'access_removed',
+      reason: 'removed',
       error: L(
-        'Tilgangen din til dette boet er fjernet av den som administrerer boet. Ta kontakt med dem hvis du mener det er feil.',
-        'Your access to this estate has been removed by the estate administrator. Contact them if you think this is a mistake.',
+        'Administratoren av boet har fjernet tilgangen din. Ta kontakt med dem hvis det er feil.',
+        'The estate administrator has removed your access. Contact them if this is a mistake.',
       ),
     }
   }

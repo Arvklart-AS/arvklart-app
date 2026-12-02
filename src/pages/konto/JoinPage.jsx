@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { signOut } from '../../lib/supabase'
-import { joinEstateByCode } from '../../lib/bo/joinEstate'
 import { L } from '../../lib/oversettelse/lang'
 import { APP_HOME } from '../../lib/navigasjon/routes'
 
@@ -34,11 +33,12 @@ export default function JoinPage({ session, onToast }) {
       navigate('/logg-inn', { replace: true })
       return
     }
-    joinEstateByCode(code, session.user.email).then(({ estate, reason, error }) => {
-      if (error) { setStatus(reason === 'invalid' ? 'invalid' : reason === 'not_invited' ? 'denied' : reason === 'access_removed' ? 'removed' : 'error'); setErrorMsg(error); return }
+    // Lastes først her (etter innlogging), så teksten ikke er med i JavaScript-budsjettet for offentlige sider
+    import('../../lib/bo/joinEstate').then(m => m.joinEstateByCode(code, session.user.email)).then(({ estate, reason, error }) => {
+      if (error) { setStatus(reason === 'not_invited' ? 'denied' : reason); setErrorMsg(error); return }
       onToast(L(`Ble med i "${estate.name}" ✓`, `Joined "${estate.name}" ✓`))
       navigate(`/estate/${estate.id}`, { replace: true })
-    })
+    }, () => setStatus('error')) // filen kunne ikke lastes (f.eks. rett etter en ny utrulling)
   }, [session?.user?.id, code, attempt])
 
   const titles = { denied: L('Du er ikke lagt til i dette boet ennå', 'You have not been added to this estate yet'), invalid: L('Ugyldig invitasjonslenke', 'Invalid invite link'), removed: L('Tilgangen din er fjernet', 'Your access has been removed'), error: L('Noe gikk galt', 'Something went wrong') }
