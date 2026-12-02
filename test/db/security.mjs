@@ -4,7 +4,7 @@
 // etter, så et «vellykket» kall som stille endrer noe, også fanges. Storage-reglene testes direkte i SQL med
 // brukerens JWT, slik Supabase Storage gjør: nedlasting og signerte URL-er krever select på storage.objects,
 // opplasting insert, sletting delete. Ingen produksjonsdata eller -tilkobling brukes.
-// Funn som ikke er rettet, står som todo med funn-id (se docs/sikkerhetstest.md) og feiler ikke CI.
+// Funn S1 og S2 er rettet i 20261202120000_member_removal_and_documents.sql; testene for dem står nederst.
 import { test, before } from 'node:test'
 import assert from 'node:assert/strict'
 import crypto from 'node:crypto'
@@ -287,6 +287,7 @@ for (const who of OUTSIDERS) {
         ['complete_chore', { p_chore_id: ID.aChore }],
         ['founder_set_plan', { p_user_id: U.aAdmin[0], p_plan: 'pro' }],
         ['founder_add_founder', { p_email: who === 'anon' ? 'x@x.no' : U[who][1] }],
+        ['restore_member_access', { p_heir: ID.aHeirRowRemoved }],
       ]
       for (const [fn, args] of calls) {
         const r = await db.rpc(fn, args)
@@ -318,6 +319,7 @@ test('arving i A kan ikke gjøre administratorhandlinger i A', async () => {
       ['set_dispositions', { p_estate: A, p_values: [{ item_id: ID.aItem2, disposition: 'discard' }] }],
       ['confirm_shares', { p_estate: A, p_confirmed: true }],
       ['set_receives_items', { p_heir: ID.aAdminHeirRow, p_value: false }],
+      ['restore_member_access', { p_heir: ID.aHeirRowRemoved }],
       ['respond_distribution', { p_version: ID.aVersion, p_heir: ID.aAdminHeirRow, p_decision: 'reject', p_reason: 'x' }],
     ]) {
       const r = await db.rpc(fn, args)
@@ -356,10 +358,9 @@ for (const who of OUTSIDERS) {
   })
 }
 
-// documents.file_path er fri tekst og ikke bundet til documents.estate_id, og estate_docs_delete godtar enhver
-// documents-rad med samme sti lastet opp av brukeren. Det stopper likevel på tvers av bo: Postgres krever at raden
-// også består select-policyen (estate_docs_select, medlem av mappens bo) før den kan slettes. Testen holder fast
-// på det, så en endring i select-policyen ikke stille åpner for sletting i andres bo (se S1 i docs/sikkerhetstest.md).
+// Før 20261202120000 var documents.file_path fri tekst, og estate_docs_delete godtok enhver documents-rad med samme
+// sti lastet opp av brukeren; bare select-policyen stoppet sletting på tvers av bo. Nå er raden bundet til sitt bo,
+// og slettereglen krever medlemskap i mappens bo. Testen holder fast på begge deler.
 test('Storage: medlem av B kan ikke slette dokumentfilen i A via en egen documents-rad med As sti', async () => {
   const before = fingerprint(A)
   try {
@@ -380,18 +381,48 @@ insert into storage.objects (bucket_id, name, owner) select 'estate-docs', '${DO
   }
 })
 
-// FUNN S1: innad i et bo kan ethvert medlem endre alle kolonner på andres dokumentrad (documents_update), også
-// uploaded_by og file_path, og dermed gjøre seg til opplaster og slette fila (estate_docs_delete)
-test('Storage: arving i A kan ikke overta administratorens dokument og slette fila', { todo: 'FUNN S1 — se docs/sikkerhetstest.md' }, async () => {
+// S1 (rettet i 20261202120000): før kunne ethvert medlem endre alle kolonnene på andres dokumentrad, også
+// uploaded_by og file_path, gjøre seg til opplaster og slette fila. Nå kan klienten bare endre mappen.
+test('S1: arving i A kan ikke overta administratorens dokument og slette fila, men kan flytte det til en annen mappe', async () => {
   try {
-    await as('aHeir').from('documents').update({ uploaded_by: U.aHeir[0] }).eq('id', ID.aDoc)
-    assert.equal(psql(`select uploaded_by from documents where id = '${ID.aDoc}'`), U.aAdmin[0], 'arvingen endret opplasteren')
-    const d = storageDelete('aHeir', 'estate-docs', DOC_A)
-    assert.ok(!d.ok || d.out === '0', 'arvingen slettet administratorens fil')
+    await unchangedAfter(async () => {
+      for (const change of [{ uploaded_by: U.aHeir[0] }, { file_path: `documents/${A}/annen.pdf` }, { estate_id: B }, { name: 'x' }, { file_url: 'x' }]) {
+        const r = await as('aHeir').from('documents').update(change).eq('id', ID.aDoc).select('id')
+        assert.equal(r.error?.code, '42501', `arvingen endret ${Object.keys(change)}`)
+      }
+      const d = storageDelete('aHeir', 'estate-docs', DOC_A)
+      assert.ok(!d.ok || d.out === '0', 'arvingen slettet administratorens fil')
+    })
+    const moved = await as('aHeir').from('documents').update({ folder: 'testament' }).eq('id', ID.aDoc).select('folder')
+    assert.equal(moved.error, null, moved.error?.message)
+    assert.equal(moved.data[0].folder, 'testament')
   } finally {
-    psql(`update documents set uploaded_by = '${U.aAdmin[0]}', file_path = '${DOC_A}' where id = '${ID.aDoc}';
+    psql(`update documents set uploaded_by = '${U.aAdmin[0]}', file_path = '${DOC_A}', folder = null where id = '${ID.aDoc}';
 insert into storage.objects (bucket_id, name, owner) select 'estate-docs', '${DOC_A}', '${U.aAdmin[0]}'
   where not exists (select 1 from storage.objects where bucket_id = 'estate-docs' and name = '${DOC_A}');`)
+  }
+})
+
+test('S1: en ny dokumentrad må peke inn i sitt eget bo', async () => {
+  const before = fingerprint(B)
+  for (const path of [DOC_A, `documents/${B}`, `annet/${B}/x.pdf`, `documents//${B}/x.pdf`]) {
+    const r = await as('bHeir').from('documents').insert({ estate_id: B, name: 'x', file_url: path, file_path: path, uploaded_by: U.bHeir[0] }).select('id')
+    assert.ok(r.error, `arvingen i B fikk lagre dokumentraden ${path}`)
+  }
+  assert.equal(fingerprint(B), before)
+})
+
+test('S1: appens vanlige dokumentflyt virker: laste opp, legge inn rad, slette egen fil; admin sletter andres', async () => {
+  const path = `documents/${B}/${Date.now()}-kvittering.pdf`
+  try {
+    assert.equal(storageInsert('bHeir', 'estate-docs', path).ok, true, 'opplasting')
+    const row = await as('bHeir').from('documents').insert({ estate_id: B, name: 'kvittering.pdf', file_url: path, file_path: path, folder: 'other', uploaded_by: U.bHeir[0] }).select('id')
+    assert.equal(row.error, null, row.error?.message)
+    assert.equal(storageDelete('bHeir', 'estate-docs', path).out, '1', 'opplasteren kunne ikke slette sin egen fil')
+    assert.equal(storageInsert('bHeir', 'estate-docs', path).ok, true)
+    assert.equal(storageDelete('bAdmin', 'estate-docs', path).out, '1', 'administrator kunne ikke slette fila')
+  } finally {
+    psql(`delete from documents where file_path = '${path}'; delete from storage.objects where name = '${path}';`)
   }
 })
 
@@ -426,15 +457,49 @@ test('fjernet medlem: mister tilgang til alt i A, også filer og det som ble lag
   assert.equal(storageCount('aRemoved', 'item-images', IMG_A).out, '0')
 })
 
-// FUNN S2: fjerning er ikke varig. Arving-raden med e-posten står igjen, og invitasjonskoden er den samme, så
-// join_estate slipper det fjernede medlemmet rett inn igjen.
-test('fjernet medlem: kan ikke bli med igjen med den gamle invitasjonskoden', { todo: 'FUNN S2 — se docs/sikkerhetstest.md' }, async () => {
-  try {
+// S2 (rettet i 20261202120000): før slapp join_estate det fjernede medlemmet rett inn igjen, fordi personen
+// fortsatt sto på arvelisten med e-posten. Nå er personen merket (heirs.access_removed_at) til administrator gir
+// tilgangen tilbake.
+test('S2: fjernet medlem kan ikke bli med igjen, verken med kontoen eller med en ny konto på samme e-post', async () => {
+  await unchangedAfter(async () => {
     const r = await as('aRemoved').rpc('join_estate', { p_code: CODE_A })
-    assert.ok(r.error, 'det fjernede medlemmet kom inn igjen i A')
-  } finally {
-    psql(`delete from estate_members where estate_id = '${A}' and user_id = '${U.aRemoved[0]}'`)
+    assert.match(r.error?.message || '', /access_removed/, 'det fjernede medlemmet kom inn igjen i A')
+    // Ny konto (ny id) med samme e-post, f.eks. etter at kontoen er slettet og opprettet på nytt
+    const fresh = new PostgrestClient(API, { headers: { Authorization: `Bearer ${jwt({ ...claimsFor('aRemoved'), sub: crypto.randomUUID() })}` } })
+    assert.match((await fresh.rpc('join_estate', { p_code: CODE_A })).error?.message || '', /access_removed/)
+  })
+  assert.notEqual(psql(`select access_removed_at from heirs where id = '${ID.aHeirRowRemoved}'`), '', 'personen ble ikke merket')
+  assert.equal(psql(`select access_removed_by from heirs where id = '${ID.aHeirRowRemoved}'`), U.aAdmin[0])
+  assert.equal(psql(`select count(*) from estate_events where estate_id = '${A}' and kind = 'member_removed' and data->>'user_id' = '${U.aRemoved[0]}'`), '1', 'fjerningen ble ikke logget')
+  // Merket nullstiller ikke bekreftede andeler og gjør ikke fordelingsforslaget utdatert (bare tilgang, ikke innhold)
+  assert.equal(psql(`select count(*) from estate_events where estate_id = '${A}' and kind in ('shares_unconfirmed', 'heir_changed')`), '0')
+  // Merket kan ikke settes eller fjernes direkte, heller ikke av administrator
+  for (const who of ['aAdmin', 'aHeir']) {
+    const r = await as(who).from('heirs').update({ access_removed_at: null }).eq('id', ID.aHeirRowRemoved).select('id')
+    assert.equal(r.error?.code, '42501', `${who} endret merket direkte`)
   }
+})
+
+test('S2: bare administrator i boet kan gi tilgangen tilbake; da kan personen bli med igjen via invitasjonen', async () => {
+  try {
+    await unchangedAfter(async () => {
+      for (const who of ['aHeir', 'aRemoved', 'bAdmin', 'bHeir', 'anon']) {
+        const r = await as(who).rpc('restore_member_access', { p_heir: ID.aHeirRowRemoved })
+        assert.ok(r.error, `${who} ga tilgangen tilbake`)
+      }
+    })
+    const ok = await as('aAdmin').rpc('restore_member_access', { p_heir: ID.aHeirRowRemoved })
+    assert.equal(ok.error, null, ok.error?.message)
+    assert.equal(psql(`select count(*) from estate_events where estate_id = '${A}' and kind = 'member_access_restored'`), '1')
+    const back = await as('aRemoved').rpc('join_estate', { p_code: CODE_A })
+    assert.equal(back.error, null, back.error?.message)
+    assert.equal((await as('aRemoved').from('items').select('id').eq('estate_id', A)).data.length, 2)
+  } finally {
+    // Tilbake til utgangspunktet: fjernet og merket, slik de andre testene forventer
+    const rm = await as('aAdmin').rpc('remove_estate_member', { p_estate_id: A, p_user_id: U.aRemoved[0] })
+    assert.equal(rm.error, null, rm.error?.message)
+  }
+  assert.match((await as('aRemoved').rpc('join_estate', { p_code: CODE_A })).error?.message || '', /access_removed/)
 })
 
 test('bo B er like stengt for A (symmetri)', async () => {

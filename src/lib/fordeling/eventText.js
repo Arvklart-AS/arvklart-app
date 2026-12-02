@@ -51,6 +51,15 @@ export function eventText(e, nameOf) {
         ? L(`${who} fjernet fordelingsverdien`, `${who} removed the distribution value`)
         : L(`${who} satte fordelingsverdi ${formatKr(d.value)} ${src}`, `${who} set the distribution value to ${formatKr(d.value)} ${src}`)
     }
+    case 'member_removed': {
+      // Den fjernede er ikke lenger medlem; navnet fra arvelisten står i hendelsen
+      const names = (d.heirs || []).map(h => h.name).filter(Boolean).join(', ')
+      const whom = names || nameOf(d.user_id)
+      return names
+        ? L(`${who} fjernet ${whom} fra boet. ${whom} kan ikke bli med igjen før tilgangen gis tilbake`, `${who} removed ${whom} from the estate. ${whom} cannot rejoin until access is restored`)
+        : L(`${who} fjernet ${whom} fra boet`, `${who} removed ${whom} from the estate`)
+    }
+    case 'member_access_restored': return L(`${who} ga ${d.name} tilgang igjen; personen kan bli med via invitasjonen`, `${who} restored access for ${d.name}; they can join via the invitation`)
     case 'heir_linked': return L(`${nameOf(d.user_id)} ble koblet til arvelisten ved å bli med via invitasjonen`, `${nameOf(d.user_id)} was linked to the list of heirs by joining via the invitation`)
     case 'shares_confirmed': return L(`${who} bekreftet at arveandelene gjelder fordelingen av innbo og løsøre`, `${who} confirmed that the inheritance shares apply to the household contents`)
     case 'shares_unconfirmed': return d.reason === 'heirs_changed'
