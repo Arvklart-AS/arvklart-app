@@ -33,7 +33,7 @@ test('pages.js: hver offentlig side finnes som rute for besøkende uten innloggi
   const app = read('src/App.jsx')
   const loggedOut = app.slice(app.indexOf('if (!session)'), app.indexOf('const p = { session'))
   for (const p of PUBLIC_PAGES) assert.ok(loggedOut.includes(p.path === '/' ? 'path={HOME}' : `path="${p.path}"`), `${p.path} mangler i App.jsx`)
-  assert.match(read('src/lib/routes.js'), /export const HOME = '\/'/)
+  assert.match(read('src/lib/navigasjon/routes.js'), /export const HOME = '\/'/)
 })
 
 test('head-taggene: én canonical og og:url på siden, ingen i skallet, ingen noindex', () => {
@@ -70,7 +70,7 @@ test('strukturerte data: WebSite og Organization bare på forsiden «/», med op
   }
   // Beskrivelsen skal være den samme som den skjulte teksten ved filmen, ellers beskriver
   // strukturerte data noe annet enn siden viser.
-  assert.ok(readFileSync(new URL('../../src/site/Signature.jsx', import.meta.url), 'utf8').includes(v.description),
+  assert.ok(readFileSync(new URL('../../src/nettsted/Signature.jsx', import.meta.url), 'utf8').includes(v.description),
     'VideoObject-beskrivelsen står ikke i Signature.jsx (aria-describedby-teksten)')
   for (const p of PUBLIC_PAGES.filter(p => p.path !== '/')) assert.doesNotMatch(headTags(p), /ld\+json/, `${p.path}: strukturerte data bare på forsiden`)
   assert.equal(headTags(PUBLIC_PAGES.find(p => p.path === '/')).match(/rel="canonical" href="([^"]+)"/)[1], `${SITE_URL}/`)
@@ -99,9 +99,9 @@ test('robots.txt: alt tillatt (noindex styres av hodene), og sitemap oppgitt', (
 
 // ── Ruting slik Vercel gjør det: videresending, så fil, så første omskriving (med $1), ellers 404 ──────────────
 // FILES er filene bygget lager (registeret med testinnhold) pluss public/. Utkast og ukjente sider har ingen fil.
-const FIXTURES = 'test/fixtures/content'
+const FIXTURES = 'test/testdata/content'
 const registryFx = publicRegistry(FIXTURES)
-const PUBLIC_FILES = ['robots.txt', 'seo-early.js', 'arveveiviser/ramme.html', '404.html', 'hero-bg.jpg', 'favicon.svg']
+const PUBLIC_FILES = ['robots.txt', 'seo-early.js', 'arveveiviser/ramme.html', '404.html', 'hero-bg.jpg']
 const FILES = new Set([SHELL_FILE, 'sitemap.xml', ...PUBLIC_FILES, ...registryFx.filter(p => p.prerender).map(p => prerenderFile(p.path))])
 function route(path, files = FILES) {
   const redirect = vercel.redirects.find(r => matches(r.source, path))
@@ -261,9 +261,9 @@ test('e-postlenker med økten i adressen: forsiden hydreres ikke som for en ny b
   assert.ok(early.includes('(access_token|refresh_token|error_description|code)='), 'seo-early.js må bruke samme mønster som clientState.js')
 })
 
-// ── Statistikk (GA4 via GTM) bare med samtykke, bare på offentlige sider (src/lib/analytics.js) ─────────────
+// ── Statistikk (GA4 via GTM) bare med samtykke, bare på offentlige sider (src/lib/personvern/analytics.js) ─────────────
 test('statistikk: lastes bare med samtykke, på offentlige sider (også publiserte guider), uten innlogging og uten økt i adressen', async () => {
-  const { canLoadAnalytics } = await import('../../src/lib/analytics.js')
+  const { canLoadAnalytics } = await import('../../src/lib/personvern/analytics.js')
   const { clientMeta } = await import('../../src/seo/content.js')
   // Samme register som nettleseren får (src/seo/registry.js): markedssidene og bare publiserte guider, som metadata
   const browserRegistry = [...PUBLIC_PAGES, ...registryFx.filter(p => p.kind === 'guide').map(clientMeta)]
@@ -282,16 +282,16 @@ test('statistikk: lastes bare med samtykke, på offentlige sider (også publiser
 })
 
 test('statistikk: komponenten slår opp i registeret (src/seo/registry.js), ikke bare i markedssidene', () => {
-  const src = read('src/components/AnalyticsConsent.jsx')
-  assert.match(src, /import \{ pageFor \} from '\.\.\/seo\/registry'/)
-  assert.doesNotMatch(src, /from '\.\.\/seo\/pages'/)
-  assert.doesNotMatch(read('src/lib/analytics.js'), /from '[^']*seo\/(pages|registry)/, 'regelen får siden fra komponenten (ingen import av registeret)')
+  const src = read('src/components/felles/AnalyticsConsent.jsx')
+  assert.match(src, /import \{ pageFor \} from '\.\.\/\.\.\/seo\/registry'/)
+  assert.doesNotMatch(src, /from '(\.\.\/)+seo\/pages'/)
+  assert.doesNotMatch(read('src/lib/personvern/analytics.js'), /from '[^']*seo\/(pages|registry)/, 'regelen får siden fra komponenten (ingen import av registeret)')
 })
 
 test('statistikk: samtykket lagres med versjon, og ukjent eller gammel versjon regnes som ikke valgt', async () => {
   const store = new Map()
   globalThis.localStorage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) }
-  const { getConsent, CONSENT_KEY, CONSENT_VERSION } = await import('../../src/lib/analytics.js')
+  const { getConsent, CONSENT_KEY, CONSENT_VERSION } = await import('../../src/lib/personvern/analytics.js')
   assert.equal(getConsent(), null)
   store.set(CONSENT_KEY, JSON.stringify({ v: CONSENT_VERSION, choice: 'granted' })); assert.equal(getConsent(), 'granted')
   store.set(CONSENT_KEY, JSON.stringify({ v: CONSENT_VERSION, choice: 'denied' })); assert.equal(getConsent(), 'denied')
@@ -311,7 +311,7 @@ test('CSP: bare Googles domener for GTM og GA4 er lagt til; ingen eval og ingen 
   assert.deepEqual(csp['frame-src'], ["'self'"], 'ingen rammer fra Google')
 })
 
-test('statistikk: GTM-ID-en står bare i src/lib/analytics.js, ikke i HTML-en', () => {
+test('statistikk: GTM-ID-en står bare i src/lib/personvern/analytics.js, ikke i HTML-en', () => {
   assert.doesNotMatch(read('index.html'), /googletagmanager|GTM-/)
-  assert.match(read('src/lib/analytics.js'), /GTM_ID = 'GTM-KQWKCWBC'/)
+  assert.match(read('src/lib/personvern/analytics.js'), /GTM_ID = 'GTM-KQWKCWBC'/)
 })

@@ -21,7 +21,7 @@ export const DEFAULT_META = {
 }
 
 // De fire markedssidene fra integrasjonspakken (19.11.2026) finnes på norsk og engelsk gjennom
-// L() i src/lib/lang.js, som resten av appen. Begge språk ligger på samme adresse — språket følger
+// L() i src/lib/oversettelse/lang.js, som resten av appen. Begge språk ligger på samme adresse — språket følger
 // kontoen og hs_lang, ikke URL-en — så det finnes ingen egne språkadresser. Derfor:
 //   - canonical er den ene adressen, og den er lik for begge språk
 //   - ingen hreflang: det ville krevd adresser per språk, og de finnes ikke
@@ -95,7 +95,6 @@ export const PUBLIC_PAGES = [
 export const pageFor = (path) => PUBLIC_PAGES.find(p => p.path === path) || null
 export const canonicalUrl = (path) => SITE_URL + path
 export const canonicalOf = (page) => page.canonical || canonicalUrl(page.path)
-export const prerenderedPaths = () => PUBLIC_PAGES.filter(p => p.prerender).map(p => p.path)
 // Filen en forhåndsrendret side skrives til: «/» er index.html (Vercel serverer den på «/»), ellers <sti>.html
 // (/guider/<slug> blir guider/<slug>.html). Appens skall (app-rutene i vercel.json) ligger i SHELL_FILE.
 export const prerenderFile = (path) => (path === '/' ? 'index.html' : `${path.slice(1)}.html`)
@@ -123,7 +122,7 @@ export const organizationJsonLd = () => ({
 // norske versjonen, som er den søkemotorene leser, så det er den norske filmen som beskrives.
 //
 // Beskrivelsen er den samme teksten som ligger skjult ved filmen (aria-describedby i
-// src/site/Signature.jsx). Står de to ulikt, beskriver strukturerte data noe annet enn siden.
+// src/nettsted/Signature.jsx). Står de to ulikt, beskriver strukturerte data noe annet enn siden.
 //
 // uploadDate er påkrevd av Google. Den settes til datoen filmen ble lagt inn, og må oppdateres
 // hvis filmen byttes. Dette gir ingen garanti for et videoresultat i Google: filmen er ikke

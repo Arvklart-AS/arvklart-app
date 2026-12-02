@@ -2,7 +2,7 @@
 // Veiviseren står direkte i siden (src/seo/veiviserHost.js) i stedet for i en iframe, så søkemotorer leser
 // innholdet uten JavaScript. Testene viser at
 //  - all tekst, alle lenker og alle forklaringer (title/aria-label) er de samme som før ombyggingen: fasiten
-//    test/fixtures/veiviser-tekst.json er tatt fra main (iframen) før endringen, og siden og rammen sammenlignes
+//    test/testdata/veiviser-tekst.json er tatt fra main (iframen) før endringen, og siden og rammen sammenlignes
 //    med den, både uten og med JavaScript;
 //  - metadata, overskrifter, /veiviser.html (308) og rammen (noindex) er riktige;
 //  - veiviseren virker som før: spørsmål, fram og tilbake, faser, ordliste, gravferdssjekken, lenker, «Tilbake»,
@@ -10,10 +10,10 @@
 // Kjøres av test/e2e/run.sh med det ekte innholdet i veiviseren (public/arveveiviser).
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { BASE, EST, UID, launch, checker, assert, session, sessionFor, FIXTURES, DEMO } from './fixtures.mjs'
+import { BASE, EST, UID, launch, checker, assert, session, DEMO } from './fixtures.mjs'
 import { SITE_URL } from '../../src/seo/pages.js'
 
-const FASIT = JSON.parse(readFileSync(new URL('../fixtures/veiviser-tekst.json', import.meta.url), 'utf8'))
+const FASIT = JSON.parse(readFileSync(new URL('../testdata/veiviser-tekst.json', import.meta.url), 'utf8'))
 const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js')
 const browser = await launch()
 const results = []
@@ -193,7 +193,7 @@ await check('Mobil: startkortet står i første skjermbilde', async page => {
   assert(start && start.y + start.height <= 844, `Start-knappen er under første skjermbilde: ${JSON.stringify(start)}`)
 }, { loggedIn: false })
 
-// Den offentlige headeren er den samme komponenten som på de andre sidene (src/site/SiteLayout.jsx),
+// Den offentlige headeren er den samme komponenten som på de andre sidene (src/nettsted/SiteLayout.jsx),
 // og erstatter «Tilbake til hjemmesiden» på /veiviser: logoen og menyen fører samme vei.
 await check('Felles offentlig header: blir stående øverst når man blar, og har Kontakt i menyen', async page => {
   await page.goto(`${BASE}/veiviser`)
@@ -228,23 +228,46 @@ await check('Lagre uten innlogging: dialog for ny bruker og innlogging; Escape a
   await page.getByRole('dialog', { name: 'Logg inn og lagre' }).waitFor()
 }, { loggedIn: false })
 
-await check('Ny bruker fra veiviseren: boet opprettes, svarene lagres, og man kommer til boets veiviser (iframen)', async (page, calls) => {
+await check('Ny bruker fra veiviseren: velger nytt bo, betaler med Stripe, og svarene lagres i boet (iframen)', async (page, calls) => {
+  const ORDER = '0f0f0f0f-0000-4000-8000-000000000002'
+  const bodies = []
   await withResult(page)
   await page.route('https://test.supabase.co/auth/v1/signup**', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(session) }))
   await page.route('https://test.supabase.co/auth/v1/user', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(session.user) }))
+  // «Stripe»: estate-checkout sender nettleseren rett tilbake til veiviseren, og boet er opprettet
+  await page.route('https://test.supabase.co/functions/v1/estate-checkout', route => {
+    const body = JSON.parse(route.request().postData() || '{}')
+    bodies.push(body)
+    const res = body.action === 'create' ? { url: `${BASE}/veiviser?betaling=fullfort&ordre=${ORDER}`, order_id: ORDER } : { status: 'completed', estate_id: EST, source: 'veiviser' }
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(res) })
+  })
   await page.goto(`${BASE}/veiviser`)
   await ready(page)
   await page.getByRole('button', { name: 'Opprett bruker og lagre' }).click()
+  await page.getByText(/Et nytt bo koster 1\s990\skr/).waitFor()
   await page.locator('#wz-name').fill('Kari')
   await page.locator('#wz-email').fill('test@test.no')
   await page.locator('#wz-password').fill('hemmelig123')
+  await page.locator('#wz-estate').fill('Boet etter mormor')
   await page.getByRole('dialog').getByRole('button', { name: 'Opprett bruker og lagre' }).click()
+  // Innlogget: velg bo. Et nytt bo opprettes ikke av seg selv
+  const dialog = page.getByRole('dialog', { name: 'Lagre i et bo' })
+  await dialog.waitFor()
+  assert(await dialog.locator('#wz-new-estate').inputValue() === 'Boet etter mormor', 'navnet fra registreringen følger ikke med')
+  assert(!calls.some(c => c.method === 'POST' && c.table === 'estates'), 'boet ble opprettet uten betaling')
+  const pay = dialog.getByRole('button', { name: /^Gå til betaling/ })
+  assert(await pay.isDisabled(), 'kan gå til betaling uten å godta vilkårene')
+  await dialog.getByRole('checkbox', { name: /Jeg godtar vilkårene/ }).check()
+  await pay.click()
   await page.waitForURL(`${BASE}/estate/${EST}/guide`, { timeout: 15000 })
   await page.frameLocator('iframe').locator('#arvWizard .aw-card').first().waitFor()
   assert(await page.evaluate(() => document.getElementById('veiviser').hidden), 'veiviseren i siden vises under boet')
-  assert(calls.some(c => c.method === 'POST' && c.table === 'estates'), 'boet ble ikke opprettet')
+  const create = bodies.find(b => b.action === 'create')
+  assert(create?.name === 'Boet etter mormor' && create.source === 'veiviser', `feil bestilling: ${JSON.stringify(create)}`)
+  assert(bodies.some(b => b.action === 'confirm' && b.order_id === ORDER), 'appen spurte ikke etter boet')
+  assert(!calls.some(c => c.method === 'POST' && c.table === 'estates'), 'boet ble opprettet direkte i databasen')
   assert(calls.some(c => c.method === 'PATCH' && c.table === 'estates'), 'svarene ble ikke lagret i boet')
-}, { loggedIn: false })
+}, { loggedIn: null })
 
 await check('Innlogget på /veiviser: toppmenyen, veiviseren i siden, og «Lagre i et bo» med boene der man er administrator', async (page, calls) => {
   await withResult(page, `arvklart-arveveiviser-v2:${UID}:veiviser`)

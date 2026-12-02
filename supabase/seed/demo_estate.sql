@@ -5,12 +5,12 @@
 --   Supabase Dashboard → Authentication → Users → Add user. Opprett med «Auto Confirm User»:
 --     kari.demo@heirsplit.no, lars.demo@heirsplit.no, mona.demo@heirsplit.no
 --   Bruk sterke, tilfeldige passord. Passordet til mona settes også som hemmeligheten
---   DEMO_PASSWORD for edge-funksjonen demo-login (se supabase/README.md). Kari og Lars
+--   DEMO_PASSWORD for edge-funksjonen demo-login (se supabase/_LESMEG.md). Kari og Lars
 --   trenger ingen kjent innlogging.
 --
 -- STEG 2: Kjør dette scriptet i SQL Editor, etter supabase/legacy/* og supabase/migrations/*.
 --
--- STEG 3: Last opp bildene til gjenstandene (supabase/seed/demo-images/README.md):
+-- STEG 3: Last opp bildene til gjenstandene (supabase/seed/demo-images/_LESMEG.md):
 --   SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… node supabase/seed/upload_demo_images.mjs --apply
 --
 -- Demokontoene er skrivebeskyttet i databasen (is_demo_user()); demoen nullstilles av

@@ -1,12 +1,12 @@
 // /veiviser med veiviseren direkte i siden (src/seo/veiviserHost.js): HTML-en byggesteget lager, har all teksten fra
-// fasiten (test/fixtures/veiviser-tekst.json, tatt fra main før ombyggingen), og CSS-en fra rammen gjelder bare inne i
+// fasiten (test/testdata/veiviser-tekst.json, tatt fra main før ombyggingen), og CSS-en fra rammen gjelder bare inne i
 // #veiviser med samme innbyrdes rangering som før. Nettleseren testes i test/e2e/veiviser.mjs.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { scopeCss, veiviserHostParts, injectVeiviser } from '../../src/seo/veiviserHost.js'
 
-const FASIT = JSON.parse(readFileSync('test/fixtures/veiviser-tekst.json', 'utf8'))
+const FASIT = JSON.parse(readFileSync('test/testdata/veiviser-tekst.json', 'utf8'))
 const ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&#x27;': "'", '&nbsp;': ' ' }
 const textNodes = (html) => html
   .replace(/<noscript>[\s\S]*?<\/noscript>/g, ' ')

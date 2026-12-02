@@ -20,7 +20,7 @@ Bo A har noe i alle tabellene: gjenstander, ønsker, kommentarer, dokumenter, op
 
 | Område | Hva testes | Resultat |
 |---|---|---|
-| Lesing | B-admin, B-arving, fjernet medlem og anonym leser 17 tabeller i A, med og uten filter og via innebygde koblinger. De prøver også å lese `ai_usage`, `founders`, `founder_audit_log` og `cleanup_runs` | Ingen tilgang |
+| Lesing | B-admin, B-arving, fjernet medlem og anonym leser 18 tabeller i A (også betalingsordrene i `estate_orders`), med og uten filter og via innebygde koblinger. De prøver også å lese `ai_usage`, `founders`, `founder_audit_log` og `cleanup_runs` | Ingen tilgang |
 | Lagrede beregninger | Øyeblikksbilde, svar, `distribution_status`, AI-vurdering, fordelingsverdi og verdiforslag i A. Det fjernede medlemmet prøver å svare på forslaget det står i | Ingen tilgang |
 | Skriving (CRUD) | Opprette, endre og slette i alle tabellene i A. Flytte en gjenstand til et annet bo. Gjøre seg selv til administrator | Ingen endring i A |
 | RPC | De 18 aktuelle RPC-ene appen kaller (unntatt `join_estate`, som testes for seg) og founder-funksjonene, med id-er fra A | Avvist, ingen endring |

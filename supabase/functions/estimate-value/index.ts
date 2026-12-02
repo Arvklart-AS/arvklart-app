@@ -1,23 +1,23 @@
 // Verdianslag i NOK (norsk bruktmarked) for en gjenstand, svarformat v3.
-// 1. Markedsmotoren (_shared/market.ts) med familiens egne sammenligninger (ai_analysis.corrections.references):
+// 1. Markedsmotoren (_shared/verdi/market.ts) med familiens egne sammenligninger (ai_analysis.corrections.references):
 //    minst 3 gode i samme prisgruppe gir et markedsanslag uten AI-kall (method market_sold / market_asking).
-// 2. Ellers et veiledende AI-anslag (method model, _shared/valuation.ts) ut fra bildeanalysen (sendt med som
+// 2. Ellers et veiledende AI-anslag (method model, _shared/verdi/valuation.ts) ut fra bildeanalysen (sendt med som
 //    «analysis», eller lagret på gjenstanden med «item_id»); bildene sendes ikke igjen. Sammenligningene vises
 //    da som eksempler.
 // Ingen eksterne kilder hentes; svaret har bare søkelenker brukeren kan åpne selv. For lite grunnlag gir status
 // «insufficient» og ingen verdi (aldri 0 kr).
-// Krever innlogget bruker. AI-kallet teller mot AI-kvoten (demoen: 5 forsøk per besøk). Modell: se _shared/ai.ts.
+// Krever innlogget bruker. AI-kallet teller mot AI-kvoten (demoen: 5 forsøk per besøk). Modell: se _shared/ai/ai.ts.
 import { getUser, json, preflight, userClient } from '../_shared/http.ts'
-import { aiConfigured, aiErrorJson, aiErrorResponse, callStructured, claimAiCall, currentModel } from '../_shared/ai.ts'
-import { categoryKeyFor, depreciatedValue, readEstateId, readEstimateInput, type EstimateInput } from '../_shared/aiCore.ts'
-import { applyCorrections, normalizeAnalysis, type Analysis } from '../_shared/analysis.ts'
+import { aiConfigured, aiErrorJson, aiErrorResponse, callStructured, claimAiCall, currentModel } from '../_shared/ai/ai.ts'
+import { categoryKeyFor, depreciatedValue, readEstateId, readEstimateInput, type EstimateInput } from '../_shared/ai/aiCore.ts'
+import { applyCorrections, normalizeAnalysis, type Analysis } from '../_shared/ai/analysis.ts'
 import {
   buildQueries, compute, explain, identityOf, matchAndFilter, publicReference, readUserReferences, searchLinks, specificityOf, type Reference,
-} from '../_shared/market.ts'
-import { configuredProviders, fetchReferences } from '../_shared/marketProviders.ts'
+} from '../_shared/verdi/market.ts'
+import { configuredProviders, fetchReferences } from '../_shared/verdi/marketProviders.ts'
 import {
   ESTIMATE_SCHEMA_V2, VALUATION_VERSION, conditionGuidance, describeItem, finalizeEstimate, insufficientWithoutCall, validateEstimateV2, valuationSystem,
-} from '../_shared/valuation.ts'
+} from '../_shared/verdi/valuation.ts'
 
 const MAX_ANALYSIS_CHARS = 20_000
 // Svarformatet: v3 har markedsmotoren (method, references, stats, queries, links) og er bakoverkompatibelt med v2
@@ -83,7 +83,7 @@ Deno.serve(async (req) => {
       ? analysis.suggestion.category_key : categoryKeyFor(input.category)
     const depreciation = depreciatedValue(key, input.purchasePrice, input.purchaseYear)
 
-    // Markedsmotoren først (_shared/market.ts): med minst 3 gode sammenligninger i samme prisgruppe er
+    // Markedsmotoren først (_shared/verdi/market.ts): med minst 3 gode sammenligninger i samme prisgruppe er
     // anslaget basert på dem, uten AI-kall. Ellers vises sammenligningene som eksempler sammen med
     // AI-anslaget. Søkelenkene kan brukeren åpne selv.
     const identity = identityOf(analysis, input.title)

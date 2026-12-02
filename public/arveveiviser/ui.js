@@ -628,12 +628,14 @@ function renderSaveCard(r) {
     ? tr('arvingene med beregnet fordeling, boets verdi og stegene dere bør gjøre', 'the heirs with the calculated distribution, the value of the estate and the steps you should take')
     : tr('stegene dere bør gjøre', 'the steps you should take')
   const saving = tr('Lagrer …', 'Saving …')
+  // Prisen for et nytt bo; samme som ESTATE_PRICE_NOK i src/lib/betaling/estateCheckout.js (test/lib/betaling/estateCheckout.test.js)
+  const price = tr('1 990 kr', 'NOK 1,990')
   let body
   if (!embedded) {
-    body = `<p>${tr(`Opprett en gratis bruker i Arvklart, så tar vi vare på svarene og legger ${what} inn i et eget bo. Du kan når som helst komme tilbake og endre svarene.`, `Create a free account in Arvklart, and we will keep your answers and add ${what} to an estate of its own. You can come back and change the answers at any time.`)}</p>
+    body = `<p>${tr(`Opprett en gratis bruker i Arvklart, så tar vi vare på svarene. I et eget bo (${price}, engangsbeløp) legger vi inn ${what}. Du kan når som helst komme tilbake og endre svarene.`, `Create a free account in Arvklart, and we will keep your answers. In an estate of its own (${price}, one-off payment) we add ${what}. You can come back and change the answers at any time.`)}</p>
       <a class="aw-btn primary" href="/veiviser" target="_top">${ICON.save} ${tr('Opprett bruker og lagre', 'Create account and save')}</a>`
   } else if (!host.loggedIn) {
-    body = `<p>${tr(`Opprett en gratis bruker, så legger vi ${what} inn i et eget bo i Arvklart. Svarene tas vare på, og du kan når som helst gå tilbake og endre dem.`, `Create a free account, and we will add ${what} to an estate of its own in Arvklart. Your answers are kept, and you can go back and change them at any time.`)}</p>
+    body = `<p>${tr(`Opprett en gratis bruker, så tar vi vare på svarene. I et eget bo i Arvklart (${price}, engangsbeløp) legger vi inn ${what}. Du kan når som helst gå tilbake og endre svarene.`, `Create a free account, and we will keep your answers. In an estate of its own in Arvklart (${price}, one-off payment) we add ${what}. You can go back and change the answers at any time.`)}</p>
       <div class="aw-actions">
         <button type="button" class="aw-btn primary" data-action="saveToEstate">${ICON.save} ${tr('Opprett bruker og lagre', 'Create account and save')}</button>
         <button type="button" class="aw-link" data-action="saveToEstate" data-login="1">${tr('Har du allerede bruker? Logg inn', 'Already have an account? Log in')}</button>
@@ -652,7 +654,7 @@ function renderSaveCard(r) {
         <button type="button" class="aw-link" data-action="open" data-path="/estate/${esc(host.estate.id)}/tasks">${tr('Se oppgaver', 'See tasks')}</button>` : ''}
       </div>`
   } else {
-    body = `<p>${tr(`Lagre resultatet i et av boene dine, eller opprett et nytt. Vi legger inn ${what}.`, `Save the result to one of your estates, or create a new one. We add ${what}.`)}</p>
+    body = `<p>${tr(`Lagre resultatet i et av boene dine, eller opprett et nytt (${price}, engangsbeløp). Vi legger inn ${what}.`, `Save the result to one of your estates, or create a new one (${price}, one-off payment). We add ${what}.`)}</p>
       <button type="button" class="aw-btn primary" data-action="saveToEstate" ${host.saving ? 'disabled' : ''}>${ICON.save} ${host.saving ? saving : tr('Lagre i et bo', 'Save to an estate')}</button>`
   }
   return `<div class="aw-block aw-save" id="awSave">

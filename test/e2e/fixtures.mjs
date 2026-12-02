@@ -32,7 +32,7 @@ export const sessionFor = (email, meta = {}) => {
   return { ...session, access_token: t, user: { ...session.user, email, ...meta, user_metadata: { ...session.user.user_metadata, ...meta.user_metadata } } }
 }
 
-// consent: valget om statistikk (src/lib/analytics.js) som settes hvis det ikke finnes; standard «denied», så
+// consent: valget om statistikk (src/lib/personvern/analytics.js) som settes hvis det ikke finnes; standard «denied», så
 // spørsmålet ikke dekker knappene i testene. null: ikke valgt (test/e2e/analytics.mjs).
 // Demokontoen Mona slik den er etter merkingen: merket app_metadata.arvklart_demo = 'mona' (bare serveren kan sette det).
 // Brukes som setup-valg ({ ...DEMO }) eller med sessionFor(DEMO.email, DEMO.meta).

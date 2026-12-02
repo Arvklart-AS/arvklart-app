@@ -94,6 +94,7 @@ const fingerprint = estate => psql(`select md5(string_agg(r, '|' order by r)) fr
   union all select 'goodwill:' || to_jsonb(g)::text from goodwill_log g where estate_id = '${estate}'
   union all select 'versions:' || to_jsonb(v)::text from distribution_versions v where estate_id = '${estate}'
   union all select 'responses:' || to_jsonb(r)::text from distribution_responses r join distribution_versions v on v.id = r.version_id where v.estate_id = '${estate}'
+  union all select 'orders:' || to_jsonb(o)::text from estate_orders o where estate_id = '${estate}'
   union all select 'reps:' || to_jsonb(r)::text from heir_representatives r where estate_id = '${estate}'
   union all select 'storage:' || bucket_id || '/' || name || '/' || coalesce(owner::text, '') from storage.objects where name like '%${estate}%'
 ) s`)
@@ -139,6 +140,8 @@ insert into comments (id, item_id, user_id, content) values ('${ID.aComment}', '
 insert into documents (id, estate_id, name, file_url, file_path, uploaded_by) values
   ('${ID.aDoc}', '${A}', 'testament.pdf', 'x', '${DOC_A}', '${U.aAdmin[0]}'),
   ('${ID.bDoc}', '${B}', 'skifte.pdf', 'x', '${DOC_B}', '${U.bAdmin[0]}');
+insert into estate_orders (user_id, estate_name, status, amount, currency, stripe_session_id, estate_id, completed_at)
+  values ('${U.aAdmin[0]}', 'Bo A (syntetisk)', 'completed', 199000, 'nok', 'cs_test_sikkerhet_a', '${A}', now());
 insert into tasks (id, estate_id, title, added_by) values ('${ID.aTask}', '${A}', 'Si opp strøm', '${U.aAdmin[0]}');
 insert into chores (id, estate_id, title, added_by) values ('${ID.aChore}', '${A}', 'Tøm loftet', '${U.aAdmin[0]}');
 insert into storage.objects (bucket_id, name, owner) values
@@ -184,7 +187,7 @@ const READS = [
   ['documents', q => q.eq('estate_id', A)], ['tasks', q => q.eq('estate_id', A)], ['chores', q => q.eq('estate_id', A)],
   ['categories', q => q.eq('estate_id', A)], ['estate_events', q => q.eq('estate_id', A)], ['goodwill_log', q => q.eq('estate_id', A)],
   ['distribution_versions', q => q.eq('estate_id', A)], ['distribution_responses', q => q.eq('version_id', ID.aVersion)],
-  ['heir_representatives', q => q.eq('estate_id', A)],
+  ['heir_representatives', q => q.eq('estate_id', A)], ['estate_orders', q => q.eq('estate_id', A)],
   ['profiles', q => q.in('user_id', [U.aAdmin[0], U.aHeir[0]])],
 ]
 for (const who of OUTSIDERS) {
@@ -194,7 +197,7 @@ for (const who of OUTSIDERS) {
       denied(await filter(db.from(table).select('*')), `${who} leste ${table} (filter)`)
       const all = await db.from(table).select('*')
       if (!all.error) {
-        const leak = JSON.stringify(all.data).match(new RegExp(`${A}|${ID.aItem1}|${ID.aItem2}|${U.aAdmin[0]}|${U.aHeir[0]}|Hemmelig|Privat|testament`))
+        const leak = JSON.stringify(all.data).match(new RegExp(`${A}|cs_test_sikkerhet|${ID.aItem1}|${ID.aItem2}|${U.aAdmin[0]}|${U.aHeir[0]}|Hemmelig|Privat|testament`))
         assert.equal(leak, null, `${who} leste ${table} uten filter: ${leak}`)
       }
     }
@@ -237,6 +240,9 @@ for (const who of OUTSIDERS) {
       await db.from('categories').insert({ estate_id: A, label: 'x', emoji: 'x' })
       await db.from('heirs').insert({ estate_id: A, name: 'x', email: 'x@x.no' })
       await db.from('estate_members').insert({ estate_id: A, user_id: uid, role: 'admin' })
+      // Betaling (20261130): bare service role skriver ordrer; en «betalt» ordre fra klienten gir ikke bo
+      await db.from('estate_orders').insert({ user_id: uid, estate_name: 'x', status: 'completed', amount: 1, currency: 'nok', estate_id: A })
+      await db.from('estate_orders').update({ status: 'failed', estate_id: null }).eq('estate_id', A)
       await db.from('feedback').insert({ estate_id: A, user_id: U.aHeir[0], content: 'x' })
 
       await db.from('estates').update({ name: 'Overtatt', invite_code: 'HACKED' }).eq('id', A)

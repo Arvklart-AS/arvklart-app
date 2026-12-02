@@ -22,13 +22,18 @@ const as = name => new PostgrestClient('http://localhost:54330', {
   headers: { Authorization: `Bearer ${jwt({ sub: USERS[name][0], email: USERS[name][1], role: 'authenticated', app_metadata: APP_METADATA[name] || { provider: 'email' } })}` },
 })
 const DEMO = 'deed0001-0000-0000-0000-000000000001'
+// Som edge-funksjonene (service role, forbi RLS)
+const asService = () => new PostgrestClient('http://localhost:54330', { headers: { Authorization: `Bearer ${jwt({ role: 'service_role' })}` } })
 
 // Demokontoene er skrivebeskyttet, og demoboet har bare demomedlemmer (20261024). Det som krever en vanlig
 // administrator (endre gjenstander, stemme, fordelingsverdi), testes derfor i et eget bo som owner oppretter selv.
 const OWN = {}
 before(async () => {
   const db = as('owner')
-  const estate = await db.from('estates').insert({ name: 'Eget testbo', owner_id: USERS.owner[0], invite_code: `OWN${crypto.randomBytes(3).toString('hex')}` }).select('id').single()
+  // Fra 20261130120100 kan bare serveren opprette bo (etter betaling); klienten blir avvist
+  const direct = await db.from('estates').insert({ name: 'Uten betaling', owner_id: USERS.owner[0], invite_code: `NOP${crypto.randomBytes(3).toString('hex')}` }).select('id')
+  assert.equal(direct.error?.code, '42501')
+  const estate = await asService().from('estates').insert({ name: 'Eget testbo', owner_id: USERS.owner[0], invite_code: `OWN${crypto.randomBytes(3).toString('hex')}` }).select('id').single()
   assert.equal(estate.error, null)
   OWN.estate = estate.data.id
   assert.equal((await db.from('estate_members').insert({ estate_id: OWN.estate, user_id: USERS.owner[0], role: 'admin' })).error, null)
@@ -151,14 +156,23 @@ test('RPC-feil for ikke-admin (remove_estate_member)', async () => {
   assert.equal(error.code, '42501')
 })
 
-test('nytt bo kan leses tilbake før medlemskapet finnes (createEstate)', async () => {
+// Fra 20261130120100 opprettes bo bare av serveren etter betaling (complete_estate_order(), som edge-funksjonene kaller
+// med service role). Kjøperen kan straks lese boet og legge inn standardkategoriene (getCategories), som før.
+test('betalt bo (complete_estate_order): kjøperen leser boet og kan legge inn kategorier', async () => {
+  const svc = asService()
+  const order = await svc.from('estate_orders').insert({ user_id: USERS.outsider[0], estate_name: 'Nytt', amount: 199000, currency: 'nok', stripe_session_id: `cs_q_${crypto.randomBytes(4).toString('hex')}` }).select('id, stripe_session_id').single()
+  assert.equal(order.error, null)
+  const done = await svc.rpc('complete_estate_order', { p_order: order.data.id, p_session_id: order.data.stripe_session_id, p_payment_intent: 'pi_q', p_amount: 199000, p_currency: 'nok' })
+  assert.equal(done.error, null)
   const db = as('outsider')
-  const { data, error } = await db.from('estates').insert({ name: 'Nytt', owner_id: USERS.outsider[0], invite_code: 'NEW001' }).select().single()
-  assert.equal(error, null)
-  const member = await db.from('estate_members').insert({ estate_id: data.id, user_id: USERS.outsider[0], role: 'admin' })
-  assert.equal(member.error, null)
-  const cats = await db.from('categories').insert([{ label: 'Møbler', emoji: '', estate_id: data.id }]).select()
+  const estate = await db.from('estates').select('id, name').eq('id', done.data).single()
+  assert.equal(estate.error, null)
+  assert.equal(estate.data.name, 'Nytt')
+  const cats = await db.from('categories').insert([{ label: 'Møbler', emoji: '', estate_id: done.data }]).select()
   assert.equal(cats.error, null)
+  // Appen kan ikke kalle funksjonen selv
+  const own = await db.rpc('complete_estate_order', { p_order: order.data.id, p_session_id: order.data.stripe_session_id, p_payment_intent: 'pi_q', p_amount: 199000, p_currency: 'nok' })
+  assert.equal(own.error?.code, '42501')
 })
 
 test('profil-upsert kan ikke sette founder (upsertProfile)', async () => {

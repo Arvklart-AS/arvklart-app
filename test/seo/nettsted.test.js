@@ -16,11 +16,12 @@ const DIR = 'public/nettsted'
 
 // Kildefilene som kan peke på et bilde
 const KILDER = [
-  ...readdirSync(new URL('src/site/', root)).map(f => `src/site/${f}`),
-  'src/pages/LandingPage.jsx', 'src/pages/HowItWorksPage.jsx', 'src/pages/AboutPage.jsx', 'src/pages/ContactPage.jsx',
+  ...readdirSync(new URL('src/nettsted/', root)).filter(f => f !== '_LESMEG.md').map(f => `src/nettsted/${f}`),
+  'src/pages/offentlig/LandingPage.jsx', 'src/pages/offentlig/HowItWorksPage.jsx', 'src/pages/offentlig/AboutPage.jsx', 'src/pages/offentlig/ContactPage.jsx',
 ]
 const kildetekst = KILDER.map(read).join('\n')
-const filer = readdirSync(new URL(`${DIR}/`, root)).sort()
+// _LESMEG.md beskriver mappen i repoet og publiseres ikke (byggesteget fjerner den, src/seo/vitePlugin.js)
+const filer = readdirSync(new URL(`${DIR}/`, root)).filter(f => f !== '_LESMEG.md').sort()
 
 // ── metadata i filene ──────────────────────────────────────────────────────────────────────────
 // JPEG: APP1 (EXIF/XMP), APP13 (IPTC) og kommentarer kan inneholde sted, kamera og navn
@@ -149,7 +150,7 @@ test('hvert bilde sidene bruker finnes, og hver fil er i bruk', () => {
   // filnavnene står enten i src= eller i en liste (portrettene i LandingPage/AboutPage)
   const brukt = new Set([...kildetekst.matchAll(/['"\/]([\w.-]+\.(?:webp|jpg|png|mp4))['"]/g)].map(m => m[1]))
   // logo-maske.png brukes som CSS-maske, ikke som <img>
-  const maske = read('src/site/site.css').match(/--logo:url\(\/nettsted\/([\w.-]+)\)/)
+  const maske = read('src/nettsted/site.css').match(/--logo:url\(\/nettsted\/([\w.-]+)\)/)
   assert.ok(maske, 'logoen hentes ikke fra /nettsted/ i site.css')
   brukt.add(maske[1])
   for (const f of brukt) assert.ok(filer.includes(f), `${f} brukes, men ligger ikke i ${DIR}`)
@@ -159,45 +160,45 @@ test('hvert bilde sidene bruker finnes, og hver fil er i bruk', () => {
 test('skrifttypene: bare Bodoni Moda selvhostes, og lisensen ligger ved', () => {
   const fonter = readdirSync(new URL('public/fonter/', root)).sort()
   assert.ok(fonter.includes('OFL-bodoni-moda.txt'), 'lisensteksten (SIL OFL 1.1) mangler')
-  const css = read('src/site/site.css')
+  const css = read('src/nettsted/site.css')
   for (const f of fonter.filter(f => f.endsWith('.woff2'))) assert.ok(css.includes(`/fonter/${f}`), `${f} brukes ikke`)
   // En lokal @font-face med familienavnet «Karla» ville overstyrt appens vekter 300/500/600
   assert.doesNotMatch(css, /@font-face\{[^}]*font-family:'Karla'[^}]*\}/s, 'Karla skal ikke selvhostes her, se docs/ny-offentlig-nettside.md')
 })
 
 test('hvert produktutsnitt er merket som skjermbilde', () => {
-  const shot = read('src/site/Shot.jsx')
+  const shot = read('src/nettsted/Shot.jsx')
   assert.match(shot, /Skjermbilde fra Arvklart/)
   assert.match(shot, /Skjermbilde fra demoen/)
   // ingen <img> fra /nettsted/ utenom portretter og logoen uten en bildetekst i nærheten.
   //
-  // src/site/Signature.jsx står ikke her lenger: seksjonen viser ikke et statisk skjermbilde,
+  // src/nettsted/Signature.jsx står ikke her lenger: seksjonen viser ikke et statisk skjermbilde,
   // men produktfilmen med plakat, og bildeteksten er tatt bort etter avtale. Plakaten har ekte
   // alt-tekst, og filmen har aria-label og en skjult beskrivelse (aria-describedby), men ingen
   // SYNLIG merking av at innholdet er fra eksempelboet. Det er en bevisst avveining, ikke noe
   // testen har oversett. Regexen under ville dessuten gitt falsk pass på «aria-label».
-  const sider = ['src/pages/LandingPage.jsx', 'src/pages/HowItWorksPage.jsx', 'src/site/Journey.jsx']
+  const sider = ['src/pages/offentlig/LandingPage.jsx', 'src/pages/offentlig/HowItWorksPage.jsx', 'src/nettsted/Journey.jsx']
   for (const p of sider) assert.match(read(p), /Cap|cap--c/, `${p}: mangler etiketter på skjermbildene`)
 })
 
 // ── Selskapsopplysninger og produktpåstander ────────────────────────────────────────────────────
 
 test('behandlingsansvarlig: personvernerklæringen og bunnteksten oppgir det samme', () => {
-  const company = read('src/pages/OtherPages.jsx').match(/const COMPANY = \{ name: '([^']*)', orgnr: '([^']*)' \}/)
-  assert.ok(company, 'fant ikke COMPANY i OtherPages.jsx')
+  const company = read('src/pages/offentlig/PrivacyPage.jsx').match(/const COMPANY = \{ name: '([^']*)', orgnr: '([^']*)' \}/)
+  assert.ok(company, 'fant ikke COMPANY i PrivacyPage.jsx')
   const [, navn, orgnr] = company
   assert.equal(navn, 'Arvklart AS', 'behandlingsansvarlig mangler eller er endret')
   assert.equal(orgnr, '938 816 085')
   // Bunnteksten bruker harde mellomrom i tallet
-  const foot = read('src/site/SiteLayout.jsx')
+  const foot = read('src/nettsted/SiteLayout.jsx')
   assert.ok(foot.includes('Arvklart AS'), 'bunnteksten mangler selskapsnavnet')
   assert.ok(foot.includes(orgnr.replace(/ /g, '&nbsp;')), `bunnteksten mangler org.nr. ${orgnr}`)
 })
 
 // Formuleringer som ikke stemte med produktkoden, og som ikke skal krype inn igjen.
 // Se docs/ny-offentlig-nettside.md for hva koden faktisk gjør.
-const SIDER = ['src/pages/LandingPage.jsx', 'src/pages/HowItWorksPage.jsx', 'src/pages/AboutPage.jsx',
-  'src/pages/ContactPage.jsx', 'src/site/Journey.jsx', 'src/site/Faq.jsx']
+const SIDER = ['src/pages/offentlig/LandingPage.jsx', 'src/pages/offentlig/HowItWorksPage.jsx', 'src/pages/offentlig/AboutPage.jsx',
+  'src/pages/offentlig/ContactPage.jsx', 'src/nettsted/Journey.jsx', 'src/nettsted/Faq.jsx']
 
 test('produktpåstander: ingen av de uriktige formuleringene står igjen', () => {
   const tekst = SIDER.map(read).join('\n')
@@ -212,7 +213,7 @@ test('produktpåstander: ingen av de uriktige formuleringene står igjen', () =>
 })
 
 test('produktpåstander: de rettede formuleringene står der, på begge språk', () => {
-  const how = read('src/pages/HowItWorksPage.jsx')
+  const how = read('src/pages/offentlig/HowItWorksPage.jsx')
   // Vekslende runder: administrator setter rekkefølgen, og rundene snur
   assert.match(how, /Administrator setter rekkefølgen/)
   assert.match(how, /The administrator sets the order/)
@@ -233,23 +234,23 @@ test('alle fire sidene er oversatt: ingen av dem mangler L()', () => {
     assert.ok((s.match(/\bL\(/g) || []).length > 5, `${f}: mistenkelig få oversettelser`)
   }
   // Rotelementet merkes med gjeldende språk, så engelsk innhold ikke står under lang="nb"
-  assert.match(read('src/site/SiteLayout.jsx'), /lang=\{isEn\(\) \? 'en' : 'nb'\}/)
+  assert.match(read('src/nettsted/SiteLayout.jsx'), /lang=\{isEn\(\) \? 'en' : 'nb'\}/)
 })
 
 test('ordskiftet kan stanses (WCAG 2.2.2), og knappen skjules ved redusert bevegelse', () => {
-  const rot = read('src/site/Rotator.jsx')
+  const rot = read('src/nettsted/Rotator.jsx')
   assert.match(rot, /export function RotatorPause/)
   assert.match(rot, /aria-pressed=\{paused\}/)
   assert.match(rot, /Pause ordskiftet/)
   assert.match(rot, /Pause the word animation/)
-  assert.match(read('src/pages/LandingPage.jsx'), /<RotatorPause paused=\{paused\} onToggle=/)
-  const css = read('src/site/site.css')
+  assert.match(read('src/pages/offentlig/LandingPage.jsx'), /<RotatorPause paused=\{paused\} onToggle=/)
+  const css = read('src/nettsted/site.css')
   assert.match(css, /\.ak \.ordpause\{/)
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)\{\n\s*\.ak \.ordpause\{display:none\}/)
 })
 
 test('color-mix har statisk fallback, og margene settes uttrykkelig', () => {
-  const css = read('src/site/site.css')
+  const css = read('src/nettsted/site.css')
   // Hver color-mix-deklarasjon skal ha en fast verdi for samme variabel rett foran.
   // --skall, --skallkant og --skallmork hørte til enhetsgruppen (.rigg) i signaturen, som er
   // erstattet av produktfilmen. De finnes ikke lenger, så de står ikke her.

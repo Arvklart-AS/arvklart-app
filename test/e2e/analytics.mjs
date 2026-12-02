@@ -1,4 +1,4 @@
-// Statistikk (GA4 via GTM) bare med samtykke (src/lib/analytics.js, src/components/AnalyticsConsent.jsx), mot det
+// Statistikk (GA4 via GTM) bare med samtykke (src/lib/personvern/analytics.js, src/components/felles/AnalyticsConsent.jsx), mot det
 // bygde nettstedet med hodene fra vercel.json (CSP-en gjelder). Google simuleres: gtm.js er et lite skript som sender
 // til google-analytics.com, så testen viser at innholdsreglene slipper gjennom det GA4 trenger. Kjøres av run.sh.
 import { createRequire } from 'node:module'

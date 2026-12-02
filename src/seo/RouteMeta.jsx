@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
-import { isEn } from '../lib/lang'
+import { isEn } from '../lib/oversettelse/lang'
 import { DEFAULT_META, canonicalOf } from './pages'
 import { pageFor } from './registry'
 

@@ -1,10 +1,12 @@
+// Inngangen i nettleseren: setter tekststørrelse og språk før første visning, og hydrerer en forhåndsrendret
+// side eller rendrer appen fra bunnen av.
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { flushSync } from 'react-dom'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App.jsx'
-import { getLang } from './lib/lang'
-import { applyTextSize } from './lib/textSize'
+import { getLang } from './lib/oversettelse/lang'
+import { applyTextSize } from './lib/utseende/textSize'
 import { hasAuthInUrl, hasStoredSession } from './seo/clientState'
 import { PageDataContext, readPageData } from './seo/pageData'
 

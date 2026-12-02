@@ -48,7 +48,10 @@ exception when check_violation then raise notice 'OK   språket må være no ell
 end $$;
 with u as (update profiles set preferred_lang = 'en' where user_id <> auth.uid() returning 1)
   select t_eq((select count(*)::int from u), 0, 'bruker kan ikke endre andres språk');
-insert into estates (id, name, owner_id, invite_code) values ('eeee0000-0000-0000-0000-000000000001', 'Evas bo', auth.uid(), 'EVA123');
+-- Fra 20261130120100 opprettes bo bare etter betaling (complete_estate_order(), som postgres); se slutten av fila
+reset role;
+insert into estates (id, name, owner_id, invite_code) values ('eeee0000-0000-0000-0000-000000000001', 'Evas bo', (select id from auth.users where email = 'eva@test.no'), 'EVA123');
+select t_as('eva@test.no'); set role authenticated;
 insert into estate_members (estate_id, user_id, role) values ('eeee0000-0000-0000-0000-000000000001', auth.uid(), 'admin');
 insert into heirs (estate_id, name, email, relationship) values ('eeee0000-0000-0000-0000-000000000001', 'Frank', 'frank@test.no', 'Barn');
 insert into categories (label, estate_id) values ('Møbler', 'eeee0000-0000-0000-0000-000000000001');
@@ -1235,7 +1238,7 @@ select t_eq((select count(*)::int from interests where item_id = 'face0001-0000-
 reset role;
 
 -- ═══ 20261023: avklart gjenstand, «single», kontroller i metodene og pending_responses ═══
--- Felles tilfeller med JS-testen (test/fixtures/settled_cases.json, sendes inn som :cases av run.sh)
+-- Felles tilfeller med JS-testen (test/testdata/settled_cases.json, sendes inn som :cases av run.sh)
 reset role; select t_as(null);
 select set_config('test.cases', :'cases', false);
 do $$
@@ -1381,3 +1384,89 @@ select t_as(null);
 select anonymize_estate_events('a2300000-0000-0000-0000-0000000000b1');
 select t_eq((select data->'pending_responses' from estate_events where item_id = 'a2300000-0000-0000-0000-0000000000e2' and kind = 'assigned'), '["00000000-0000-0000-0000-000000000000"]'::jsonb,
   'anonymize_estate_events fjerner konto-id-en fra pending_responses');
+
+-- ═══ Betaling for nye bo (20261130120000 og 20261130120100): bo opprettes bare av complete_estate_order() etter betaling ═══
+reset role;
+select t_as(null);
+insert into auth.users (id, email) values ('b0b00000-0000-0000-0000-0000000000a1', 'kjoper@test.no'), ('b0b00000-0000-0000-0000-0000000000b1', 'annen@test.no');
+insert into estate_orders (id, user_id, estate_name, estate_description, source, amount, currency, stripe_session_id) values
+  ('b0b00000-0000-0000-0000-000000000001', 'b0b00000-0000-0000-0000-0000000000a1', ' Boet etter mormor ', 'Huset i Bergen', 'app', 199000, 'nok', 'cs_test_1'),
+  ('b0b00000-0000-0000-0000-000000000002', 'b0b00000-0000-0000-0000-0000000000b1', 'Annet bo', '', 'veiviser', 199000, 'nok', 'cs_test_2'),
+  ('b0b00000-0000-0000-0000-000000000003', (select id from auth.users where email = 'mona.demo@heirsplit.no'), 'Demobo', '', 'app', 199000, 'nok', 'cs_test_3');
+
+select t_as('kjoper@test.no'); set role authenticated;
+do $$ begin
+  insert into estates (name, owner_id, invite_code) values ('Gratis bo', auth.uid(), 'GRATIS');
+  raise exception 'FAIL: klienten kan opprette bo uten betaling';
+exception when insufficient_privilege then raise notice 'OK   klienten kan ikke opprette bo selv (bare etter betaling)';
+end $$;
+do $$ begin
+  perform complete_estate_order('b0b00000-0000-0000-0000-000000000001', 'cs_test_1', 'pi_1', 199000, 'nok');
+  raise exception 'FAIL: appen kan kalle complete_estate_order()';
+exception when insufficient_privilege then raise notice 'OK   appen kan ikke kalle complete_estate_order()';
+end $$;
+do $$ begin
+  insert into estate_orders (user_id, estate_name) values (auth.uid(), 'Egen ordre');
+  raise exception 'FAIL: klienten kan lage ordrer';
+exception when insufficient_privilege then raise notice 'OK   klienten kan ikke lage ordrer';
+end $$;
+do $$ begin
+  update estate_orders set status = 'completed';
+  raise exception 'FAIL: klienten kan endre ordrer';
+exception when insufficient_privilege then raise notice 'OK   klienten kan ikke endre ordrer';
+end $$;
+select t_eq((select count(*)::int from estate_orders), 1, 'kjøperen ser bare sin egen ordre');
+reset role;
+
+-- Som edge-funksjonene (service role)
+create temp table b_first (estate_id uuid);
+grant select, insert on b_first to service_role, authenticated;
+set role service_role;
+insert into b_first select complete_estate_order('b0b00000-0000-0000-0000-000000000001', 'cs_test_1', 'pi_1', 199000, 'NOK');
+select t_eq((select estate_id is not null from b_first), true, 'betalt ordre gir et bo');
+select t_eq((select name || '|' || description || '|' || owner_id::text from estates where id = (select estate_id from b_first)),
+  'Boet etter mormor|Huset i Bergen|b0b00000-0000-0000-0000-0000000000a1', 'boet får navnet (uten mellomrom rundt), beskrivelsen og kjøperen som eier');
+select t_eq((select invite_code ~ '^[A-Z0-9]{6}$' from estates where id = (select estate_id from b_first)), true, 'boet får en invitasjonskode som før');
+select t_eq((select role from estate_members where estate_id = (select estate_id from b_first) and user_id = 'b0b00000-0000-0000-0000-0000000000a1'), 'admin', 'kjøperen er administrator i boet');
+select t_eq((select status || '|' || estate_id::text || '|' || stripe_payment_intent from estate_orders where id = 'b0b00000-0000-0000-0000-000000000001'),
+  'completed|' || (select estate_id from b_first)::text || '|pi_1', 'ordren er fullført og koblet til boet');
+select t_eq(complete_estate_order('b0b00000-0000-0000-0000-000000000001', 'cs_test_1', 'pi_1', 199000, 'nok'), (select estate_id from b_first), 'samme ordre igjen gir samme bo (webhook og «confirm»)');
+select t_eq((select count(*)::int from estates where owner_id = 'b0b00000-0000-0000-0000-0000000000a1'), 1, 'bare ett bo per ordre');
+do $$ begin
+  perform complete_estate_order('b0b00000-0000-0000-0000-000000000002', 'cs_annen', 'pi_2', 199000, 'nok');
+  raise exception 'FAIL: bo for en annen Stripe-økt';
+exception when raise_exception then
+  if sqlerrm <> 'session_mismatch' then raise; end if;
+  raise notice 'OK   en annen Stripe-økt enn ordrens gir ikke bo';
+end $$;
+do $$ begin
+  perform complete_estate_order('b0b00000-0000-0000-0000-000000000002', 'cs_test_2', 'pi_2', 100, 'nok');
+  raise exception 'FAIL: bo for feil beløp';
+exception when raise_exception then
+  if sqlerrm <> 'amount_mismatch' then raise; end if;
+  raise notice 'OK   feil beløp gir ikke bo';
+end $$;
+do $$ begin
+  perform complete_estate_order('b0b00000-0000-0000-0000-000000000003', 'cs_test_3', 'pi_3', 199000, 'nok');
+  raise exception 'FAIL: bo for demokontoen';
+exception when raise_exception then
+  if sqlerrm <> 'demo_user' then raise; end if;
+  raise notice 'OK   demokontoen kan ikke kjøpe bo';
+end $$;
+do $$ begin
+  perform complete_estate_order('b0b00000-0000-0000-0000-0000000000ff', 'cs_x', 'pi_x', 199000, 'nok');
+  raise exception 'FAIL: bo for ukjent ordre';
+exception when raise_exception then
+  if sqlerrm <> 'order_not_found' then raise; end if;
+  raise notice 'OK   ukjent ordre gir ikke bo';
+end $$;
+select t_eq((select status from estate_orders where id = 'b0b00000-0000-0000-0000-000000000002'), 'pending', 'ordren med feil beløp venter fortsatt');
+select t_eq((select count(*)::int from estates where owner_id = 'b0b00000-0000-0000-0000-0000000000b1'), 0, 'ingen bo for ordren med feil beløp');
+reset role;
+
+-- Kjøperen ser boet som administrator
+select t_as('kjoper@test.no'); set role authenticated;
+select t_eq((select count(*)::int from estates where id = (select estate_id from b_first)), 1, 'kjøperen ser det nye boet');
+select t_eq(is_estate_admin((select estate_id from b_first)), true, 'kjøperen er administrator (is_estate_admin)');
+reset role;
+

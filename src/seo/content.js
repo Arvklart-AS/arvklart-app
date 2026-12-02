@@ -2,7 +2,7 @@
 // Bare i Node (byggesteget src/seo/vitePlugin.js og testene); nettleseren får bare metadata for publiserte guider
 // via den virtuelle modulen «virtual:arvklart-guides» (src/seo/registry.js).
 //
-// Metadata (se content/guider/README.md):
+// Metadata (se content/guider/_LESMEG.md):
 //   title, description, status (draft|published), author, published (ÅÅÅÅ-MM-DD), updated (valgfri),
 //   canonical (valgfri, bare på hoveddomenet), og_image (valgfri, /sti), schema (article|none, standard article),
 //   sources (liste «Tittel | https://…»), related (liste med interne stier).
@@ -107,7 +107,7 @@ export const CONTENT_DIR = process.env.ARVKLART_CONTENT_DIR || 'content'
 export function loadGuides(root = CONTENT_DIR, { includeDrafts = false } = {}) {
   const dir = join(root, 'guider')
   if (!existsSync(dir)) return []
-  const guides = readdirSync(dir).filter(f => f.endsWith('.md') && f !== 'README.md').sort()
+  const guides = readdirSync(dir).filter(f => f.endsWith('.md') && f !== '_LESMEG.md').sort()
     .map(f => parseGuide(readFileSync(join(dir, f), 'utf8'), join(dir, f)))
   return includeDrafts ? guides : guides.filter(g => g.status === 'published')
 }

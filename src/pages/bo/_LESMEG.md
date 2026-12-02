@@ -1,0 +1,13 @@
+# Sidene i et bo
+
+- `EstatesPage.jsx` – mine bo (`/app`) og «Nytt bo»
+- `EstatePage.jsx` – oversikten (`/estate/:id`)
+- `HeirsPage.jsx` – arvinger (`/estate/:id/heirs`)
+- `AdminPage.jsx` – administrasjon (`/estate/:id/admin`); `CategoriesPage.jsx` – kategorier (`/estate/:id/categories`)
+- `StatusPage.jsx` – hva som gjenstår (`/estate/:id/status`)
+- `TasksPage.jsx` – oppgaveliste; `DocumentVaultPage.jsx` – dokumenthvelv; `GoodwillPage.jsx` – oppgaver og bidrag
+
+| Undermappe | Innhold |
+|------------|---------|
+| `gjenstander/` | Gjenstandslisten, gjenstandssiden, legg til, rediger og sveiping |
+| `fordeling/` | Løsningsmetoder, «Ingen vil ha» og fordelingen med godkjenning |
