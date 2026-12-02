@@ -151,7 +151,7 @@ npm run dev        # start dev-server lokalt
 npm run build      # bygg for produksjon
 npm run preview    # forhåndsvis bygget lokalt
 npm test           # enhetstester (veiviser, fremdrift, formatering)
-npm run test:db    # tilgangsregler og spørringer mot lokal Postgres + PostgREST (krever Docker)
+npm run test:db    # tilgangsregler, spørringer og sikkerhetstesten med to adskilte bo (docs/sikkerhetstest.md) mot lokal Postgres + PostgREST (krever Docker)
 npm run test:e2e   # akseptansetester i Chromium (CHROMIUM_PATH) med simulert Supabase: «Legg til flere», tilgjengelighet, kundereisen, hvem kan kaste/endre verdi/slette, begrunnelse etter «Vil ha», CSP og SEO mot bygget
 node scripts/check-seo.mjs <url> [--production]  # SEO-hoder, omskrivinger og forhåndsrendering mot en ekte utrulling
 ```

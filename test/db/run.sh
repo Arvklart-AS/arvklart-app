@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Tester databasen slik den blir etter alle SQL-filene i supabase/: tilgangsregler (rls.sql)
-# og appens spørringer gjennom PostgREST (queries.mjs). Krever Docker. Kjør: npm run test:db
+# Tester databasen slik den blir etter alle SQL-filene i supabase/: tilgangsregler (rls.sql),
+# appens spørringer gjennom PostgREST (queries.mjs) og sikkerhetstesten med to adskilte bo (security.mjs). Krever Docker. Kjør: npm run test:db
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
@@ -126,3 +126,5 @@ until curl -sf localhost:54330/ >/dev/null 2>&1; do sleep 1; done
 "${PSQL[@]}" -q -c "select reset_demo_estate()" >/dev/null
 echo "Spørringer gjennom PostgREST:"
 node --test test/db/queries.mjs test/db/cleanup.mjs
+echo "Sikkerhetstest med to adskilte bo (docs/sikkerhetstest.md):"
+node --test test/db/security.mjs
