@@ -10,15 +10,19 @@
 // Tre veier gjennom appen per gjenstand:
 //   bilde:        bare bilder, som «Legg til flere» med kamera. Verdianslaget får AI-ens tittel, beskrivelse og tilstand.
 //   bilde+familie: samme bildeanalyse, og det familien vet (type, merke, detaljer, tilstand), som «Legg til gjenstand».
+//                  Materiale, stempel og vekt fra annonsen går inn som familiens rettelse av materialet, slik svaret på
+//                  «Er det ekte sølv?» lagres i appen, og gir metallverdien (src/lib/verdi/metalValue.js) når finhet og vekt finnes.
 //   tekst:        det familien vet, uten bilder (verdianslag uten bildeanalyse).
 // Prisen familien vet, og annonsens fritekst (som kan nevne pris), sendes aldri.
 import fs from 'node:fs'
 import path from 'node:path'
 import { buildParams, interpretReply, nextAttempt, estimateCostUsd, readEstimateInput, categoryKeyFor, depreciatedValue, analyzeEffort } from '../../supabase/functions/_shared/ai/aiCore.ts'
-import { ANALYSIS_SCHEMA, analysisSystem, normalizeAnalysis } from '../../supabase/functions/_shared/ai/analysis.ts'
+import { ANALYSIS_SCHEMA, analysisSystem, applyCorrections, normalizeAnalysis } from '../../supabase/functions/_shared/ai/analysis.ts'
 import { ESTIMATE_SCHEMA_V2, conditionGuidance, describeItem, finalizeEstimate, insufficientWithoutCall, validateEstimateV2, valuationSystem } from '../../supabase/functions/_shared/verdi/valuation.ts'
-import { compute, identityOf, matchAndFilter, specificityOf } from '../../supabase/functions/_shared/verdi/market.ts'
+import { buildQueries, compute, identityOf, matchAndFilter, specificityOf } from '../../supabase/functions/_shared/verdi/market.ts'
 import { valueAdvice } from '../../src/lib/verdi/valueAdvice.js'
+import { metalValue } from '../../src/lib/verdi/metalValue.js'
+import { METAL_PRICES } from '../../src/lib/verdi/metalPrices.js'
 
 // Kategoriene et nytt bo får (DEFAULT_CATEGORIES i src/lib/supabase.js, som ikke kan importeres i Node)
 const CATEGORIES = ['Møbler', 'Kunst og bilder', 'Smykker og ur', 'Elektronikk', 'Kjøkken og porselen', 'Minner og arvestykker']
@@ -54,7 +58,7 @@ else if (!only && !args.includes('--bekreft')) {
   process.exit(0)
 }
 
-// ── Kallet: som callStructured i _shared/ai/ai.ts (samme parametre, ett nytt forsøk ved avkuttet eller ugyldig svar) ──
+// ── Kallet: som callStructured i _shared/ai.ts (samme parametre, ett nytt forsøk ved avkuttet eller ugyldig svar) ──
 async function post(body) {
   for (let attempt = 1; ; attempt++) {
     const ctrl = new AbortController()
@@ -113,7 +117,10 @@ async function analyze(item) {
 }
 
 // ── estimate-value (supabase/functions/estimate-value/index.ts), uten familiens sammenligninger ──────
-async function estimate(body, analysis) {
+async function estimate(body, rawAnalysis, corrections = null) {
+  // Familiens rettelser går foran AI-forslaget, som i estimate-value (applyCorrections)
+  const analysis = rawAnalysis && corrections ? applyCorrections(rawAnalysis, corrections).analysis : rawAnalysis
+  const record = rawAnalysis || corrections ? { v: 2, ai: rawAnalysis, corrections: corrections || {} } : null
   const input = readEstimateInput(body)
   if (typeof input === 'string') return { status: 'feil', error: input }
   const key = analysis?.suggestion.category_key && analysis.suggestion.category_key !== 'other' ? analysis.suggestion.category_key : categoryKeyFor(input.category)
@@ -140,22 +147,29 @@ Give status, low_nok, likely_nok and high_nok as whole NOK amounts (low ≤ like
   const response = { status: 'ok', method: 'model', estimate: { low: final.low, likely: final.likely, high: final.high }, confidence: final.confidence, basis }
   return {
     status: 'ok', estimate: response.estimate, model_estimate: { low: r.value.low, likely: r.value.likely, high: r.value.high, confidence: r.value.confidence },
-    confidence: final.confidence, reasons: final.uncertainty.reasons, basis, advice: valueAdvice(response, analysis ? { v: 2, ai: analysis } : null), reasoning: r.value.reasoning, meta: r.meta,
+    confidence: final.confidence, reasons: final.uncertainty.reasons, basis, advice: valueAdvice(response, record), reasoning: r.value.reasoning, meta: r.meta,
   }
 }
+
+// Materiale, stempel og vekt slik MetalQuestion lagrer dem («Sølv 830S, 166 g»); tom når annonsen ikke sier det
+const materialText = item => [item.materiale, item.stempel, item.vekt_g ? `${String(item.vekt_g).replace('.', ',')} g` : '']
+  .filter(v => v && known(String(v))).join(', ').slice(0, 120)
+const familyCorrections = item => (materialText(item) ? { material: { value: materialText(item), by: 'eval', at: '2026-01-01T00:00:00Z' } } : null)
+// Fast deling: rundt 30 % holdes utenfor all justering og brukes bare til sluttmålingen
+const splitOf = item => (Number(String(item.finn_kode).slice(-1)) < 3 ? 'utenfor' : 'justering')
 
 // Det familien ville skrevet inn (fra annonsens strukturerte felt, aldri pris eller fritekst)
 function familyBody(item, analysis) {
   const title = known(item.merke) ? `${item.type}, ${item.merke}` : item.type
   return {
     title,
-    description: known(item.modell_detaljer) ? item.modell_detaljer : '',
+    description: [known(item.modell_detaljer) ? item.modell_detaljer : '', materialText(item)].filter(Boolean).join('. '),
     category: analysis?.suggestion.category || CATEGORY_OF[item.kategorigruppe] || '',
     condition: conditionOf(item.tilstand),
   }
 }
 
-// Det «Legg til flere» sender når familien bare har tatt bilder (aiSuggestion i src/lib/ai/itemAiHelpers.js)
+// Det «Legg til flere» sender når familien bare har tatt bilder (aiSuggestion i src/lib/itemAiHelpers.js)
 function photoBody(a) {
   const s = a.suggestion
   const condition = a.condition_suggestion !== 'unknown' && a.condition_confidence !== 'low' ? a.condition_suggestion : null
@@ -169,10 +183,13 @@ async function runItem(item, round) {
   const analysis = a.ok ? a.value : null
   const scenarios = {}
   scenarios.bilde = analysis ? await estimate(photoBody(analysis), analysis) : { status: 'feil', error: a.error }
-  scenarios['bilde+familie'] = analysis ? await estimate(familyBody(item, analysis), analysis) : { status: 'feil', error: a.error }
-  scenarios.tekst = await estimate(familyBody(item, null), null)
+  const corrections = familyCorrections(item)
+  scenarios['bilde+familie'] = analysis ? await estimate(familyBody(item, analysis), analysis, corrections) : { status: 'feil', error: a.error }
+  scenarios.tekst = await estimate(familyBody(item, null), null, corrections)
+  const metal = corrections ? metalValue({ corrections }, { prices: METAL_PRICES, today: new Date(`${METAL_PRICES.date}T12:00:00Z`) }) : null
   return {
     nr: item.nr, round, price: item.pris_nok, group: item.kategorigruppe, type: item.type, merke: item.merke, tilstand: item.tilstand,
+    split: splitOf(item), price_reserved: !!item.pris_forbehold, material_text: materialText(item) || null, metal_value: metal ? metal.value : null,
     analysis: analysis ? {
       title: analysis.suggestion.title, category: analysis.suggestion.category, category_key: analysis.suggestion.category_key, confidence: analysis.suggestion.confidence,
       brands: brandOf(analysis), model: analysis.identification.model?.value || null, material: analysis.identification.material || null,
