@@ -129,3 +129,53 @@ describe('familiens rettelser i anslaget', { skip }, () => {
     assert.ok(val.finalizeEstimate(e, { condition: 'good', analysis: removed, hasDescription: true }).uncertainty.reasons.includes('not_identified'))
   })
 })
+
+describe('applyMetalFloor: metallverdien som gulv for anslaget', { skip }, () => {
+  // Grunnlaget: i kalibreringen mot 86 solgte gjenstander lå AI-anslaget under ren skrapverdi i 7 av 8
+  // tilfeller. Gulvet flyttet medianbommen fra 1,40× til 1,22×, og ingen gjenstand ble verre.
+  const final = (low, likely, high) => val.finalizeEstimate(
+    { low, likely, high, confidence: 'medium' },
+    { condition: 'good', analysis: analysis(), hasDescription: true },
+  )
+
+  test('gulvet løfter lav, sannsynlig og høy, og sier hvorfor', () => {
+    // Gullkjedet fra kalibreringen: anslått 22 000, men gullet alene er verdt 28 340
+    const r = val.applyMetalFloor(final(12000, 22000, 30000), { value: 28340, bound: 'floor' })
+    assert.equal(r.low, 28340)
+    assert.equal(r.likely, 28340)
+    assert.equal(r.high, 30000, 'høy var alt over gulvet og skal stå')
+    assert.ok(r.uncertainty.reasons.includes('metal_floor'))
+  })
+
+  test('gulv under anslaget endrer ingenting, og sier ingenting', () => {
+    const before = final(12000, 22000, 30000)
+    const r = val.applyMetalFloor(before, { value: 5000, bound: 'floor' })
+    assert.deepEqual(r, before)
+    assert.ok(!r.uncertainty.reasons.includes('metal_floor'))
+  })
+
+  test('tak brukes aldri som gulv: lysestaken ble solgt under metallverdien', () => {
+    // #22 i kalibreringen: solgt 220 kr, 550 kr i metall, fordi staken er fylt
+    const before = final(200, 450, 900)
+    assert.deepEqual(val.applyMetalFloor(before, { value: 550, bound: 'ceiling' }), before)
+  })
+
+  test('uten metallverdi skjer ingenting', () => {
+    const before = final(200, 450, 900)
+    assert.deepEqual(val.applyMetalFloor(before, null), before)
+    assert.deepEqual(val.applyMetalFloor(before, { value: 0, bound: 'floor' }), before)
+  })
+
+  test('et urimelig stort gulv klippes til øvre grense for beløp', () => {
+    const r = val.applyMetalFloor(final(200, 450, 900), { value: 999_000_000, bound: 'floor' })
+    assert.equal(r.likely, 50_000_000)
+    assert.equal(r.high, 50_000_000)
+  })
+
+  test('rekkefølgen lav ≤ sannsynlig ≤ høy holder seg', () => {
+    for (const floor of [100, 500, 1000, 5000, 60000]) {
+      const r = val.applyMetalFloor(final(200, 450, 900), { value: floor, bound: 'floor' })
+      assert.ok(r.low <= r.likely && r.likely <= r.high, `gulv ${floor}: ${r.low}/${r.likely}/${r.high}`)
+    }
+  })
+})
