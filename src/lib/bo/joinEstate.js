@@ -11,6 +11,16 @@ export async function joinEstateByCode(code, email) {
   }
   const msg = error.message || ''
   if (msg.includes('invalid_code')) return { reason: 'invalid', error: L('Ugyldig invitasjonskode', 'Invalid invite code') }
+  // Administrator har fjernet kontoen fra boet; bare administrator kan gi tilgangen tilbake (Administrer → Medlemmer)
+  if (msg.includes('access_removed')) {
+    return {
+      reason: 'access_removed',
+      error: L(
+        'Tilgangen din til dette boet er fjernet av den som administrerer boet. Ta kontakt med dem hvis du mener det er feil.',
+        'Your access to this estate has been removed by the estate administrator. Contact them if you think this is a mistake.',
+      ),
+    }
+  }
   if (msg.includes('not_invited')) {
     return {
       reason: 'not_invited',

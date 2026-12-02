@@ -36,3 +36,11 @@ test('tildeling før alle hadde svart (20261023): antallet som ikke hadde svart,
   assert.doesNotMatch(t, /nei takk|samtykke|godtatt/)
   assert.equal(eventText({ kind: 'assigned', actor: 'b', data: { name: 'Gunn', method: 'single', pending_responses: [] } }, nameOf), 'Lars tildelte gjenstanden til Gunn (den eneste som ønsket den)')
 })
+
+test('fjerning av medlem og tilgang igjen (20261202120000): navnet fra arvelisten, siden den fjernede ikke er medlem lenger', () => {
+  assert.equal(eventText({ kind: 'member_removed', actor: 'b', data: { user_id: 'x', heirs: [{ heir_id: 'g', name: 'Gunn' }] } }, nameOf),
+    'Lars fjernet Gunn fra boet. Gunn kan ikke bli med igjen før tilgangen gis tilbake')
+  assert.equal(eventText({ kind: 'member_removed', actor: 'b', data: { user_id: 'a', heirs: [] } }, nameOf), 'Lars fjernet Kari fra boet')
+  assert.equal(eventText({ kind: 'member_access_restored', actor: 'b', data: { heir_id: 'g', name: 'Gunn' } }, nameOf),
+    'Lars ga Gunn tilgang igjen; personen kan bli med via invitasjonen')
+})

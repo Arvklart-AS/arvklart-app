@@ -23,18 +23,19 @@ Bo A har noe i alle tabellene: gjenstander, ønsker, kommentarer, dokumenter, op
 | Lesing | B-admin, B-arving, fjernet medlem og anonym leser 18 tabeller i A (også betalingsordrene i `estate_orders`), med og uten filter og via innebygde koblinger. De prøver også å lese `ai_usage`, `founders`, `founder_audit_log` og `cleanup_runs` | Ingen tilgang |
 | Lagrede beregninger | Øyeblikksbilde, svar, `distribution_status`, AI-vurdering, fordelingsverdi og verdiforslag i A. Det fjernede medlemmet prøver å svare på forslaget det står i | Ingen tilgang |
 | Skriving (CRUD) | Opprette, endre og slette i alle tabellene i A. Flytte en gjenstand til et annet bo. Gjøre seg selv til administrator | Ingen endring i A |
-| RPC | De 18 aktuelle RPC-ene appen kaller (unntatt `join_estate`, som testes for seg) og founder-funksjonene, med id-er fra A | Avvist, ingen endring |
+| RPC | De 19 aktuelle RPC-ene appen kaller (unntatt `join_estate`, som testes for seg) og founder-funksjonene, med id-er fra A | Avvist, ingen endring |
 | Arving i eget bo | Administratorhandlinger: arveliste, medlemmer, tildeling, verdier, disponering, kast og andres filer | Avvist |
 | Storage | Laste ned eller signere (select), liste, laste opp, flytte og slette i begge bøttene i A, også med triksestier. Kontrollere at bøttene er private | Ingen tilgang |
 | Invitasjon | Koden til A brukt av kontoer som ikke står på arvelisten, av anonym og med ugyldig kode. Forfalsket, utløpt og selvlaget `service_role`-JWT | Avvist |
-| Fjernet medlem | Tilgang til boet, arvelisten, historikken, forslaget, filene og profilene etter fjerningen | Ingen tilgang, men se S2 |
+| Fjernet medlem | Tilgang til boet, arvelisten, historikken, forslaget, filene og profilene etter fjerningen. Bli med igjen med invitasjonen, med samme konto og med en ny konto på samme e-post. Gi tilgangen tilbake | Ingen tilgang; bare administrator kan gi tilgangen tilbake (S2) |
+| Dokumenter i eget bo | Endre opplaster, sti, bo, navn eller URL på andres dokument; slette andres fil; legge inn en rad som peker utenfor boet. Appens vanlige flyt (laste opp, flytte mappe, slette egen fil) | Avvist; vanlig flyt virker (S1) |
 | Symmetri | Brukerne i A mot bo B | Ingen tilgang |
 
-Kjørt 02.12.2026: 24 tester bestått. Det er ingen lekkasje eller endring på tvers av bo. Testen fant to funn, S1 og S2. De står som `todo`, så de synes i testresultatet uten å stoppe CI.
+Kjørt 02.12.2026 med rettingen av S1 og S2: 29 tester bestått, ingen `todo`. Det er ingen lekkasje eller endring på tvers av bo. Rettingen virker i prod først når migreringen `20261202120000_member_removal_and_documents.sql` er kjørt (se «Logg»).
 
 ## Funn
 
-### S1 — En arving kan slette andres dokumenter i samme bo (middels)
+### S1 — En arving kan slette andres dokumenter i samme bo (middels) — rettet
 
 `documents_update` lar alle medlemmer endre alle kolonnene på alle dokumentradene i boet, også `uploaded_by`, `file_path` og `estate_id`. Slettereglen for fila (`estate_docs_delete`) godtar den som står som opplaster.
 
@@ -45,27 +46,30 @@ En arving kan derfor gjøre dette:
 
 Ingenting av dette logges. Det går ikke på tvers av bo: Postgres krever at raden også består select-policyen, og den krever medlemskap i mappens bo. Testen holder fast på at det fortsatt er slik.
 
-**Forslag til retting (krever migrering, må koordineres):**
+**Retting** (`20261202120000_member_removal_and_documents.sql`):
 
-- La appen bare få oppdatere `folder` på `documents`. Det er den eneste kolonnen appen endrer (`DocumentVaultPage.jsx:105`). Det gjøres med `apply_update_grants('documents', …)`, og kolonnene legges inn i `protected_columns`.
-- Bind `estate_docs_delete` til mappens bo: `d.estate_id = try_uuid((storage.foldername(name))[2])`. Da avhenger sikkerheten ikke av select-policyen alene.
+- Klienten kan bare endre `folder` på `documents`, den eneste kolonnen appen endrer (`DocumentVaultPage.jsx`). De andre kolonnene står i `protected_columns`.
+- En ny dokumentrad må peke på en fil i sitt eget bo (`documents/<bo-id>/<fil>`).
+- `estate_docs_delete` krever medlemskap i mappens bo, og opplasterregelen gjelder bare en dokumentrad i samme bo. Sikkerheten avhenger dermed ikke av select-policyen alene.
 
-### S2 — Et fjernet medlem kan bli med igjen med den samme koden (middels, krever produktavgjørelse)
+### S2 — Et fjernet medlem kan bli med igjen med den samme koden (middels) — rettet
 
 `remove_estate_member` sletter medlemskapet. Arvingraden med e-posten står likevel igjen, og den er fortsatt koblet til kontoen. `join_estate` slipper inn alle som står på arvelisten med e-posten sin. Den som er fjernet, kommer derfor rett inn igjen med den gamle invitasjonslenken. Det hjelper heller ikke å bytte kode hvis lenken deles i familien.
 
-**Spørsmål til teamet:** Hva skal fjerning bety for en som står på arvelisten?
+**Avgjørelse (02.12.2026):** fjerning av et medlem begrenser tilgangen til medlemmet. Personen står fortsatt på arvelisten, som er familiens registrering. Ingen data slettes ved fjerningen: dataene om personen ligger i sikkerhetskopien som vanlig og forsvinner derfra etter vanlig lagringstid (7 dager hos Supabase, se `docs/sikkerhetskopi.md`).
 
-Mulige løsninger:
+**Retting** (`20261202120000_member_removal_and_documents.sql`):
 
-- Fjerning merker arvingraden, for eksempel med `removed_at`, og `join_estate` avviser den. Administrator kan oppheve merket.
-- Appen sier tydelig at administrator også må fjerne personen fra «Arvinger».
+- `remove_estate_member` merker personene på listen som er koblet til kontoen eller har kontoens e-post (`heirs.access_removed_at`, `access_removed_by`), og logger `member_removed`. Det fjernet allerede medlemskapet og de åpne ønskene; det gjør det fortsatt.
+- `join_estate` avviser (`access_removed`) både kontoen og e-posten, også en ny konto på samme e-post.
+- Bare administrator kan gi tilgangen tilbake, med «Gi tilgang igjen» under «Fjernet fra boet» på «Administrer» (`restore_member_access`, logges som `member_access_restored`). Personen blir da ikke medlem automatisk, men kan bli med via invitasjonen.
+- Merket kan ikke endres direkte (`protected_columns`). Det endrer ikke fordelingens innholdsavtrykk og nullstiller ikke bekreftede andeler.
 
 ## Observasjoner (ikke sårbarheter, til vurdering)
 
 - **O1:** Alle medlemmer kan endre tittel, beskrivelse og bilde på andres gjenstander i samme bo, og det logges ikke. Det virker tilsiktet, siden familien samarbeider om listen. Verdi, AI-vurdering, tildeling og kast er sperret av `guard_item_update`.
 - **O2:** Signerte URL-er som ble laget før fjerningen, virker til de utløper: bilder i 1 time (`SIGN_SECONDS`), dokumenter i 10 minutter. Det er slik signerte URL-er virker, og testen dekker det ikke.
-- **O3:** Det fjernede medlemmet står fortsatt som beslutningstaker i forslag som ble lagt frem før fjerningen. Medlemmet kan ikke svare (det er testet). Forslaget kan dermed bare fullføres på papir eller etter et nytt forslag. Dette henger sammen med S2.
+- **O3:** Det fjernede medlemmet står fortsatt som beslutningstaker i forslag som ble lagt frem før fjerningen. Medlemmet kan ikke svare (det er testet). Forslaget kan dermed bare fullføres på papir eller etter et nytt forslag. Administrator kan gi tilgangen tilbake (S2), eller be om at personen tas ut som beslutningstaker.
 - **O4:** Edge-funksjonene er bare gjennomgått i koden. `estimate-value` henter gjenstanden med brukerens egen innlogging, så RLS gjelder også der. `analyze-item` leser ingen lagrede data. Kvoten per bo (`claim_ai_call`) krever medlemskap.
 
 ## Begrensninger: dette dekker ikke testen
@@ -90,3 +94,5 @@ Mulige løsninger:
 | Dato | Hva | Resultat |
 |---|---|---|
 | 02.12.2026 | Automatisk test innført (`test/db/security.mjs`). Testen er kontrollert mot en database med hull åpnet med vilje | 24 bestått, S1 og S2 funnet |
+| 02.12.2026 | S1 og S2 rettet i `20261202120000_member_removal_and_documents.sql` (lokalt og i CI; tilbakerulling testet) | 29 bestått, ingen `todo` |
+| | **Gjenstår:** kjøre migreringen i prod (se `supabase/APPLIED.md`) og gå gjennom sjekklisten | |

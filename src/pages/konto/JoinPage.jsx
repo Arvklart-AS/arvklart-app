@@ -35,13 +35,13 @@ export default function JoinPage({ session, onToast }) {
       return
     }
     joinEstateByCode(code, session.user.email).then(({ estate, reason, error }) => {
-      if (error) { setStatus(reason === 'invalid' ? 'invalid' : reason === 'not_invited' ? 'denied' : 'error'); setErrorMsg(error); return }
+      if (error) { setStatus(reason === 'invalid' ? 'invalid' : reason === 'not_invited' ? 'denied' : reason === 'access_removed' ? 'removed' : 'error'); setErrorMsg(error); return }
       onToast(L(`Ble med i "${estate.name}" ✓`, `Joined "${estate.name}" ✓`))
       navigate(`/estate/${estate.id}`, { replace: true })
     })
   }, [session?.user?.id, code, attempt])
 
-  const titles = { denied: L('Du er ikke lagt til i dette boet ennå', 'You have not been added to this estate yet'), invalid: L('Ugyldig invitasjonslenke', 'Invalid invite link'), error: L('Noe gikk galt', 'Something went wrong') }
+  const titles = { denied: L('Du er ikke lagt til i dette boet ennå', 'You have not been added to this estate yet'), invalid: L('Ugyldig invitasjonslenke', 'Invalid invite link'), removed: L('Tilgangen din er fjernet', 'Your access has been removed'), error: L('Noe gikk galt', 'Something went wrong') }
   const texts = { invalid: L('Lenken kan ha blitt fornyet. Be den som administrerer boet om en ny.', 'The link may have been renewed. Ask the estate administrator for a new one.') }
 
   return (

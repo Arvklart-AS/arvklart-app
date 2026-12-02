@@ -24,16 +24,19 @@ export default function AdminPage({ session, profile, onToast }) {
   const [loaded, setLoaded] = useState(false)
   const [confirmRemove, setConfirmRemove] = useState(null)
   const [confirmClose, setConfirmClose] = useState(false)
+  const [removed, setRemoved] = useState([]) // personer på listen som er fjernet fra boet (heirs.access_removed_at)
   const logoRef = useRef()
   const { can } = usePlan()
 
   const load = async () => {
-    const [{ data: est }, { data: mems }] = await Promise.all([
+    const [{ data: est }, { data: mems }, { data: gone }] = await Promise.all([
       getEstate(id),
       getEstateMembers(id),
+      supabase.from('heirs').select('id, name, email, access_removed_at').eq('estate_id', id).not('access_removed_at', 'is', null).order('access_removed_at', { ascending: false }),
     ])
     setEstate(est)
     setMembers(mems || [])
+    setRemoved((gone || []).filter(h => h.access_removed_at)) // tom før migreringen 20261202120000 er kjørt (kolonnen finnes ikke)
     setLoaded(true)
     setBrandColor(est?.branding_color || '#1F221E')
     setLogoPreview(est?.branding_logo || null)
@@ -79,7 +82,15 @@ export default function AdminPage({ session, profile, onToast }) {
     const { error } = await supabase.rpc('remove_estate_member', { p_estate_id: id, p_user_id: member.user_id })
     setConfirmRemove(null)
     if (error) { onToast(error.message.includes('cannot_remove_owner') ? L('Eieren av boet kan ikke fjernes', 'The owner of the estate cannot be removed') : L('Kunne ikke fjerne medlemmet', 'Could not remove the member'), 'error'); return }
-    onToast(L('Medlem fjernet', 'Member removed'))
+    onToast(L('Medlemmet er fjernet og kan ikke bli med igjen før du gir tilgangen tilbake', 'The member has been removed and cannot rejoin until you restore access'))
+    load()
+  }
+
+  // Personen blir ikke medlem av seg selv, men kan bli med igjen via invitasjonen (restore_member_access)
+  const restoreAccess = async (heir) => {
+    const { error } = await supabase.rpc('restore_member_access', { p_heir: heir.id })
+    if (error) { onToast(L('Kunne ikke gi tilgangen tilbake', 'Could not restore access'), 'error'); return }
+    onToast(L(`${heir.name} kan bli med igjen via invitasjonen`, `${heir.name} can rejoin via the invitation`))
     load()
   }
 
@@ -168,8 +179,26 @@ export default function AdminPage({ session, profile, onToast }) {
           ))}
         </div>
         <p style={{ fontSize:'0.75rem', color:'#B9B4A8', marginTop:'12px', lineHeight:'1.5' }}>
-          {L('Når et medlem fjernes, fjernes også interessene deres for gjenstander som ikke er tildelt. Fjern arvingens e-post under Arvinger hvis de ikke skal kunne bli med igjen.', 'When a member is removed, their interests in unassigned items are removed too. Remove the heir\'s email under Heirs if they should not be able to rejoin.')}
+          {L('Når et medlem fjernes, mister det tilgangen til boet med en gang, og interessene for gjenstander som ikke er tildelt, fjernes. Personen står fortsatt på arvelisten, men kan ikke bli med igjen via invitasjonen før du gir tilgangen tilbake.', 'When a member is removed, they lose access to the estate at once, and their interests in unassigned items are removed. The person stays on the list of heirs, but cannot rejoin via the invitation until you restore access.')}
         </p>
+        {removed.length > 0 && (
+          <>
+            <h3 style={{ fontSize:'0.875rem', fontWeight:'500', color:'#F2EEE6', margin:'20px 0 8px' }}>{L('Fjernet fra boet', 'Removed from the estate')}</h3>
+            <div style={{ display:'flex', flexDirection:'column', gap:'8px' }}>
+              {removed.map(h => (
+                <div key={h.id} style={{ display:'flex', alignItems:'center', gap:'12px', flexWrap:'wrap', padding:'12px 14px', background:'#1F221E', border:'1px solid rgba(242, 238, 230, 0.14)', borderRadius:'8px' }}>
+                  <div style={{ flex:1, minWidth:'160px' }}>
+                    <div style={{ fontSize:'0.875rem', color:'#F2EEE6', fontWeight:'500' }}>{h.name}</div>
+                    <div style={{ fontSize:'0.75rem', color:'#B9B4A8', overflowWrap:'anywhere' }}>
+                      {h.email ? `${h.email} · ` : ''}{L('fjernet', 'removed')} {new Date(h.access_removed_at).toLocaleDateString(locale())}
+                    </div>
+                  </div>
+                  <button onClick={() => restoreAccess(h)} style={{ minHeight:'44px', padding:'8px 14px', background:'none', border:'1px solid rgba(242, 238, 230, 0.4)', borderRadius:'999px', cursor:'pointer', fontSize:'0.8125rem', color:'#F2EEE6', fontFamily:'Karla, sans-serif' }}>{L('Gi tilgang igjen', 'Restore access')}</button>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
       </Card>
 
       {/* White-label branding */}
