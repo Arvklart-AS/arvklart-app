@@ -16,8 +16,9 @@ import {
 } from '../_shared/verdi/market.ts'
 import { configuredProviders, fetchReferences } from '../_shared/verdi/marketProviders.ts'
 import {
-  ESTIMATE_SCHEMA_V2, VALUATION_VERSION, conditionGuidance, describeItem, finalizeEstimate, insufficientWithoutCall, validateEstimateV2, valuationSystem,
+  ESTIMATE_SCHEMA_V2, VALUATION_VERSION, applyMetalFloor, conditionGuidance, describeItem, finalizeEstimate, insufficientWithoutCall, validateEstimateV2, valuationSystem,
 } from '../_shared/verdi/valuation.ts'
+import { metalValue } from '../_shared/verdi/metalValue.ts'
 
 const MAX_ANALYSIS_CHARS = 20_000
 // Svarformatet: v3 har markedsmotoren (method, references, stats, queries, links) og er bakoverkompatibelt med v2
@@ -38,6 +39,19 @@ function readAnalysis(value: unknown): { analysis: Analysis | null; corrected: s
   if (!ai || JSON.stringify(ai).length > MAX_ANALYSIS_CHARS) return { ...none, references }
   const r = normalizeAnalysis([])(ai)
   return r.ok ? { ...applyCorrections(r.value, 'ai' in v ? corrections : null), references } : { ...none, references }
+}
+
+// Metallverdien av familiens eget svar på «Er det ekte sølv?», når den kan brukes som gulv.
+// Leser hele ai_analysis-dokumentet: tallene i corrections.metal (med teksten i corrections.material
+// som reserve for eldre svar), og AI-ens objekttype for å skille gulv fra tak. metalValue validerer
+// finhet og vekt på nytt, siden klienten kan sende corrections fritt. Samme størrelsesgrense som
+// readAnalysis, så et oppblåst svar ikke gir noe gulv.
+function metalFloorOf(value: unknown): { value: number; bound: string } | null {
+  if (!value || typeof value !== 'object') return null
+  const v = value as Record<string, unknown>
+  if (!('corrections' in v) || JSON.stringify(v.corrections ?? null).length > MAX_ANALYSIS_CHARS) return null
+  const mv = metalValue(v)
+  return mv ? { value: mv.value, bound: mv.bound } : null
 }
 
 // Lagret gjenstand: hentes med brukerens egen innlogging, så RLS avgjør om brukeren har tilgang
@@ -134,7 +148,13 @@ Give status, low_nok, likely_nok and high_nok as whole NOK amounts (low ≤ like
 
     if (est.status === 'insufficient') return json({ success: true, data: { ...insufficientResponse(est.missing, est.reasoning, analysis), ...marketPart }, quota })
 
-    const final = finalizeEstimate(est, { condition: input.condition, analysis, hasDescription: !!input.description })
+    // Metallverdien som gulv når familien selv har oppgitt finhet og vekt (_shared/verdi/metalValue.ts).
+    // Bare modellveien: markedsveien over bygger på faktiske solgte priser for den konkrete gjenstanden,
+    // som er bedre grunnlag enn skrapverdi.
+    const final = applyMetalFloor(
+      finalizeEstimate(est, { condition: input.condition, analysis, hasDescription: !!input.description }),
+      metalFloorOf(rawAnalysis),
+    )
     return json({
       success: true,
       data: {

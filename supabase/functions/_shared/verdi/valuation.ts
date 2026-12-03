@@ -183,6 +183,34 @@ export function finalizeEstimate(e: { low: number; likely: number; high: number;
   return { low, likely: e.likely, high, confidence, uncertainty: { widened: conditionUncertain, reasons }, identified }
 }
 
+// Metallverdien som gulv for anslaget, når familien selv har oppgitt finhet og vekt.
+// I kalibreringen mot 86 solgte FINN-gjenstander (scripts/kalibrering/, 2026-11-30) lå AI-anslaget
+// under ren skrapverdi i 7 av 8 tilfeller: et gullkjede ble anslått til 22 000 kr mens gullet alene
+// var verdt 28 340 kr. Målt på de samme gjenstandene flyttet gulvet medianbommen fra 1,40× til 1,22×,
+// og ingen gjenstand ble verre — et gulv kan bare flytte anslaget opp.
+//
+// Gulvet er metallverdien selv, ikke en påslagsfaktor. «Verdt minst skrapverdien» følger av vekten og
+// finheten; et påslag ville vært en påstand om markedet. (Metallverdi × 1,2 traff bedre i målingen,
+// 1,09×, men bygger på 8 gjenstander og er derfor ikke valgt.)
+//
+// Gjelder bare når `bound` er 'floor'. Lysestaker og kniver har ofte gips, sand eller stål i vekten,
+// og der er metallverdien et tak: den ene gjenstanden som ble solgt under metallverdien i
+// kalibreringen, var nettopp en liten lysestake (220 kr mot 550 kr i metall).
+//
+// Tar et enkelt objekt, ikke metalValue-modulen, så denne fila fortsatt er uten runtime-importer.
+export function applyMetalFloor(e: FinalEstimate, metal: { value: number; bound: string } | null): FinalEstimate {
+  if (!metal || metal.bound !== 'floor') return e
+  const floor = Math.min(Math.round(metal.value), MAX_NOK)
+  if (!(floor > 0) || floor <= e.low) return e
+  return {
+    ...e,
+    low: Math.max(e.low, floor),
+    likely: Math.max(e.likely, floor),
+    high: Math.max(e.high, floor),
+    uncertainty: { ...e.uncertainty, reasons: [...e.uncertainty.reasons, 'metal_floor'] },
+  }
+}
+
 export const valuationSystem = (language: string) => `You help Norwegian families who are settling an estate get a rough, indicative idea of what an item
 might sell for on the Norwegian second-hand market today, in NOK. This is an indicative AI estimate, not a documented market value.
 - Base the estimate only on the information given and your general knowledge. You have no access to listings, sales or price data:

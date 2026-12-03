@@ -1,7 +1,7 @@
 // Akseptansetester for «Sammenlign med markedet» på gjenstandssiden (M1): søkelenker, familiens egne
 // sammenligninger og verdianslaget fra estimate-value, i Chromium med simulert Supabase. Kjøres av test/e2e/run.sh.
 import { BASE, EST, UID, ITEM, FIXTURES, launch, checker, assert } from './fixtures.mjs'
-import { METAL_PRICES } from '../../src/lib/verdi/metalPrices.js'
+import { METAL_PRICES } from '../../supabase/functions/_shared/verdi/metalPrices.ts'
 import { metalValue } from '../../src/lib/verdi/metalValue.js'
 
 const browser = await launch()
