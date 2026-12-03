@@ -7,7 +7,7 @@ import { aiErrorMessage, requestItemEstimate, valuationRecord } from '../../lib/
 import { PRICE_TYPES, emptyRecord, familyReferences, marketQuery, priceTypeLabel, searchLinks, withReference, withoutReference } from '../../lib/verdi/marketRefs'
 import { AiConsent } from '../gjenstand/AiDialogs'
 import { appraiseText, formatRange, preciousMetal, suggestText, valueAdvice } from '../../lib/verdi/valueAdvice'
-import { withCorrections } from '../../lib/ai/aiCorrections'
+import { withMetalAnswer } from '../../lib/verdi/metalValue'
 import MetalQuestion from './MetalQuestion'
 import MetalValueNote from './MetalValueNote'
 
@@ -67,8 +67,8 @@ export default function MarketCompare({ item, userId, canEdit, onChanged, onToas
 
   // Kan være sølv eller gull: svaret lagres som familiens rettelse av materialet (som «Rett opplysningene»)
   const metal = preciousMetal(item.ai_analysis)
-  const answerMetal = async text => {
-    const { error } = await saveAnalysis(rec => withCorrections(rec, { material: text }, userId) || rec)
+  const answerMetal = async (text, fields) => {
+    const { error } = await saveAnalysis(rec => withMetalAnswer(rec, { text, ...fields }, userId) || rec)
     if (error) { onToast(L('Kunne ikke lagre. Prøv igjen.', 'Could not save. Please try again.'), 'error'); return }
     setEstimate(null)
     onChanged()

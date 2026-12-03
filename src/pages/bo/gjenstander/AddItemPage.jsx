@@ -10,7 +10,7 @@ import { L, isEn } from '../../../lib/oversettelse/lang'
 import { categoryLabel } from '../../../lib/bo/categories'
 import { aiErrorMessage, analyzeItemPhotos, callEdgeFunction, valuationRecord } from '../../../lib/ai/itemAi'
 import { appraiseText, formatRange, preciousMetal, suggestText, valueAdvice } from '../../../lib/verdi/valueAdvice'
-import { withCorrections } from '../../../lib/ai/aiCorrections'
+import { withMetalAnswer } from '../../../lib/verdi/metalValue'
 import MetalQuestion from '../../../components/verdi/MetalQuestion'
 import MetalValueNote from '../../../components/verdi/MetalValueNote'
 import { aiAnalysisRecord, aiSuggestion, applyAiSuggestion } from '../../../lib/ai/itemAiHelpers'
@@ -171,8 +171,8 @@ export default function AddItemPage({ session, profile, onToast, isDemo }) {
   const appraise = advice === 'instead' ? appraiseText(aiEstimate.valuation, analysis) : null
   // Kan være sølv eller gull: svaret lagres som familiens rettelse av materialet og gjør et tidligere anslag utdatert
   const metal = preciousMetal(analysis)
-  const answerMetal = text => {
-    const next = withCorrections(analysis, { material: text }, session.user.id)
+  const answerMetal = (text, fields) => {
+    const next = withMetalAnswer(analysis, { text, ...fields }, session.user.id)
     if (next) { setAnalysis(next); setAiEstimate(null); setEstimateMissing(null) }
   }
 
