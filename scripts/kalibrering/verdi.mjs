@@ -11,7 +11,7 @@
 //   bilde:        bare bilder, som «Legg til flere» med kamera. Verdianslaget får AI-ens tittel, beskrivelse og tilstand.
 //   bilde+familie: samme bildeanalyse, og det familien vet (type, merke, detaljer, tilstand), som «Legg til gjenstand».
 //                  Materiale, stempel og vekt fra annonsen går inn som familiens rettelse av materialet, slik svaret på
-//                  «Er det ekte sølv?» lagres i appen, og gir metallverdien (src/lib/verdi/metalValue.js) når finhet og vekt finnes.
+//                  «Er det ekte sølv?» lagres i appen, og gir metallverdien (_shared/verdi/metalValue.ts) når finhet og vekt finnes.
 //   tekst:        det familien vet, uten bilder (verdianslag uten bildeanalyse).
 // Prisen familien vet, og annonsens fritekst (som kan nevne pris), sendes aldri.
 import fs from 'node:fs'
@@ -22,7 +22,7 @@ import { ESTIMATE_SCHEMA_V2, conditionGuidance, describeItem, finalizeEstimate, 
 import { buildQueries, compute, identityOf, matchAndFilter, specificityOf } from '../../supabase/functions/_shared/verdi/market.ts'
 import { valueAdvice } from '../../src/lib/verdi/valueAdvice.js'
 import { metalValue } from '../../src/lib/verdi/metalValue.js'
-import { METAL_PRICES } from '../../src/lib/verdi/metalPrices.js'
+import { METAL_PRICES } from '../../supabase/functions/_shared/verdi/metalPrices.ts'
 
 // Kategoriene et nytt bo får (DEFAULT_CATEGORIES i src/lib/supabase.js, som ikke kan importeres i Node)
 const CATEGORIES = ['Møbler', 'Kunst og bilder', 'Smykker og ur', 'Elektronikk', 'Kjøkken og porselen', 'Minner og arvestykker']
