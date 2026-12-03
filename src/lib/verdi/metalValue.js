@@ -21,6 +21,19 @@ const norm = s => (typeof s === 'string' ? s.toLocaleLowerCase('nb') : '')
 const NOT_SOLID = /forsølv|forsolv|forgyl|plett|plated|nysølv|alpakka|ukjent|usikker|vet ikke|unknown|not sure/
 const GRAMS = /(\d{1,5}(?:[.,]\d{1,2})?)\s?(?:g|gr|gram)\b/
 
+// Gjenstander der vekten ofte omfatter annet enn edelmetallet: lysestaker er gjerne fylt med gips, sand eller bek
+// for å stå støtt, og kniver har blad og skaftfyll i stål. Da er metallverdien et tak, ikke et gulv.
+// I kalibreringen mot 86 solgte gjenstander (eval/, 2026-11-30) lå salgsprisen over metallverdien i 7 av 8
+// tilfeller (median 1,21×). Det ene unntaket var en liten lysestake: solgt for 220 kr mot 550 kr i metall.
+const WEIGHT_INCLUDES_OTHER = /lysestake|kandelaber|lysholder|candlestick|candelabr|kniv|knife|knives/
+
+// Hva sier vurderingen at gjenstanden er? AI-ens objekttype og tittel (object_type kan familien ikke rette)
+const typeTextOf = record => [record?.ai?.identification?.object_type?.value, record?.ai?.suggestion?.title]
+  .filter(v => typeof v === 'string').join(' ')
+
+// true når vekten familien oppgir, trolig omfatter mer enn edelmetallet, slik at metallverdien er et tak
+export const weightIncludesOther = record => WEIGHT_INCLUDES_OTHER.test(norm(typeTextOf(record)))
+
 // { kind: 'silver'|'gold', fineness: 830|null, grams: 166|null } eller null når teksten ikke er ekte sølv eller gull
 export function parseMetal(text) {
   const t = norm(text)
@@ -44,7 +57,8 @@ export function parseMetal(text) {
 
 const daysBetween = (from, to) => (to.getTime() - Date.parse(`${from}T00:00:00Z`)) / 86_400_000
 
-// { kind, fineness, grams, value, perGram, date } eller null
+// { kind, fineness, grams, value, perGram, date, bound } eller null.
+// bound: 'floor' når metallverdien er et gulv for prisen, 'ceiling' når vekten trolig omfatter annet enn metallet.
 export function metalValue(record, { prices = METAL_PRICES, today = new Date() } = {}) {
   const answer = record?.corrections?.material
   if (!answer || typeof answer !== 'object' || typeof answer.value !== 'string') return null
@@ -55,5 +69,8 @@ export function metalValue(record, { prices = METAL_PRICES, today = new Date() }
   const age = daysBetween(prices.date, today)
   if (!(age >= -1 && age <= MAX_PRICE_AGE_DAYS)) return null
   const raw = m.grams * (m.fineness / 1000) * perGram
-  return { ...m, value: Math.max(10, Math.round(raw / 10) * 10), perGram, date: prices.date }
+  return {
+    ...m, value: Math.max(10, Math.round(raw / 10) * 10), perGram, date: prices.date,
+    bound: weightIncludesOther(record) ? 'ceiling' : 'floor',
+  }
 }

@@ -2,7 +2,7 @@
 // prisen (scripts/metal-price.mjs).
 import { test, describe } from 'node:test'
 import assert from 'node:assert/strict'
-import { parseMetal, metalValue, MAX_PRICE_AGE_DAYS } from '../../../src/lib/verdi/metalValue.js'
+import { parseMetal, metalValue, weightIncludesOther, MAX_PRICE_AGE_DAYS } from '../../../src/lib/verdi/metalValue.js'
 import { METAL_PRICES } from '../../../src/lib/verdi/metalPrices.js'
 import { pricesFrom, fileContent } from '../../../scripts/metal-price.mjs'
 
@@ -53,6 +53,32 @@ describe('metalValue', () => {
     assert.equal(metalValue(rec, { prices: { ...prices, date: '2026-09-01' }, today }), null)
     assert.ok(metalValue(rec, { prices: { ...prices, date: '2026-09-25' }, today }))
   })
+  test('gulv eller tak: lysestaker og kniver kan ha fyll som ikke er edelmetall', () => {
+    // #22 i kalibreringen mot 86 solgte: liten lysestake, solgt for 220 kr mot 550 kr i metall. Salgsprisen
+    // lå over metallverdien i 7 av de 8 andre tilfellene (median 1,21×), så gulvet gjelder ellers.
+    const withType = (object_type, value = 'Sølv 830S, 50 g') => ({
+      v: 2, ai: { identification: { object_type: { value, basis: 'probable' } } },
+      corrections: { material: { value, by: 'u1', at: '2026-11-21T00:00:00Z' } },
+    })
+    const typed = t => ({ ...withType(t), ai: { identification: { object_type: { value: t, basis: 'probable' } } } })
+    assert.equal(metalValue(typed('Lysestake i sølv'), { prices, today }).bound, 'ceiling')
+    assert.equal(metalValue(typed('Bordkniv'), { prices, today }).bound, 'ceiling')
+    assert.equal(metalValue(typed('Serveringsskje'), { prices, today }).bound, 'floor')
+    assert.equal(metalValue(answered('Sølv 830S, 166 g'), { prices, today }).bound, 'floor', 'uten vurdering: gulv')
+  })
+
+  test('weightIncludesOther leser objekttypen og tittelen fra vurderingen', () => {
+    const t = object_type => ({ v: 2, ai: { identification: { object_type: { value: object_type } } } })
+    for (const x of ['Lysestake', 'lysestaker i par', 'Kandelaber', 'Candlestick', 'Smørkniv', 'Kniver (6 stk)']) {
+      assert.equal(weightIncludesOther(t(x)), true, x)
+    }
+    for (const x of ['Serveringsbestikk', 'Gullring', 'Pokal', 'Minnemynt', 'Vase']) {
+      assert.equal(weightIncludesOther(t(x)), false, x)
+    }
+    assert.equal(weightIncludesOther({ v: 2, ai: { suggestion: { title: 'Lysestake i 830S sølv' } } }), true, 'tittelen teller også')
+    assert.equal(weightIncludesOther(null), false)
+  })
+
   test('prisfila i repoet er gyldig: enten tom eller med dato og to priser', () => {
     if (METAL_PRICES.date === null) return assert.equal(METAL_PRICES.silver, null)
     assert.match(METAL_PRICES.date, /^\d{4}-\d{2}-\d{2}$/)

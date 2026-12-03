@@ -17,11 +17,16 @@ export default function MetalValueNote({ record, idPrefix = 'metal-value' }) {
     <section aria-labelledby={`${idPrefix}-title`} style={{ background: C.flateHoy, border: `1px solid ${C.kant}`, borderRadius: '10px', padding: '12px 14px', margin: '8px 0 0', fontFamily: 'Karla, sans-serif', display: 'grid', gap: '6px' }}>
       <p style={{ ...small, color: C.messing, fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase', fontSize: '0.75rem' }}>{L('Metallverdi', 'Metal value')}</p>
       <h4 id={`${idPrefix}-title`} style={{ margin: 0, fontFamily: "'Bodoni Moda', 'Times New Roman', serif", fontWeight: 400, fontSize: '1.25rem', color: C.lin }}>
-        {L(`Ca. ${formatNOK(mv.value)} i metall`, `About ${formatNOK(mv.value)} in metal`)}
+        {mv.bound === 'ceiling'
+          ? L(`Høyst ca. ${formatNOK(mv.value)} i metall`, `At most about ${formatNOK(mv.value)} in metal`)
+          : L(`Ca. ${formatNOK(mv.value)} i metall`, `About ${formatNOK(mv.value)} in metal`)}
       </h4>
       <p style={small}>
-        {L(`${grams} g ${metal}, regnet med spotprisen ${date}. Det er verdien av metallet alene: gjenstanden kan være verdt mer, men en gullsmed som kjøper for omsmelting, betaler ofte mindre. Vekten kan også omfatte annet enn metallet, som stålblad i kniver eller fyll i lysestaker.`,
-          `${grams} g of ${metal}, at the spot price on ${date}. This is the value of the metal alone: the item may be worth more, but a jeweller buying for melting often pays less. The weight may also include other parts, such as steel knife blades or filled candlesticks.`)}
+        {mv.bound === 'ceiling'
+          ? L(`${grams} g ${metal}, regnet med spotprisen ${date}. Lysestaker og kniver er ofte fylt med gips, sand eller stål, så edelmetallet veier mindre enn gjenstanden. Dette er derfor et tak, ikke et gulv: vei gjenstanden uten fyllet, eller få den vurdert av en gullsmed, før dere regner med beløpet.`,
+              `${grams} g of ${metal}, at the spot price on ${date}. Candlesticks and knives are often filled with plaster, sand or steel, so the precious metal weighs less than the item. This is therefore a ceiling, not a floor: weigh the item without the filling, or have it assessed by a goldsmith, before relying on the amount.`)
+          : L(`${grams} g ${metal}, regnet med spotprisen ${date}. Det er verdien av metallet alene, og et gulv for prisen: gjenstanden kan være verdt mer, men en gullsmed som kjøper for omsmelting, betaler ofte mindre.`,
+              `${grams} g of ${metal}, at the spot price on ${date}. This is the value of the metal alone, and a floor for the price: the item may be worth more, but a jeweller buying for melting often pays less.`)}
       </p>
       <p style={small}>
         <a href="https://metalcharts.org" target="_blank" rel="noopener" style={{ color: C.lin }}>
