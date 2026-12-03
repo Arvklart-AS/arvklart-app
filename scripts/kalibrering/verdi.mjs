@@ -1,5 +1,5 @@
-// Kalibrering av verdianslaget: kjører bildeanalysen og verdianslaget med nøyaktig samme prompt, skjema, validering
-// og regler som analyze-item og estimate-value i prod, mot gjenstander med kjent pris, og lagrer svarene.
+// Kalibrering av verdianslaget: kjører bildeanalysen og verdianslaget med nøyaktig samme prompt, skjema, validering,
+// regler og metallgulv som analyze-item og estimate-value i prod, mot gjenstander med kjent pris, og lagrer svarene.
 // Rapporten lages av scripts/kalibrering/rapport.mjs. Kaller ikke Supabase og lagrer ingenting i prod.
 //
 // Kjør (Node 22.18+, som leser edge-koden i TypeScript direkte):
@@ -11,17 +11,17 @@
 //   bilde:        bare bilder, som «Legg til flere» med kamera. Verdianslaget får AI-ens tittel, beskrivelse og tilstand.
 //   bilde+familie: samme bildeanalyse, og det familien vet (type, merke, detaljer, tilstand), som «Legg til gjenstand».
 //                  Materiale, stempel og vekt fra annonsen går inn som familiens rettelse av materialet, slik svaret på
-//                  «Er det ekte sølv?» lagres i appen, og gir metallverdien (_shared/verdi/metalValue.ts) når finhet og vekt finnes.
+//                  «Er det ekte sølv?» lagres i appen, og gir metallverdien (_shared/verdi/metalValue.ts), som også er gulv for anslaget.
 //   tekst:        det familien vet, uten bilder (verdianslag uten bildeanalyse).
 // Prisen familien vet, og annonsens fritekst (som kan nevne pris), sendes aldri.
 import fs from 'node:fs'
 import path from 'node:path'
 import { buildParams, interpretReply, nextAttempt, estimateCostUsd, readEstimateInput, categoryKeyFor, depreciatedValue, analyzeEffort } from '../../supabase/functions/_shared/ai/aiCore.ts'
 import { ANALYSIS_SCHEMA, analysisSystem, applyCorrections, normalizeAnalysis } from '../../supabase/functions/_shared/ai/analysis.ts'
-import { ESTIMATE_SCHEMA_V2, conditionGuidance, describeItem, finalizeEstimate, insufficientWithoutCall, validateEstimateV2, valuationSystem } from '../../supabase/functions/_shared/verdi/valuation.ts'
+import { ESTIMATE_SCHEMA_V2, applyMetalFloor, conditionGuidance, describeItem, finalizeEstimate, insufficientWithoutCall, validateEstimateV2, valuationSystem } from '../../supabase/functions/_shared/verdi/valuation.ts'
 import { buildQueries, compute, identityOf, matchAndFilter, specificityOf } from '../../supabase/functions/_shared/verdi/market.ts'
 import { valueAdvice } from '../../src/lib/verdi/valueAdvice.js'
-import { metalValue } from '../../src/lib/verdi/metalValue.js'
+import { metalValue } from '../../supabase/functions/_shared/verdi/metalValue.ts'
 import { METAL_PRICES } from '../../supabase/functions/_shared/verdi/metalPrices.ts'
 
 // Kategoriene et nytt bo får (DEFAULT_CATEGORIES i src/lib/supabase.js, som ikke kan importeres i Node)
@@ -45,6 +45,9 @@ const OUT = flag('--ut', path.join(dir, `resultat-${MODEL}-${EFFORT}-${new Date(
 const API = process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com'
 const KEY = process.env.ANTHROPIC_API_KEY
 if (!KEY) { console.error('Mangler ANTHROPIC_API_KEY'); process.exit(2) }
+
+// Spotprisen regnes alltid på dagen den gjelder, så en kjøring ikke blir rød når prisen blir for gammel
+const PRICE_DAY = new Date(`${METAL_PRICES.date}T12:00:00Z`)
 
 const set = JSON.parse(fs.readFileSync(path.join(dir, 'testsett.json'), 'utf8'))
 let items = set.items
@@ -143,7 +146,12 @@ Give status, low_nok, likely_nok and high_nok as whole NOK amounts (low ≤ like
   if (!r.ok) return { status: 'feil', error: r.error, meta: r.meta }
   const basis = { category_key: key, specificity }
   if (r.value.status === 'insufficient') return { status: 'insufficient', missing: r.value.missing, reasoning: r.value.reasoning, called: true, basis, meta: r.meta }
-  const final = finalizeEstimate(r.value, { condition: input.condition, analysis, hasDescription: !!input.description })
+  // Metallverdien som gulv, som estimate-value gjør det (applyMetalFloor + metalFloorOf i index.ts)
+  const mv = record ? metalValue(record, { prices: METAL_PRICES, today: PRICE_DAY }) : null
+  const final = applyMetalFloor(
+    finalizeEstimate(r.value, { condition: input.condition, analysis, hasDescription: !!input.description }),
+    mv ? { value: mv.value, bound: mv.bound } : null,
+  )
   const response = { status: 'ok', method: 'model', estimate: { low: final.low, likely: final.likely, high: final.high }, confidence: final.confidence, basis }
   return {
     status: 'ok', estimate: response.estimate, model_estimate: { low: r.value.low, likely: r.value.likely, high: r.value.high, confidence: r.value.confidence },
@@ -186,10 +194,12 @@ async function runItem(item, round) {
   const corrections = familyCorrections(item)
   scenarios['bilde+familie'] = analysis ? await estimate(familyBody(item, analysis), analysis, corrections) : { status: 'feil', error: a.error }
   scenarios.tekst = await estimate(familyBody(item, null), null, corrections)
-  const metal = corrections ? metalValue({ corrections }, { prices: METAL_PRICES, today: new Date(`${METAL_PRICES.date}T12:00:00Z`) }) : null
+  // Hele posten, ikke bare rettelsene: bound trenger AI-ens objekttype for å skille gulv fra tak
+  const metal = corrections ? metalValue({ v: 2, ai: analysis, corrections }, { prices: METAL_PRICES, today: PRICE_DAY }) : null
   return {
     nr: item.nr, round, price: item.pris_nok, group: item.kategorigruppe, type: item.type, merke: item.merke, tilstand: item.tilstand,
-    split: splitOf(item), price_reserved: !!item.pris_forbehold, material_text: materialText(item) || null, metal_value: metal ? metal.value : null,
+    split: splitOf(item), price_reserved: !!item.pris_forbehold, material_text: materialText(item) || null,
+    metal_value: metal ? metal.value : null, metal_bound: metal ? metal.bound : null,
     analysis: analysis ? {
       title: analysis.suggestion.title, category: analysis.suggestion.category, category_key: analysis.suggestion.category_key, confidence: analysis.suggestion.confidence,
       brands: brandOf(analysis), model: analysis.identification.model?.value || null, material: analysis.identification.material || null,
