@@ -179,3 +179,52 @@ describe('applyMetalFloor: metallverdien som gulv for anslaget', { skip }, () =>
     }
   })
 })
+
+describe('applyMetalFloor: gulvet gjør aldri anslaget til ett tall', { skip }, () => {
+  // Fanget av kalibreringsriggen: gullkjedet (#30) fikk 28340-28340-28340, og formatRange ville vist
+  // «kr 28 340» alene. Appen viser alltid spenn, aldri ett tall — et flatt anslag lover presisjon vi
+  // ikke har, særlig her, der vi bare vet at gjenstanden er verdt *minst* metallverdien.
+  const final = (low, likely, high) => val.finalizeEstimate(
+    { low, likely, high, confidence: 'medium' },
+    { condition: 'good', analysis: analysis(), hasDescription: true },
+  )
+
+  test('gulv over hele intervallet gir fortsatt et spenn', () => {
+    // Gullkjedet: modellen sa 2000–22000–25000, gulvet er 28340. Modellens egen oppside er bare
+    // 25000/22000 ≈ 1,14, og så smalt spenn ville vært uærlig når vi bare vet et gulv: minstebredden
+    // 1,25× gjelder da i stedet.
+    const r = val.applyMetalFloor(final(2000, 22000, 25000), { value: 28340, bound: 'floor' })
+    assert.equal(r.low, 28340)
+    assert.equal(r.likely, 28340)
+    assert.ok(r.high > r.low, `spennet kollapset: ${r.low}–${r.high}`)
+    assert.equal(r.high, Math.round(28340 * 1.25))
+  })
+
+  test('er modellens oppside bredere enn 1,25×, beholdes den', () => {
+    // 1000–2000–6000: oppside 3× etter at finalizeEstimate har gjort sitt. Gulv 9000.
+    const before = final(1000, 2000, 6000)
+    const r = val.applyMetalFloor(before, { value: 9000, bound: 'floor' })
+    assert.equal(r.low, 9000)
+    assert.ok(r.high >= Math.round(9000 * (before.high / before.likely)) - 1, `for smalt: ${r.low}–${r.high}`)
+  })
+
+  test('flatt svar fra modellen gir minst 1,25× bredde over gulvet', () => {
+    const r = val.applyMetalFloor(final(500, 500, 500), { value: 2000, bound: 'floor' })
+    assert.equal(r.low, 2000)
+    assert.equal(r.high, 2500)
+  })
+
+  test('når gulvet ligger inne i intervallet, røres ikke høy', () => {
+    const r = val.applyMetalFloor(final(12000, 22000, 30000), { value: 28340, bound: 'floor' })
+    assert.equal(r.high, 30000)
+    assert.ok(r.low < r.high)
+  })
+
+  test('spennet er aldri ett tall, uansett hvor gulvet ligger', () => {
+    for (const floor of [100, 900, 5000, 26000, 40000]) {
+      const r = val.applyMetalFloor(final(2000, 22000, 25000), { value: floor, bound: 'floor' })
+      assert.ok(r.low <= r.likely && r.likely <= r.high, `rekkefølge brutt ved ${floor}`)
+      assert.ok(r.high > r.low, `ett tall ved gulv ${floor}: ${r.low}–${r.high}`)
+    }
+  })
+})

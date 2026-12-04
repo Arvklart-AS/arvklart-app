@@ -202,11 +202,19 @@ export function applyMetalFloor(e: FinalEstimate, metal: { value: number; bound:
   if (!metal || metal.bound !== 'floor') return e
   const floor = Math.min(Math.round(metal.value), MAX_NOK)
   if (!(floor > 0) || floor <= e.low) return e
+  const low = Math.max(e.low, floor)
+  const likely = Math.max(e.likely, floor)
+  // Gulvet setter bunnen, men skal aldri gjøre anslaget til ett tall: ligger metallverdien over hele
+  // modellens intervall, presses lav, sannsynlig og høy sammen, og `formatRange` ville vist ett beløp.
+  // Det ville lovet en presisjon vi ikke har (appen viser alltid spenn). Da beholdes modellens egen
+  // oppside — forholdet mellom høy og sannsynlig — over gulvet, med 1,25× som minste bredde.
+  const upside = Math.max(e.high / Math.max(1, e.likely), 1.25)
+  const high = Math.max(e.high, floor) > low ? Math.max(e.high, floor) : Math.min(Math.round(likely * upside), MAX_NOK)
   return {
     ...e,
-    low: Math.max(e.low, floor),
-    likely: Math.max(e.likely, floor),
-    high: Math.max(e.high, floor),
+    low,
+    likely,
+    high,
     uncertainty: { ...e.uncertainty, reasons: [...e.uncertainty.reasons, 'metal_floor'] },
   }
 }
