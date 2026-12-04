@@ -458,6 +458,32 @@ await run('E6: kan være sølv: ikke noe AI-tall, spørsmålet om stempel og vek
   await ctx.close()
 })
 
+await run('E6b: to sølvgjenstander på samme skjerm: forklaringen står én gang, men begge kan svare', async () => {
+  // Tolv sølvskjeer fotografert hver for seg ga før tolv like 41-ords forklaringer på én skjerm.
+  // Svarknappene må stå på hvert kort: vekten er per gjenstand og kan aldri deles mellom dem.
+  const { ctx, page } = await setup(browser, { v2: n => silverReply(n), estimateReply: () => estimateV2 })
+  await openCamera(page)
+  await shoot(page)
+  await shoot(page)
+  await page.getByRole('button', { name: 'Ferdig' }).click()
+  await page.getByRole('button', { name: 'Analyser med AI (2)' }).click()
+  await page.getByRole('heading', { name: 'Er det ekte sølv?' }).first().waitFor()
+  assert.equal(await page.getByRole('heading', { name: 'Er det ekte sølv?' }).count(), 2, 'begge kort skal kunne svare')
+  assert.equal(await page.getByText('Se etter et stempel', { exact: false }).count(), 1, 'forklaringen gjentas')
+  // Begge kortene svarer hver for seg, med hver sin vekt. Et besvart kort fjerner spørsmålet sitt,
+  // så det gjenstående er alltid det første.
+  for (const gram of ['166', '92']) {
+    await page.getByRole('button', { name: 'Sølv, med stempel' }).first().click()
+    await page.getByRole('button', { name: '830S', exact: true }).first().click()
+    await page.getByLabel(/Vekt i gram/).first().fill(gram)
+    await page.getByRole('button', { name: 'Lagre', exact: true }).first().click()
+    // Forklaringen følger med til det kortet som nå er først og fortsatt ubesvart
+    await page.waitForTimeout(150)
+  }
+  await page.getByRole('heading', { name: 'Er det ekte sølv?' }).first().waitFor({ state: 'detached' })
+  await ctx.close()
+})
+
 await run('E4: for lite informasjon gir ingen verdi (aldri 0 kr), men tips; «Anslå verdi for alle» hopper over kortet etterpå', async () => {
   const { ctx, page, calls } = await setup(browser, { estimateReply: () => ({ v: 2, status: 'insufficient', estimate: null, missing: ['Et mer presist navn', 'Et bilde av stempelet'], reasoning: '' }) })
   await openCamera(page)

@@ -20,7 +20,16 @@ export default function AiCorrectionsForm({ record, onSave, onCancel, saving = f
         <label key={f} htmlFor={`${idPrefix}-${f}`} style={{ display: 'grid', gap: '4px', fontSize: '0.8125rem', fontWeight: 600, color: '#F2EEE6' }}>
           {fieldLabel(f)}
           <input id={`${idPrefix}-${f}`} value={values[f]} maxLength={MAX_CORRECTION_LENGTH} autoComplete="off" disabled={saving}
+            aria-describedby={f === 'material' ? `${idPrefix}-material-hint` : undefined}
             onChange={e => setValues(v => ({ ...v, [f]: e.target.value }))} style={input} />
+          {/* Sju like felt sier ikke hvilket som betyr noe. Materialet er det ene som utløser en utregning:
+              det styrer preciousMetal, og dermed metallverdien og gulvet for anslaget. */}
+          {f === 'material' && (
+            <span id={`${idPrefix}-material-hint`} style={{ fontSize: '0.75rem', fontWeight: 400, color: '#B9B4A8', lineHeight: 1.5 }}>
+              {L('Står det sølv eller gull her, spør vi om stempel og vekt etterpå, og regner ut hva metallet alene er verdt.',
+                'If this says silver or gold, we ask about the hallmark and weight afterwards, and work out what the metal alone is worth.')}
+            </span>
+          )}
         </label>
       ))}
       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>

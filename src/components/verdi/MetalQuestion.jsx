@@ -9,7 +9,11 @@ import { C } from '../../lib/utseende/estateTheme'
 // sølvbestikk kalt «forsølvet» og anslått 12 ganger for lavt. Svaret lagres som familiens rettelse av materialet
 // (onAnswer får teksten, f.eks. «Sølv 830S, 166 g»), som går foran AI-forslaget også i verdianslaget.
 // Svaret «vet ikke» lagres også, så spørsmålet ikke kommer igjen, men rådet om å sjekke stempelet gjelder fortsatt.
-export default function MetalQuestion({ metal, onAnswer, disabled = false, idPrefix = 'metal' }) {
+// explain: forklaringen om hvor stempelet sitter. Står den på hvert kort i «Legg til flere», gjentas den
+// opptil 20 ganger på én skjerm (tolv sølvskjeer fotografert hver for seg gir tolv like avsnitt). Derfor
+// vises den bare på det første ubesvarte kortet der; svarknappene må stå på hvert kort, fordi vekten er
+// per gjenstand og aldri kan deles mellom dem.
+export default function MetalQuestion({ metal, onAnswer, disabled = false, idPrefix = 'metal', explain = true }) {
   const [stamped, setStamped] = useState(null) // 'silver' | 'gold' når familien har sagt at det har stempel
   const [stamp, setStamp] = useState('')   // valgt blant de vanlige stemplene
   const [other, setOther] = useState('')   // skrevet selv, for stempler som ikke står i listen
@@ -47,10 +51,12 @@ export default function MetalQuestion({ metal, onAnswer, disabled = false, idPre
   return (
     <section aria-labelledby={`${idPrefix}-title`} style={{ background: C.flateHoy, border: `2px solid ${C.messing}`, borderRadius: '10px', padding: '12px 14px', margin: '8px 0 0', fontFamily: 'Karla, sans-serif', display: 'grid', gap: '8px' }}>
       <h4 id={`${idPrefix}-title`} style={{ margin: 0, fontFamily: "'Bodoni Moda', 'Times New Roman', serif", fontWeight: 400, fontSize: '1.25rem', color: C.lin }}>{title}</h4>
-      <p style={{ margin: 0, fontSize: '0.8125rem', color: C.linDempet, lineHeight: 1.6 }}>
-        {L('Se etter et stempel, gjerne på baksiden eller undersiden: 830S, 925S eller «Sterling» for sølv, 14K, 18K, 585 eller 750 for gull. AI-en kan ikke se forskjell på ekte og forsølvet eller forgylt på bilder, og svaret ditt gjør verdianslaget sikrere.',
-          'Look for a stamp, often on the back or underside: 830S, 925S or «Sterling» for silver, 14K, 18K, 585 or 750 for gold. The AI cannot tell real from plated in photos, and your answer makes the value estimate more reliable.')}
-      </p>
+      {explain && (
+        <p style={{ margin: 0, fontSize: '0.8125rem', color: C.linDempet, lineHeight: 1.6 }}>
+          {L('Se etter et stempel, gjerne på baksiden eller undersiden: 830S, 925S eller «Sterling» for sølv, 14K, 18K, 585 eller 750 for gull. AI-en kan ikke se forskjell på ekte og forsølvet eller forgylt på bilder, og svaret ditt gjør verdianslaget sikrere.',
+            'Look for a stamp, often on the back or underside: 830S, 925S or «Sterling» for silver, 14K, 18K, 585 or 750 for gold. The AI cannot tell real from plated in photos, and your answer makes the value estimate more reliable.')}
+        </p>
+      )}
       {stamped ? (
         <form onSubmit={saveStamped} style={{ display: 'grid', gap: '8px' }}>
           <fieldset style={{ border: 0, padding: 0, margin: 0, display: 'grid', gap: '6px' }}>
