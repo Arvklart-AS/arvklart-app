@@ -295,9 +295,11 @@ export default function ItemDetailPage({ session, profile, onToast, isDemo }) {
               )}
               {item.estimate_confidence === 'low' && (
                 <div style={{ fontSize:'0.75rem', color:'#C79A6B', background:'#30342D', border:'1px solid #C79A6B', borderRadius:'7px', padding:'8px 10px', marginBottom:'8px' }}>
+                  {/* Pekte før ut av appen («Sjekk gjerne på Finn.no»), mens «Sammenlign med markedet»
+                      ligger lenger ned på denne siden med ferdige søkelenker og plass til prisene de finner. */}
                   {L(
-                    'Estimatet er usikkert — gjenstanden kan ha spesiell verdi. Sjekk gjerne på Finn.no eller spør en fagperson.',
-                    'The estimate is uncertain — the item may have special value. Consider checking on Finn.no or asking an expert.'
+                    'Estimatet er usikkert — gjenstanden kan ha spesiell verdi. Under «Sammenlign med markedet» nedenfor finner dere søkelenker, og der kan dere legge inn priser dere finner på tilsvarende gjenstander.',
+                    'The estimate is uncertain — the item may have special value. Under «Compare with the market» below you will find search links, and you can add prices you find for similar items.'
                   )}
                 </div>
               )}

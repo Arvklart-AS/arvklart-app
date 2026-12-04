@@ -136,6 +136,12 @@ export function appraiseText(x, record = null) {
       }
 }
 
+// Merkelappen over beløpet når anslaget er modellens egen gjetning. Sto ordrett i både
+// MarketCompare.jsx og AddItemsPage.jsx; ett sted, så de to ikke driver fra hverandre.
+// Må være en funksjon, ikke en konstant: L() leser språket når den kalles.
+export const modelEstimateLabel = () =>
+  L('Veiledende AI-anslag, ikke en dokumentert markedsverdi', 'Indicative AI estimate, not a documented market value')
+
 // Merknaden når beløpet vises, men en takst kan gi et sikrere tall ('suggest')
 export function suggestText(x, record = null) {
   const metal = preciousMetal(record)
