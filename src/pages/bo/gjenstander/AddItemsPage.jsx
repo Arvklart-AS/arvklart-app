@@ -588,6 +588,10 @@ export default function AddItemsPage({ session, profile, onToast, isDemo }) {
   const toSave = drafts.filter(d => d.status !== 'saved' && d.status !== 'analyzing' && d.title.trim()).length
   const full = drafts.length >= MAX_ITEMS
   const mergeable = drafts.filter(d => d.status !== 'saved' && d.status !== 'analyzing' && d.photos.length > 0)
+  // Forklaringen i «Er det ekte sølv?» står bare på det første ubesvarte kortet: med inntil 20 kort på
+  // skjermen ville den ellers blitt gjentatt like mange ganger. Svarknappene står på hvert kort, fordi
+  // vekten er per gjenstand.
+  const firstMetalKey = drafts.find(d => { const m = preciousMetal(d.analysis); return m && !m.answered })?.key ?? null
 
   return (
     <div
@@ -736,6 +740,7 @@ export default function AddItemsPage({ session, profile, onToast, isDemo }) {
       ) : <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
         {drafts.map((d, i) => (
           <DraftCard key={d.key} draft={d} index={i} categories={categories} locked={!!busy || d.status === 'analyzing'} userId={session.user.id}
+            explainMetal={d.key === firstMetalKey}
             onChange={patch => update(d.key, patch)}
             onRemove={() => removeDraft(d.key)}
             onRemovePhoto={pi => removePhoto(d.key, pi)}
@@ -986,7 +991,7 @@ const STATUS = {
   saved: () => ({ text: L('✓ Lagret', '✓ Saved'), color: '#9DAA8C', bg: '#30342D' }),
 }
 
-function DraftCard({ draft: d, index, categories, locked, userId, onChange, onRemove, onRemovePhoto, onMergeUp, onSplit, onRetry, onEstimate, onAddPhotos, onCamera }) {
+function DraftCard({ draft: d, index, categories, locked, userId, explainMetal, onChange, onRemove, onRemovePhoto, onMergeUp, onSplit, onRetry, onEstimate, onAddPhotos, onCamera }) {
   const status = STATUS[d.status]?.()
   const disabled = locked || d.status === 'saved'
   const aiValue = estimateApplies(d)
@@ -1085,7 +1090,7 @@ function DraftCard({ draft: d, index, categories, locked, userId, onChange, onRe
           {multiple}{d.photos.length > 1 ? ` ${L('Du kan også dele opp kortet nedenfor.', 'You can also split the card below.')}` : ''}
         </p>
       )}
-      {metal && !metal.answered && !disabled && <MetalQuestion metal={metal} idPrefix={`metal-${d.key}`} onAnswer={(text, fields) => saveMetal(text, fields)} />}
+      {metal && !metal.answered && !disabled && <MetalQuestion metal={metal} idPrefix={`metal-${d.key}`} explain={explainMetal} onAnswer={(text, fields) => saveMetal(text, fields)} />}
       {metal?.answered && <MetalValueNote record={d.analysis} idPrefix={`metal-value-${d.key}`} />}
       {(d.estimate || d.estimating) && valueField}
       {d.appraise && !d.estimate && !d.estimating && (
