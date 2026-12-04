@@ -6,7 +6,7 @@ import { hasAiConsent, giveAiConsent } from '../../lib/ai/aiConsent'
 import { aiErrorMessage, requestItemEstimate, valuationRecord } from '../../lib/ai/itemAi'
 import { PRICE_TYPES, emptyRecord, familyReferences, marketQuery, priceTypeLabel, searchLinks, withReference, withoutReference } from '../../lib/verdi/marketRefs'
 import { AiConsent } from '../gjenstand/AiDialogs'
-import { appraiseText, formatRange, preciousMetal, suggestText, valueAdvice } from '../../lib/verdi/valueAdvice'
+import { appraiseText, formatRange, modelEstimateLabel, preciousMetal, suggestText, valueAdvice } from '../../lib/verdi/valueAdvice'
 import { withMetalAnswer } from '../../lib/verdi/metalValue'
 import MetalQuestion from './MetalQuestion'
 import MetalValueNote from './MetalValueNote'
@@ -209,7 +209,7 @@ export default function MarketCompare({ item, userId, canEdit, onChanged, onToas
         {e && !appraise && (
           <div role="status" style={{ background: '#30342D', border: '1px solid rgba(242, 238, 230, 0.14)', borderRadius: '10px', padding: '12px 14px', display: 'grid', gap: '6px' }}>
             <div style={{ fontSize: '0.75rem', color: '#9DAA8C', fontWeight: 600 }}>
-              {!isMarket ? L('Veiledende AI-anslag, ikke en dokumentert markedsverdi', 'Indicative AI estimate, not a documented market value')
+              {!isMarket ? modelEstimateLabel()
                 : familyReported ? L('Anslag ut fra priser familien har oppgitt (ikke bekreftet av en kilde)', 'Estimate from prices reported by the family (not confirmed by a source)')
                   : L('Anslag ut fra sammenligningene', 'Estimate from the comparisons')}
             </div>

@@ -20,7 +20,7 @@ import AiCorrectionsForm from '../../../components/gjenstand/AiCorrectionsForm'
 import { withCorrections } from '../../../lib/ai/aiCorrections'
 import { withMetalAnswer } from '../../../lib/verdi/metalValue'
 import CameraCapture from '../../../components/gjenstand/CameraCapture'
-import { appraiseText, formatRange, preciousMetal, suggestText, valueAdvice } from '../../../lib/verdi/valueAdvice'
+import { appraiseText, formatRange, modelEstimateLabel, preciousMetal, suggestText, valueAdvice } from '../../../lib/verdi/valueAdvice'
 import MetalQuestion from '../../../components/verdi/MetalQuestion'
 import MetalValueNote from '../../../components/verdi/MetalValueNote'
 import { Overline } from '../../../components/felles/UI'
@@ -1020,7 +1020,7 @@ function DraftCard({ draft: d, index, categories, locked, userId, onChange, onRe
         placeholder={d.estimating ? L('Anslår verdi…', 'Estimating value…') : L('Verdi i NOK (valgfri)', 'Value in NOK (optional)')} style={inputStyle} />
       {aiValue && (
         <div id={`est-${d.key}`} style={{ fontSize: '0.8125rem', color: '#F2EEE6', marginTop: '4px', lineHeight: 1.5 }}>
-          {L('Veiledende AI-anslag, ikke en dokumentert markedsverdi', 'Indicative AI estimate, not a documented market value')}
+          {modelEstimateLabel()}
           {d.estimate.low && d.estimate.high ? <>{'. '}<strong style={{ color: '#F2EEE6' }}>{L('Sannsynlig spenn', 'Likely range')}: {formatRange(d.estimate.low, d.estimate.high)}</strong></> : ''}
           {'. '}{L('Du kan endre eller tømme feltet.', 'You can change or clear the field.')}
           {d.estimate.advice === 'suggest' && <> {suggestText(d.estimate.valuation, d.analysis)}</>}
