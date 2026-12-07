@@ -3,9 +3,9 @@
 // Ikke skriv inn tall for hånd, og ikke kopier dem fra nettsiden: det er bare API-et vilkårene tillater.
 // Uten pris (null), eller med pris eldre enn 60 dager, finnes ingen metallverdi (_shared/verdi/metalValue.ts).
 export const METAL_PRICES = {
-  date: '2026-11-24',
+  date: '2026-12-07',
   currency: 'NOK',
   unit: 'g',
-  silver: 13.22,
-  gold: 1139.87,
+  silver: 14.62,
+  gold: 1206.52,
 }
