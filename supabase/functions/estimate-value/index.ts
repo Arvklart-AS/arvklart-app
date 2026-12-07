@@ -16,7 +16,7 @@ import {
 } from '../_shared/verdi/market.ts'
 import { configuredProviders, fetchReferences } from '../_shared/verdi/marketProviders.ts'
 import {
-  ESTIMATE_SCHEMA_V2, VALUATION_VERSION, applyMetalFloor, conditionGuidance, describeItem, finalizeEstimate, insufficientWithoutCall, validateEstimateV2, valuationSystem,
+  ESTIMATE_SCHEMA_V2, VALUATION_VERSION, conditionGuidance, describeItem, finalizeEstimate, insufficientWithoutCall, validateEstimateV2, valuationSystem,
 } from '../_shared/verdi/valuation.ts'
 import { metalValue } from '../_shared/verdi/metalValue.ts'
 
@@ -148,13 +148,9 @@ Give status, low_nok, likely_nok and high_nok as whole NOK amounts (low ≤ like
 
     if (est.status === 'insufficient') return json({ success: true, data: { ...insufficientResponse(est.missing, est.reasoning, analysis), ...marketPart }, quota })
 
-    // Metallverdien som gulv når familien selv har oppgitt finhet og vekt (_shared/verdi/metalValue.ts).
-    // Bare modellveien: markedsveien over bygger på faktiske solgte priser for den konkrete gjenstanden,
-    // som er bedre grunnlag enn skrapverdi.
-    const final = applyMetalFloor(
-      finalizeEstimate(est, { condition: input.condition, analysis, hasDescription: !!input.description }),
-      metalFloorOf(rawAnalysis),
-    )
+    // TILBAKERULLING av metallgulvet: gulvet er koblet fra her, resten av funksjonen er lik main.
+    // Grenen finnes bare for å kunne deploye prod uten gulvet i ett steg. Ikke merg den.
+    const final = finalizeEstimate(est, { condition: input.condition, analysis, hasDescription: !!input.description })
     return json({
       success: true,
       data: {
