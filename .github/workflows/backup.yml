@@ -5,13 +5,15 @@
 #
 # Hemmelighetene ligger i miljøet «sikkerhetskopi» (Settings → Environments), som bare main kan bruke.
 # Ingen privatnøkkel finnes i GitHub: jobben kan lage og kontrollere kopier, men ikke lese dem.
-# Feiler kopien, åpnes en sak (issue). Den 1. hver måned åpnes en sak om gjenopprettingsøvelsen.
+# Feiler kopien, åpnes en sak (issue). Uteblir den (GitHub utsetter eller dropper planlagte kjøringer), åpner
+# kveldssjekken en sak. Den 1. hver måned åpnes en sak om gjenopprettingsøvelsen.
 name: Sikkerhetskopi
 
 on:
   schedule:
     - cron: '17 2 * * *'    # hver natt 02:17 UTC
     - cron: '0 7 1 * *'     # påminnelse om gjenopprettingsøvelsen
+    - cron: '0 22 * * *'    # kveldssjekk: er det kommet en kopi dette døgnet?
   workflow_dispatch:
 
 permissions:
@@ -85,6 +87,57 @@ jobs:
           Ingen ny kopi er lagret; den forrige er uendret. Se «Når kopien feiler» i docs/sikkerhetskopi.md."
           else
             gh issue comment "$(gh issue list --state open --search "in:title \"$TITLE\"" --json number --jq '.[0].number')" --body "Feilet igjen: $RUN_URL"
+          fi
+
+  # Uteblitt kjøring: kopiene har kommet mellom 02:17 og 11:33 UTC. Er siste kopi eldre enn 30 timer kl. 22,
+  # har det ikke kommet noen kopi i dag. Leser bare oversikten i lageret (SEALED.json), aldri innholdet.
+  # Kjører også på GitHub: slutter GitHub helt å kjøre planlagte jobber, uteblir også denne (se docs/sikkerhetskopi.md).
+  freshness:
+    if: github.event.schedule == '0 22 * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: sikkerhetskopi
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Er siste kopi yngre enn 30 timer?
+        id: status
+        env:
+          BACKUP_S3_BUCKET: ${{ vars.BACKUP_S3_BUCKET }}
+          BACKUP_S3_PREFIX: ${{ vars.BACKUP_S3_PREFIX }}
+          BACKUP_S3_ENDPOINT: ${{ vars.BACKUP_S3_ENDPOINT }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_S3_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_S3_SECRET_ACCESS_KEY }}
+          AWS_REGION: ${{ vars.BACKUP_S3_REGION || 'nbg1' }}
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+        run: |
+          set -o pipefail
+          node scripts/backup/cli.mjs status --max-hours 30 2>&1 | tee status.txt
+      - name: Åpne sak når kopien uteblir
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          TITLE="Ingen ny sikkerhetskopi"
+          STATUS=$(tail -n 5 status.txt 2>/dev/null || echo "(ingen utskrift)")
+          OPEN=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number --jq '.[0].number')
+          if [ -z "$OPEN" ]; then
+            gh issue create --title "$TITLE" --body "Kveldssjekken fant ingen ny kopi i dag: $RUN_URL
+
+          \`\`\`
+          $STATUS
+          \`\`\`
+
+          Se om nattens kjøring er startet (Actions → Sikkerhetskopi). Har den ikke kjørt, start den for hånd (*Run workflow*). Sier utskriften noe annet enn alderen på kopien, kunne lageret ikke leses. Se «Når kopien feiler» i docs/sikkerhetskopi.md. Lukk saken når det er kommet en ny kopi."
+          else
+            gh issue comment "$OPEN" --body "Fortsatt ingen ny kopi: $RUN_URL"
           fi
 
   drill-reminder:

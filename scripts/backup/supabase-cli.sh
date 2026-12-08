@@ -11,6 +11,9 @@ sb_dump() {
   fi
 }
 
+# sed -i virker ulikt i GNU sed (Linux, CI) og BSD sed (Mac), så filen skrives om via en midlertidig fil.
+sb_sed() { sed "$1" "$2" > "$2.tmp" && mv "$2.tmp" "$2"; }
+
 # Tom, lokal Supabase i mappa $1 med Postgres-versjon $2. Bare databasen, Auth og Storage (skjemaene deres),
 # pluss det som står i $3 (f.eks. kong for Storage-API-et i øvelsen).
 sb_start_local() {
@@ -18,9 +21,9 @@ sb_start_local() {
   mkdir -p "$dir"
   (cd "$dir" && supabase init </dev/null >/dev/null 2>&1)
   if [ -f "$dir/supabase/config.toml" ]; then
-    sed -i "s/^major_version = .*/major_version = $major/" "$dir/supabase/config.toml"
+    sb_sed "s/^major_version = .*/major_version = $major/" "$dir/supabase/config.toml"
   elif [ -f "$dir/supabase/config.jsonc" ]; then
-    sed -i "s/\"major_version\": [0-9]*/\"major_version\": $major/" "$dir/supabase/config.jsonc"
+    sb_sed "s/\"major_version\": [0-9]*/\"major_version\": $major/" "$dir/supabase/config.jsonc"
   else
     echo "supabase init laget ingen konfigurasjon i $dir"; return 1
   fi
