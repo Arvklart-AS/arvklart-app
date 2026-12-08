@@ -76,7 +76,7 @@ Det er den samme slettingen som når kunden sletter kontoen selv (`deleteAccount
 
 Supabase tar sikkerhetskopier av databasen. Slettede data ligger der til kopiene roterer ut (tiden avhenger av planen; se Supabase-dashbordet → Database → Backups). Kopiene kan ikke redigeres, så slettingen fra dem skjer ved at de utløper. Dette står i personvernerklæringen.
 
-Arvklarts egen kopi av databasen og filene i Storage (`docs/sikkerhetskopi.md`, **ikke i drift ennå**) beholdes i 30 dager, pluss 7 dager i bøttas versjonering. Slettede data og filer forsvinner derfra på samme måte: når kopiene utløper. Så lenge den ikke er i drift, har Storage (bilder og dokumenter) ingen sikkerhetskopi, og en slettet fil er borte.
+Arvklarts egen kopi av databasen og filene i Storage (`docs/sikkerhetskopi.md`, i drift fra 2026-12-02) beholdes i 30 dager, pluss 7 dager i bøttas versjonering. Slettede data og filer forsvinner derfra på samme måte: når kopiene utløper.
 
 **Ved gjenoppretting fra en sikkerhetskopi** kommer slettede bo og kontoer tilbake. Kjør da slettingene på nytt fra `founder_audit_log` (alle `delete_estate`/`delete_user` med `status = 'ok'` etter tidspunktet for kopien) før tjenesten åpnes igjen. Kontoer kunden har slettet selv, se `docs/sikkerhetskopi.md` → «Slettinger etter kopien».
 
