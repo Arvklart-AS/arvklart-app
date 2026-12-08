@@ -2,9 +2,8 @@
 
 Rutinen for sikkerhetskopi av databasen og filene i Supabase Storage (bilder i `item-images`, dokumenter i `estate-docs`), og for gjenoppretting. Koden ligger i `scripts/backup/`, jobben i `.github/workflows/backup.yml`, testene i `test/scripts/backup/backup.test.js` og `test/db/run.sh`.
 
-**Status:** **i drift fra 2026-12-02.** Jobben har kjørt hver natt siden, og hver kopi er gjenopprettet og kontrollert i jobben (se loggen). Gjenstår:
+**Status:** **i drift fra 2026-12-02.** Jobben har kjørt hver natt siden, og hver kopi er gjenopprettet og kontrollert i jobben (se loggen). Gjenopprettingsøvelsen med begge nøklene er bestått 2026-12-08. Gjenstår:
 
-- **Gjenopprettingsøvelsen med nøklene** (begge nøklene, «Gjenopprettingsøvelse» under). Inntil den er gjort, er det vist at kopiene finnes og er hele, men ikke at de kan dekrypteres med nøklene dere har.
 - **`BACKUP_HEARTBEAT_URL`** er ikke satt. Feiler jobben, kommer det en sak, men uteblir den (GitHub dropper eller utsetter den planlagte kjøringen), varsles ingen. GitHub har startet jobben over ni timer etter 02:17 UTC (7. desember: 11:33).
 - **Vedlegg 1** i databehandleravtalen med Hetzner (punkt 3 under).
 
@@ -65,7 +64,7 @@ Utenfor krypteringen er det bare sjekksummer, størrelser, antall og tidspunkter
 
 Gjort 2026-12-02, unntatt det som står under «Status» øverst. Punktene står igjen som oppskrift hvis lageret, prosjektet eller nøklene må settes opp på nytt.
 
-1. **Nøkler (offline), bestemt 2026-12-01:** to age-nøkler. Ørjans nøkkel (`age-keygen -o arvklart-backup.key`) oppbevares i passordhvelvet. En papirnøkkel skrives ut og legges i safe/bankboks, og fila slettes. Bård har ikke egen nøkkel, men kan bruke papirnøkkelen. De offentlige nøklene (`age1…`) legges i variabelen `BACKUP_AGE_RECIPIENTS`. Uten minst én privat nøkkel kan ingen kopi leses. Prøv derfor begge nøklene i første øvelse. Begge nøklene er laget og står i variabelen (2026-12-02). Skal flere få nøkkel senere, legges den offentlige nøkkelen til i variabelen. Den gjelder bare nye kopier.
+1. **Nøkler (offline), bestemt 2026-12-01:** to age-nøkler. Ørjans nøkkel (`age-keygen -o arvklart-backup.key`) oppbevares i passordhvelvet. En papirnøkkel skrives ut og legges i safe/bankboks, og fila slettes. Bård har ikke egen nøkkel, men kan bruke papirnøkkelen. De offentlige nøklene (`age1…`) legges i variabelen `BACKUP_AGE_RECIPIENTS`. Uten minst én privat nøkkel kan ingen kopi leses. Prøv derfor begge nøklene i første øvelse. Begge nøklene er laget og står i variabelen (2026-12-02), og begge er prøvd i øvelsen 2026-12-08. Skal flere få nøkkel senere, legges den offentlige nøkkelen til i variabelen. Den gjelder bare nye kopier.
 2. **Lager: Hetzner Object Storage** (valgt 2026-12-01), i et **eget Hetzner Cloud-prosjekt** som bare brukes til sikkerhetskopien. Hetzners S3-nøkler gjelder alle bøttene i prosjektet, så et eget prosjekt er måten å gi nøkkelen tilgang til bare denne bøtta på.
    - Bøtte: privat, i **Nürnberg (`nbg1`)**, valgt 2026-12-01 (Hetzner har også `fsn1` og `hel1`). Endepunktet er `https://nbg1.your-objectstorage.com`, og regionen er `nbg1`.
    - **Object lock** slås på når bøtta opprettes (kan ikke slås på senere, og slår også på versjonering). Standardregel: governance, 7 dager. Da kan ikke en lekket nøkkel slette kopiene for godt.
@@ -91,7 +90,7 @@ Gjort 2026-12-02, unntatt det som står under «Status» øverst. Punktene står
 
 Alt i tabellen er lagt inn unntatt `BACKUP_HEARTBEAT_URL` og `BACKUP_KEEP_DAYS` (standard brukes). `SUPABASE_CLI_VERSION` må være en **variabel**: som secret leses den ikke, og jobben bruker da siste versjon.
 
-6. **Første kjøring:** Actions → Sikkerhetskopi → *Run workflow*. Følg den, og gjør deretter en øvelse (under) med begge nøklene. Før resultatet i loggen nederst. Første kjøring var 2026-12-02 (se loggen); øvelsen gjenstår.
+6. **Første kjøring:** Actions → Sikkerhetskopi → *Run workflow*. Følg den, og gjør deretter en øvelse (under) med begge nøklene. Før resultatet i loggen nederst. Første kjøring var 2026-12-02, og øvelsen med begge nøklene ble gjort 2026-12-08 (se loggen).
 7. **Personvernerklæringen og founder-tekstene:** gjort 2026-12-01. Hetzner står i listen over databehandlere, og lagringstiden står under «Lagringstid». Founder-panelet og slettedialogen sier 7 dager hos Supabase og inntil 37 dager hos Hetzner.
 
 ### Hetzner: regler på bøtta
@@ -183,7 +182,7 @@ En gjenoppretting tar tilbake data som ble slettet etter at kopien ble tatt.
 
 ## Gjenopprettingsøvelse (hver måned)
 
-Jobben åpner en sak den 1. hver måned. En founder kjører på egen maskin (krever Docker, Supabase CLI, `age`, `psql` 17 og `aws`):
+Jobben åpner en sak den 1. hver måned. En founder kjører på egen maskin, på en kryptert disk (krever Docker, Supabase CLI, `age`, `psql` 17 og `aws`; på Mac: `brew install age awscli postgresql@17` og `brew install --cask docker`, og `/opt/homebrew/opt/postgresql@17/bin` i `PATH`):
 
 ```bash
 BACKUP_S3_BUCKET=… BACKUP_S3_ENDPOINT=… AWS_ACCESS_KEY_ID=… AWS_SECRET_ACCESS_KEY=… AWS_REGION=… \
@@ -196,6 +195,7 @@ BACKUP_S3_BUCKET=… BACKUP_S3_ENDPOINT=… AWS_ACCESS_KEY_ID=… AWS_SECRET_ACC
 
 | Dato | Kopi | Hvem | Resultat | Tid | Merknad |
 |---|---|---|---|---|---|
+| 2026-12-08 | 2026-12-07T113414Z | Ørjan (med Claude Code) | bestått med begge nøklene. Ørjans nøkkel (`age1rn2jtj…`): full øvelse med `drill.sh`, fingeravtrykket likt for 34 tabeller og regelsett, 28 tabeller, 1 356 rader, 308 filer lastet opp og kontrollert (0 avvik). Papirnøkkelen (`age1ynlka2…`): databasen dekryptert og kontrollert mot SHA-256 (`restore --no-files`) | 7 min (til lokal Supabase) | første øvelse mot produksjonen, på Mac med FileVault. Fant at `sed -i` i `supabase-cli.sh` stoppet øvelsen på Mac (rettet). Papirnøkkelen er linja `AGE-SECRET-KEY-1…` på utskriften, ikke den offentlige nøkkelen |
 | 2026-12-02 | 2026-12-02T093926Z | jobben (første kjøring i produksjon) | bestått: gjenopprettingstesten i jobben, 28 tabeller, 1 356 rader, 308 filer (919 MB), 25 filer kontrollert | ca. 8 min | ikke en øvelse med nøklene. Første forsøk feilet i gjenopprettingstesten på `auth.custom_oauth_providers`, løst med `BACKUP_DUMP_EXCLUDE`. Nettene 3.–7. desember også grønne (bare nye filer hentes) |
 | 2026-12-01 | (testmiljø) | Claude Code | bestått: to netter (natt 2 hentet bare den nye fila) og øvelsen mot en lokal Supabase (CLI 3.4.0, Postgres 17) med alle migreringene, demoboet og filer i begge bøttene | < 1 min | utviklingstest, ikke produksjon. De første kjøringene fant tre feil som er rettet: interne tabeller som ikke kan gjenopprettes, for vide rettigheter og manglende policyer på filene (se «Felle») |
 
