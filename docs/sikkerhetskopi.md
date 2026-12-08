@@ -4,7 +4,6 @@ Rutinen for sikkerhetskopi av databasen og filene i Supabase Storage (bilder i `
 
 **Status:** **i drift fra 2026-12-02.** Jobben har kjørt hver natt siden, og hver kopi er gjenopprettet og kontrollert i jobben (se loggen). Gjenopprettingsøvelsen med begge nøklene er bestått 2026-12-08. Gjenstår:
 
-- **`BACKUP_HEARTBEAT_URL`** er ikke satt. Feiler jobben, kommer det en sak, men uteblir den (GitHub dropper eller utsetter den planlagte kjøringen), varsles ingen. GitHub har startet jobben over ni timer etter 02:17 UTC (7. desember: 11:33).
 - **Vedlegg 1** i databehandleravtalen med Hetzner (punkt 3 under).
 
 ## Mål
@@ -34,7 +33,9 @@ Rutinen for sikkerhetskopi av databasen og filene i Supabase Storage (bilder i `
 5. **Kryptering og forsegling:** alt krypteres med [age](https://age-encryption.org) til de offentlige nøklene i `BACKUP_AGE_RECIPIENTS` og legges i lageret. `SEALED.json` (sjekksummer og omfang) skrives sist. En kopi uten den er ufullstendig, regnes ikke med og slettes etter et døgn.
 6. **Lagringstid:** kopier eldre enn `BACKUP_KEEP_DAYS` (30) slettes, men alltid ikke de tre nyeste. Filinnhold som ingen gjenværende kopi viser til, slettes.
 7. **Kontroll:** den nye kopien og 25 tilfeldige filer lastes ned igjen og sammenlignes med sjekksummene. Kopien må være yngre enn 26 timer.
-8. **Varsling:** feiler noe, åpner jobben en sak (issue) «Sikkerhetskopien feilet». Uten feil sendes et ping til overvåkingen (`BACKUP_HEARTBEAT_URL`). Den varsler hvis pinget uteblir, også om GitHub slutter å kjøre jobben.
+8. **Varsling:** feiler noe, åpner jobben en sak (issue) «Sikkerhetskopien feilet».
+   - **Uteblir kjøringen** (GitHub utsetter eller dropper planlagte jobber; den har startet alt fra 03:12 til 11:33 UTC, og 8. desember ikke før om ettermiddagen), åpner **kveldssjekken** kl. 22 UTC en sak «Ingen ny sikkerhetskopi» når siste kopi er eldre enn 30 timer. Den leser bare oversikten i lageret, ikke innholdet. En uteblitt natt oppdages altså samme kveld, ikke med en gang. Det er valgt med vilje.
+   - Kveldssjekken kjører også på GitHub. Slutter GitHub helt å kjøre planlagte jobber, varsler den ikke. Det dekker bare et ping til en overvåking utenfor GitHub (`BACKUP_HEARTBEAT_URL`, valgfri og ikke satt), som varsler når pinget uteblir.
 
 Jobben har **ingen privatnøkkel**. Den kan lage og kontrollere kopier, men ikke lese dem. En lekket CI-hemmelighet eller lagernøkkel gir ikke tilgang til innholdet.
 
@@ -81,14 +82,14 @@ Gjort 2026-12-02, unntatt det som står under «Status» øverst. Punktene står
 | `BACKUP_SUPABASE_SERVICE_ROLE_KEY` | secret | service role-nøkkelen (bare til å lese filene) |
 | `BACKUP_INDEX_KEY` | secret | `openssl rand -hex 32` (legg også i passordhvelvet) |
 | `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY` | secret | nøkkelen til lageret |
-| `BACKUP_HEARTBEAT_URL` | secret | valgfri: ping-adresse hos f.eks. Healthchecks.io (periode 1 døgn, frist 2 timer) |
+| `BACKUP_HEARTBEAT_URL` | secret | valgfri: ping-adresse hos f.eks. Healthchecks.io. Bruk Cron `17 2 * * *` (UTC) med frist 12 timer, siden GitHub ofte er flere timer sent ute |
 | `BACKUP_AGE_RECIPIENTS` | variabel | de offentlige age-nøklene, med mellomrom |
 | `BACKUP_S3_BUCKET`, `BACKUP_S3_ENDPOINT`, `BACKUP_S3_REGION` | variabel | bøtta; `https://nbg1.your-objectstorage.com`; `nbg1` |
 | `BACKUP_KEEP_DAYS` | variabel | valgfri, standard 30 |
 | `BACKUP_DUMP_EXCLUDE` | variabel | `-x auth.custom_oauth_providers` (satt 2026-12-02). Produksjonens auth-skjema er nyere enn den lokale Supabase i jobben, så dataene i tabellen passer ikke inn i gjenopprettingstesten. Arvklart bruker bare e-post og passord, så tabellen har ingen data vi trenger. Flere tabeller legges til med mellomrom, bare Supabase-interne (se «Når kopien feiler») |
 | `SUPABASE_CLI_VERSION` | variabel | lås til versjonen som er prøvd: `3.4.0` |
 
-Alt i tabellen er lagt inn unntatt `BACKUP_HEARTBEAT_URL` og `BACKUP_KEEP_DAYS` (standard brukes). `SUPABASE_CLI_VERSION` må være en **variabel**: som secret leses den ikke, og jobben bruker da siste versjon.
+Alt i tabellen er lagt inn unntatt `BACKUP_HEARTBEAT_URL` (valgfri: kveldssjekken varsler om uteblitte kjøringer) og `BACKUP_KEEP_DAYS` (standard brukes). `SUPABASE_CLI_VERSION` må være en **variabel**: som secret leses den ikke, og jobben bruker da siste versjon.
 
 6. **Første kjøring:** Actions → Sikkerhetskopi → *Run workflow*. Følg den, og gjør deretter en øvelse (under) med begge nøklene. Før resultatet i loggen nederst. Første kjøring var 2026-12-02, og øvelsen med begge nøklene ble gjort 2026-12-08 (se loggen).
 7. **Personvernerklæringen og founder-tekstene:** gjort 2026-12-01. Hetzner står i listen over databehandlere, og lagringstiden står under «Lagringstid». Founder-panelet og slettedialogen sier 7 dager hos Supabase og inntil 37 dager hos Hetzner.
@@ -211,6 +212,8 @@ Saken «Sikkerhetskopien feilet» lenker til kjøringen. Forrige kopi er uendret
 - **Ny Supabase CLI** med andre flagg: lås `SUPABASE_CLI_VERSION` til siste versjon som virket.
 
 Lukk saken når en ny kjøring er grønn. Har jobben feilet i mer enn to døgn, ta en manuell kopi (kjør jobben for hånd, eller `run-backup.sh` lokalt med `BACKUP_LOCAL_DIR`).
+
+**Saken «Ingen ny sikkerhetskopi»** kommer fra kveldssjekken: det har ikke kommet noen kopi dette døgnet. Se under Actions → Sikkerhetskopi om nattens kjøring er startet. Står den i kø eller mangler, start den for hånd (*Run workflow*). Viser utskriften i saken en feil i stedet for alderen på kopien, kunne lageret ikke leses (nøkkelen til lageret er byttet, eller Hetzner er nede). Lukk saken når det er kommet en ny kopi.
 
 ## Tester
 
