@@ -19,7 +19,11 @@ permissions:
 
 jobs:
   smoke:
-    if: github.event_name == 'workflow_dispatch' || github.event.deployment_status.state == 'success'
+    # Bare Vercels utrullinger («Production – …», «Preview – …»). Andre GitHub-miljøer, som «sikkerhetskopi»
+    # i backup.yml, lager også deployment_status, med lenke til kjøringen i stedet for en nettside.
+    if: >-
+      github.event_name == 'workflow_dispatch' || (github.event.deployment_status.state == 'success' &&
+      (startsWith(github.event.deployment.environment, 'Production') || startsWith(github.event.deployment.environment, 'Preview')))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
