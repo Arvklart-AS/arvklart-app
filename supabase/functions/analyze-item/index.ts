@@ -1,13 +1,13 @@
 // Identifiserer en gjenstand fra ett til tre bilder. Ett AI-kall per gjenstand, med strukturert svar
-// (JSON-skjema, _shared/analysis.ts) som valideres før det sendes videre. Svaret har feltene appen har brukt
+// (JSON-skjema, _shared/ai/analysis.ts) som valideres før det sendes videre. Svaret har feltene appen har brukt
 // hittil (title, description, category, condition, confidence) og hele vurderingen i «analysis»
 // (identifikasjon sett/sannsynlig/ukjent, merker, tilstand, flere gjenstander, bildeforslag), som appen
 // lagrer i items.ai_analysis. AI-en lagrer aldri noe selv.
-// Krever innlogget bruker og teller mot AI-kvoten (demoen: 5 forsøk per besøk). Modell: se _shared/ai.ts.
+// Krever innlogget bruker og teller mot AI-kvoten (demoen: 5 forsøk per besøk). Modell: se _shared/ai/ai.ts.
 import { getUser, json, preflight } from '../_shared/http.ts'
-import { aiConfigured, aiErrorJson, aiErrorResponse, callStructured, claimAiCall, currentModel } from '../_shared/ai.ts'
-import { ANALYSIS_SCHEMA, ANALYSIS_VERSION, PROMPT_VERSION, analysisSystem, legacyFields, normalizeAnalysis } from '../_shared/analysis.ts'
-import { analyzeEffort, readEstateId } from '../_shared/aiCore.ts'
+import { aiConfigured, aiErrorJson, aiErrorResponse, callStructured, claimAiCall, currentModel } from '../_shared/ai/ai.ts'
+import { ANALYSIS_SCHEMA, ANALYSIS_VERSION, PROMPT_VERSION, analysisSystem, legacyFields, normalizeAnalysis } from '../_shared/ai/analysis.ts'
+import { analyzeEffort, readEstateId } from '../_shared/ai/aiCore.ts'
 
 const CATEGORIES = [
   'Møbler', 'Kunst og bilder', 'Bøker', 'Kjøkken',

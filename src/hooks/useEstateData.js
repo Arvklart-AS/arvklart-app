@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { getEstate, getItems, getCategories, supabase } from '../lib/supabase'
-import { loadStatusExtras } from '../lib/decisions'
-import { proposalForMe } from '../lib/approval'
+import { loadStatusExtras } from '../lib/bo/decisions'
+import { proposalForMe } from '../lib/fordeling/approval'
 
 // Henter et bo med gjenstander, kategorier og egen rolle, og laster på nytt når gjenstander, ønsker eller
 // «nei takk» endres (sanntid). Brukes av oversikten (EstatePage) og gjenstandslisten (EstateItemsPage).

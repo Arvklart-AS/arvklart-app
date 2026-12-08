@@ -1,5 +1,5 @@
-// Guidene (content/guider/*.md, malen src/pages/ArticlePage.jsx) i nettleseren, mot det bygde nettstedet med
-// testinnholdet (test/fixtures/content) og reglene fra vercel.json. Kjøres av test/e2e/run.sh.
+// Guidene (content/guider/*.md, malen src/pages/offentlig/ArticlePage.jsx) i nettleseren, mot det bygde nettstedet med
+// testinnholdet (test/testdata/content) og reglene fra vercel.json. Kjøres av test/e2e/run.sh.
 import { createRequire } from 'node:module'
 import { BASE, launch, checker, assert } from './fixtures.mjs'
 import { SITE_URL, PUBLIC_PAGES } from '../../src/seo/pages.js'

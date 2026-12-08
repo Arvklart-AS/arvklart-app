@@ -1,23 +1,24 @@
 // Verdianslag i NOK (norsk bruktmarked) for en gjenstand, svarformat v3.
-// 1. Markedsmotoren (_shared/market.ts) med familiens egne sammenligninger (ai_analysis.corrections.references):
+// 1. Markedsmotoren (_shared/verdi/market.ts) med familiens egne sammenligninger (ai_analysis.corrections.references):
 //    minst 3 gode i samme prisgruppe gir et markedsanslag uten AI-kall (method market_sold / market_asking).
-// 2. Ellers et veiledende AI-anslag (method model, _shared/valuation.ts) ut fra bildeanalysen (sendt med som
+// 2. Ellers et veiledende AI-anslag (method model, _shared/verdi/valuation.ts) ut fra bildeanalysen (sendt med som
 //    «analysis», eller lagret på gjenstanden med «item_id»); bildene sendes ikke igjen. Sammenligningene vises
 //    da som eksempler.
 // Ingen eksterne kilder hentes; svaret har bare søkelenker brukeren kan åpne selv. For lite grunnlag gir status
 // «insufficient» og ingen verdi (aldri 0 kr).
-// Krever innlogget bruker. AI-kallet teller mot AI-kvoten (demoen: 5 forsøk per besøk). Modell: se _shared/ai.ts.
+// Krever innlogget bruker. AI-kallet teller mot AI-kvoten (demoen: 5 forsøk per besøk). Modell: se _shared/ai/ai.ts.
 import { getUser, json, preflight, userClient } from '../_shared/http.ts'
-import { aiConfigured, aiErrorJson, aiErrorResponse, callStructured, claimAiCall, currentModel } from '../_shared/ai.ts'
-import { categoryKeyFor, depreciatedValue, readEstateId, readEstimateInput, type EstimateInput } from '../_shared/aiCore.ts'
-import { applyCorrections, normalizeAnalysis, type Analysis } from '../_shared/analysis.ts'
+import { aiConfigured, aiErrorJson, aiErrorResponse, callStructured, claimAiCall, currentModel } from '../_shared/ai/ai.ts'
+import { categoryKeyFor, depreciatedValue, readEstateId, readEstimateInput, type EstimateInput } from '../_shared/ai/aiCore.ts'
+import { applyCorrections, normalizeAnalysis, type Analysis } from '../_shared/ai/analysis.ts'
 import {
   buildQueries, compute, explain, identityOf, matchAndFilter, publicReference, readUserReferences, searchLinks, specificityOf, type Reference,
-} from '../_shared/market.ts'
-import { configuredProviders, fetchReferences } from '../_shared/marketProviders.ts'
+} from '../_shared/verdi/market.ts'
+import { configuredProviders, fetchReferences } from '../_shared/verdi/marketProviders.ts'
 import {
-  ESTIMATE_SCHEMA_V2, VALUATION_VERSION, conditionGuidance, describeItem, finalizeEstimate, insufficientWithoutCall, validateEstimateV2, valuationSystem,
-} from '../_shared/valuation.ts'
+  ESTIMATE_SCHEMA_V2, VALUATION_VERSION, applyMetalFloor, conditionGuidance, describeItem, finalizeEstimate, insufficientWithoutCall, validateEstimateV2, valuationSystem,
+} from '../_shared/verdi/valuation.ts'
+import { metalValue } from '../_shared/verdi/metalValue.ts'
 
 const MAX_ANALYSIS_CHARS = 20_000
 // Svarformatet: v3 har markedsmotoren (method, references, stats, queries, links) og er bakoverkompatibelt med v2
@@ -38,6 +39,19 @@ function readAnalysis(value: unknown): { analysis: Analysis | null; corrected: s
   if (!ai || JSON.stringify(ai).length > MAX_ANALYSIS_CHARS) return { ...none, references }
   const r = normalizeAnalysis([])(ai)
   return r.ok ? { ...applyCorrections(r.value, 'ai' in v ? corrections : null), references } : { ...none, references }
+}
+
+// Metallverdien av familiens eget svar på «Er det ekte sølv?», når den kan brukes som gulv.
+// Leser hele ai_analysis-dokumentet: tallene i corrections.metal (med teksten i corrections.material
+// som reserve for eldre svar), og AI-ens objekttype for å skille gulv fra tak. metalValue validerer
+// finhet og vekt på nytt, siden klienten kan sende corrections fritt. Samme størrelsesgrense som
+// readAnalysis, så et oppblåst svar ikke gir noe gulv.
+function metalFloorOf(value: unknown): { value: number; bound: string } | null {
+  if (!value || typeof value !== 'object') return null
+  const v = value as Record<string, unknown>
+  if (!('corrections' in v) || JSON.stringify(v.corrections ?? null).length > MAX_ANALYSIS_CHARS) return null
+  const mv = metalValue(v)
+  return mv ? { value: mv.value, bound: mv.bound } : null
 }
 
 // Lagret gjenstand: hentes med brukerens egen innlogging, så RLS avgjør om brukeren har tilgang
@@ -83,7 +97,7 @@ Deno.serve(async (req) => {
       ? analysis.suggestion.category_key : categoryKeyFor(input.category)
     const depreciation = depreciatedValue(key, input.purchasePrice, input.purchaseYear)
 
-    // Markedsmotoren først (_shared/market.ts): med minst 3 gode sammenligninger i samme prisgruppe er
+    // Markedsmotoren først (_shared/verdi/market.ts): med minst 3 gode sammenligninger i samme prisgruppe er
     // anslaget basert på dem, uten AI-kall. Ellers vises sammenligningene som eksempler sammen med
     // AI-anslaget. Søkelenkene kan brukeren åpne selv.
     const identity = identityOf(analysis, input.title)
@@ -134,7 +148,13 @@ Give status, low_nok, likely_nok and high_nok as whole NOK amounts (low ≤ like
 
     if (est.status === 'insufficient') return json({ success: true, data: { ...insufficientResponse(est.missing, est.reasoning, analysis), ...marketPart }, quota })
 
-    const final = finalizeEstimate(est, { condition: input.condition, analysis, hasDescription: !!input.description })
+    // Metallverdien som gulv når familien selv har oppgitt finhet og vekt (_shared/verdi/metalValue.ts).
+    // Bare modellveien: markedsveien over bygger på faktiske solgte priser for den konkrete gjenstanden,
+    // som er bedre grunnlag enn skrapverdi.
+    const final = applyMetalFloor(
+      finalizeEstimate(est, { condition: input.condition, analysis, hasDescription: !!input.description }),
+      metalFloorOf(rawAnalysis),
+    )
     return json({
       success: true,
       data: {

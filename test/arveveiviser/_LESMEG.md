@@ -1,0 +1,9 @@
+# Tester for arveveiviseren
+
+- `scenarios.test.js` – juridiske scenarioer med tall regnet ut for hånd
+- `flow.test.js` – beslutningstreet, «vet ikke», validering og kilder
+- `changes.test.js` – når brukeren endrer et tidligere svar
+- `complexity.test.js` – saker som er for sammensatte for en sikker beregning
+- `report.test.js` – rapporten og det som lagres i boet
+- `texts.test.js`, `glossary.test.js`, `i18n.test.js` – tekster, fagord og språk
+- `helpers.js` – et komplett sett standardsvar

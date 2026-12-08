@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Tester databasen slik den blir etter alle SQL-filene i supabase/: tilgangsregler (rls.sql)
-# og appens spørringer gjennom PostgREST (queries.mjs). Krever Docker. Kjør: npm run test:db
+# Tester databasen slik den blir etter alle SQL-filene i supabase/: tilgangsregler (rls.sql),
+# appens spørringer gjennom PostgREST (queries.mjs) og sikkerhetstesten med to adskilte bo (security.mjs). Krever Docker. Kjør: npm run test:db
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 DB=arvklart-test-db
 API=arvklart-test-api
-cleanup() { docker rm -f "$DB" "$API" >/dev/null 2>&1 || true; }
+RESTORED=arvklart-test-restored
+cleanup() { docker rm -f "$DB" "$API" "$RESTORED" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 cleanup
 
@@ -31,13 +32,13 @@ for f in ${FILES[@]}; do
   "${PSQL[@]}" < "$f" >/dev/null 2>/tmp/arvklart-sql.err || { echo "Feil i $f:"; cat /tmp/arvklart-sql.err; exit 1; }
 done
 # Migrasjonene skal tåle å kjøres to ganger
-for f in supabase/migrations/2026100[7-9]*.sql supabase/migrations/2026101*.sql supabase/migrations/2026102*.sql supabase/migrations/202611*.sql; do [ -f "$f" ] || continue; "${PSQL[@]}" < "$f" >/dev/null 2>&1 || { echo "Kan ikke kjøres på nytt: $f"; exit 1; }; done
+for f in supabase/migrations/2026100[7-9]*.sql supabase/migrations/2026101*.sql supabase/migrations/2026102*.sql supabase/migrations/202611*.sql supabase/migrations/202612*.sql; do [ -f "$f" ] || continue; "${PSQL[@]}" < "$f" >/dev/null 2>&1 || { echo "Kan ikke kjøres på nytt: $f"; exit 1; }; done
 
 # En eldre migrering kjørt på nytt etter en nyere skal aldri åpne beskyttede kolonner igjen (protected_columns)
 "${PSQL[@]}" < supabase/migrations/20261018_agreed_value_and_shares.sql >/dev/null 2>&1 || { echo "Kan ikke kjøres på nytt: 20261018"; exit 1; }
 OPEN=$("${PSQL[@]}" -tA -c "select count(*) from protected_columns where has_column_privilege('authenticated', format('public.%I', table_name), column_name, 'UPDATE')")
 if [ "$OPEN" != "0" ]; then echo "Beskyttede kolonner ble åpnet igjen av en eldre migrering: $OPEN"; exit 1; fi
-for f in supabase/migrations/20261019*.sql supabase/migrations/2026102*.sql supabase/migrations/202611*.sql; do "${PSQL[@]}" < "$f" >/dev/null 2>&1 || { echo "Kan ikke kjøres på nytt: $f"; exit 1; }; done
+for f in supabase/migrations/20261019*.sql supabase/migrations/2026102*.sql supabase/migrations/202611*.sql supabase/migrations/202612*.sql; do "${PSQL[@]}" < "$f" >/dev/null 2>&1 || { echo "Kan ikke kjøres på nytt: $f"; exit 1; }; done
 
 # Sperren i 20261109190000_demo_identity.sql: migreringen avbryter (og lagrer ingenting) hvis en demokonto ikke er merket,
 # eller hvis en merket konto er medlem i et annet bo enn demoboet (en ekte konto merket ved en feil)
@@ -111,10 +112,39 @@ NOT_GRANTED=$("${PSQL[@]}" -tA -c "select string_agg(n, ', ') from unnest(string
 if [ -n "$NOT_GRANTED" ]; then echo "Appen kaller RPC-er som ikke står i client_functions: $NOT_GRANTED"; exit 1; fi
 
 echo "Tilgangsregler:"
-# Felles tilfeller for «avklart gjenstand» (samme som test/estate/settled.test.js)
-OUT=$("${PSQL[@]}" -v cases="$(cat test/fixtures/settled_cases.json)" < test/db/rls.sql 2>&1 || true)
+# Felles tilfeller for «avklart gjenstand» (samme som test/lib/bo/settled.test.js)
+OUT=$("${PSQL[@]}" -v cases="$(cat test/testdata/settled_cases.json)" < test/db/rls.sql 2>&1 || true)
 echo "$OUT" | grep -oE "(OK|FAIL) .*|ERROR: .*" | sed 's/^/  /'
 if echo "$OUT" | grep -qE "FAIL|ERROR"; then exit 1; fi
+
+# Sikkerhetskopien (scripts/backup/): dump, gjenoppretting i en ny Postgres, og fingeravtrykket (fingerprint.sql)
+# må være likt i begge – for hver tabell, policy, funksjon, trigger og rettighet. Deretter må fingeravtrykket oppdage
+# en manglende rad og en tapt kolonnerettighet. (Supabase CLI-dumpen og den lokale Supabase prøves i backup.yml.)
+echo "Sikkerhetskopi: dump, gjenoppretting og fingeravtrykk"
+docker run -d --name "$RESTORED" -e POSTGRES_PASSWORD=test postgres:15 >/dev/null
+until docker logs "$RESTORED" 2>&1 | grep -q "PostgreSQL init process complete" \
+  && docker exec "$RESTORED" psql -U postgres -c 'select 1' >/dev/null 2>&1; do sleep 1; done
+BK=$(mktemp -d)
+docker exec "$DB" pg_dumpall -U postgres --roles-only > "$BK/roles.sql"
+docker exec "$DB" pg_dump -U postgres -Fc postgres > "$BK/db.dump"
+docker exec -i "$RESTORED" psql -U postgres -q < "$BK/roles.sql" >/dev/null 2>&1 || true   # postgres finnes fra før
+docker exec -i "$RESTORED" pg_restore -U postgres -d postgres --exit-on-error < "$BK/db.dump" \
+  || { echo "Gjenopprettingen av dumpen feilet"; exit 1; }
+fp() { docker exec -i "$1" psql -U postgres -X -q < scripts/backup/fingerprint.sql | tail -n 1; }
+fp "$DB" > "$BK/source.json"
+fp "$RESTORED" > "$BK/restored.json"
+node -e 'const f=JSON.parse(require("fs").readFileSync(process.argv[1])); for (const k of ["public.items","public.client_functions","auth.users","storage.objects","meta:policies","meta:column_grants","meta:function_grants","meta:functions"]) if (!(k in f)) { console.log("Fingeravtrykket mangler " + k); process.exit(1) } if (!(f["public.items"].rows > 0)) { console.log("Ingen gjenstander i testdatabasen"); process.exit(1) }' "$BK/source.json"
+node scripts/backup/cli.mjs compare "$BK/restored.json" "$BK/source.json" | sed 's/^/  /'
+neg() {
+  ( echo '\set ON_ERROR_STOP 1'; echo "begin; $2"; grep -v '^begin isolation level' scripts/backup/fingerprint.sql ) | docker exec -i "$RESTORED" psql -U postgres -X -q 2>"$BK/neg.err" | tail -n 1 > "$BK/neg.json" \
+    || { echo "Kunne ikke lage fingeravtrykk for «$1»:"; grep -v WARNING "$BK/neg.err"; exit 1; }
+  if node scripts/backup/cli.mjs compare "$BK/neg.json" "$BK/source.json" >/dev/null; then echo "Fingeravtrykket oppdaget ikke: $1"; exit 1; fi
+  echo "  OK oppdager $1"
+}
+neg "en manglende gjenstand" "delete from items where id = (select id from items order by id limit 1);"
+neg "en tapt kolonnerettighet" "do \$\$ declare c record; begin select table_name, column_name into c from information_schema.column_privileges where table_schema = 'public' and table_name = 'items' and grantee = 'authenticated' and privilege_type = 'UPDATE' and not has_table_privilege('authenticated', 'public.items', 'UPDATE') limit 1; if c is null then raise exception 'fant ingen kolonnerettighet på items'; end if; execute format('revoke update (%I) on public.%I from authenticated', c.column_name, c.table_name); end \$\$;"
+neg "en endret policy" "do \$\$ begin execute (select format('drop policy %I on %I.%I', policyname, schemaname, tablename) from pg_policies where schemaname = 'public' limit 1); end \$\$;"
+rm -rf "$BK"
 
 docker run -d --name "$API" --network "container:$DB" \
   -e PGRST_DB_URI="postgres://authenticator:test@localhost:5432/postgres" -e PGRST_DB_SCHEMAS=public \
@@ -126,3 +156,5 @@ until curl -sf localhost:54330/ >/dev/null 2>&1; do sleep 1; done
 "${PSQL[@]}" -q -c "select reset_demo_estate()" >/dev/null
 echo "Spørringer gjennom PostgREST:"
 node --test test/db/queries.mjs test/db/cleanup.mjs
+echo "Sikkerhetstest med to adskilte bo (docs/sikkerhetstest.md):"
+node --test test/db/security.mjs

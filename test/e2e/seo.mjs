@@ -10,7 +10,7 @@ const browser = await launch()
 const results = []
 const check = checker(browser, results)
 // Forsidens overskrift. Uttrykket i båndet skifter, så teksten kontrolleres som det tilgjengelige
-// navnet, som alltid er den samme hele setningen (src/site/Rotator.jsx).
+// navnet, som alltid er den samme hele setningen (src/nettsted/Rotator.jsx).
 const H1_NO = H1_NAME
 const H1_EN = 'Divide the belongings with one shared overview'
 // De fire offentlige sidene finnes bare på norsk (src/seo/pages.js). Et engelsk språkvalg gjelder

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Henter dagens spotpris for sølv og gull i NOK per gram fra MetalCharts og skriver src/lib/metalPrices.js.
+// Henter dagens spotpris for sølv og gull i NOK per gram fra MetalCharts og skriver supabase/functions/_shared/verdi/metalPrices.ts.
 // Kjøres for hånd omtrent én gang i måneden (prisen vises ikke når den er eldre enn 60 dager), og endringen går
 // i en vanlig PR. Ett kall per kjøring; gratisnivået har 200 i måneden.
 //
@@ -14,7 +14,7 @@ import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 const API_URL = 'https://api.metalcharts.org/v1/prices/?symbols=XAG,XAU&currency=NOK&unit=g'
-const OUT = fileURLToPath(new URL('../src/lib/metalPrices.js', import.meta.url))
+const OUT = fileURLToPath(new URL('../supabase/functions/_shared/verdi/metalPrices.ts', import.meta.url))
 // Rimelige grenser (NOK per gram rent metall), så et feil svar aldri blir et tall i appen
 const BOUNDS = { silver: [2, 500], gold: [200, 20000] }
 
@@ -40,7 +40,7 @@ export function fileContent(p) {
   return `// Spotpris for rent sølv og gull i NOK per gram, med datoen prisen gjelder. Lages av scripts/metal-price.mjs
 // (MetalCharts' API, gratisnivået: kommersiell bruk tillatt mot lenken «Metallpriser fra MetalCharts» ved tallet).
 // Ikke skriv inn tall for hånd, og ikke kopier dem fra nettsiden: det er bare API-et vilkårene tillater.
-// Uten pris (null), eller med pris eldre enn 60 dager, vises ingen metallverdi (src/lib/metalValue.js).
+// Uten pris (null), eller med pris eldre enn 60 dager, finnes ingen metallverdi (_shared/verdi/metalValue.ts).
 export const METAL_PRICES = {
   date: '${p.date}',
   currency: 'NOK',

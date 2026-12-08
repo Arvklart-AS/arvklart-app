@@ -5,13 +5,15 @@
 //    og appens skall flyttes til dist/shell.html. vercel.json omskriver generelt (/<side> og /guider/<slug>).
 //  - Lager dist/sitemap.xml fra registeret (bare publiserte sider; lastmod bare med en faktisk endringsdato).
 //  - Gir nettleseren metadata for de publiserte guidene som «virtual:arvklart-guides» (src/seo/registry.js).
+//  - Fjerner _LESMEG.md fra dist: mappene i public/ har en _LESMEG.md som beskriver innholdet, men den skal ikke
+//    publiseres på nettstedet.
 //  Innholdsmappen er content/ (ARVKLART_CONTENT_DIR kan peke andre steder, f.eks. testinnhold i e2e-testene).
 //    HTML-en er appens egen første visning (<App prerendered />) for en besøkende uten innlogging på norsk, så
 //    søkemotorer og brukere får samme innhold, og nettleseren kan hydrere den uten å bytte ut DOM-en (main.jsx).
 // Supabase byttes ut med en tom klient under renderingen: ingen nettverk, ingen miljøvariabler. Bruker noe
 // Supabase under selve renderingen, feiler bygget (det skal bare skje i effekter, som ikke kjører på serveren).
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { dirname, resolve } from 'node:path'
+import { mkdir, readFile, readdir, unlink, writeFile } from 'node:fs/promises'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createServer } from 'vite'
 import react from '@vitejs/plugin-react'
@@ -27,6 +29,13 @@ const ENTRY = fileURLToPath(new URL('./prerender.jsx', import.meta.url))
 const SUPABASE_STUB = fileURLToPath(new URL('./supabaseStub.js', import.meta.url))
 const VIRTUAL = 'virtual:arvklart-guides'
 const RESOLVED = `\0${VIRTUAL}`
+
+// _LESMEG.md i public/ (og undermappene) beskriver mappene i repoet; Vite kopierer dem til dist, så de fjernes her
+async function removeFolderNotes(outDir) {
+  const entries = await readdir(outDir, { recursive: true, withFileTypes: true })
+  const notes = entries.filter(e => e.isFile() && e.name === '_LESMEG.md')
+  await Promise.all(notes.map(e => unlink(join(e.parentPath ?? e.path, e.name))))
+}
 
 // Bare metadata for publiserte guider (aldri tekst, aldri utkast). Feil i guidene stopper bygget her.
 function guidesModule(getRoot) {
@@ -87,6 +96,7 @@ export default function seoPlugin({ contentDir = CONTENT_DIR } = {}) {
     async closeBundle() {
       if (config.command !== 'build' || config.build.ssr) return
       const outDir = resolve(config.root, config.build.outDir)
+      await removeFolderNotes(outDir)
       // Skallet fra Vite (index.html) tas vare på som shell.html før index.html blir den forhåndsrendrede forsiden
       const template = await readFile(resolve(outDir, 'index.html'), 'utf8')
       await writeFile(resolve(outDir, SHELL_FILE), template)

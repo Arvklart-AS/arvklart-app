@@ -38,7 +38,7 @@ Loggen inneholder bare id-er og antall, ingen navn, e-post, titler eller filstie
 
 ## Hva som slettes med et bo
 
-Et bo slettes i tre trinn (`deleteEstate` i `supabase/functions/_shared/estateFiles.ts`):
+Et bo slettes i tre trinn (`deleteEstate` i `supabase/functions/_shared/sletting/estateFiles.ts`):
 
 1. **Filene.** Det gjelder boets mapper (`item-images/<bo-id>/`, `estate-docs/documents/<bo-id>/`) og filer boet refererer til utenfor mappene: eldre bilder under `items/`, logo og eldre dokumenter. **En fil som også brukes av et annet bo, slettes ikke** (`withoutSharedFiles`). Mappene sjekkes på nytt etter slettingen. Står noe igjen, stoppes slettingen før databasen røres.
 2. **Tilbakemeldinger** knyttet til boet (`feedback.estate_id` er `on delete set null`, så de slettes uttrykkelig).
@@ -60,11 +60,11 @@ Et bo slettes i tre trinn (`deleteEstate` i `supabase/functions/_shared/estateFi
 | `founder_audit_log` | ingen kobling til bo | blir stående | bare id-er og antall |
 | Kontoene (`auth.users`, `profiles`) | ingen | **blir stående** | medlemmene kan ha andre bo |
 
-Dette er testet mot ekte Postgres i `test/db/cleanup.mjs`, med tildeling til person, logg, godkjenningsversjon med svar, fullmakt og AI-bruk. Det er også testet mot den simulerte klienten i `test/functions/founderDelete.test.js` og `estateFiles.test.js`.
+Dette er testet mot ekte Postgres i `test/db/cleanup.mjs`, med tildeling til person, logg, godkjenningsversjon med svar, fullmakt og AI-bruk. Det er også testet mot den simulerte klienten i `test/functions/sletting/founderDelete.test.js` og `estateFiles.test.js`.
 
 ## Hva som slettes med en kundekonto
 
-Det er den samme slettingen som når kunden sletter kontoen selv (`deleteAccountData` i `supabase/functions/_shared/deleteAccount.ts`, beskrevet i personvernerklæringen):
+Det er den samme slettingen som når kunden sletter kontoen selv (`deleteAccountData` i `supabase/functions/_shared/sletting/deleteAccount.ts`, beskrevet i personvernerklæringen):
 
 - Bo kunden er alene om, slettes som over.
 - I delte bo fjernes navnet fra det kunden har lagt inn, og administratorrollen og eierskapet gis videre.
@@ -76,9 +76,9 @@ Det er den samme slettingen som når kunden sletter kontoen selv (`deleteAccount
 
 Supabase tar sikkerhetskopier av databasen. Slettede data ligger der til kopiene roterer ut (tiden avhenger av planen; se Supabase-dashbordet → Database → Backups). Kopiene kan ikke redigeres, så slettingen fra dem skjer ved at de utløper. Dette står i personvernerklæringen.
 
-**Ved gjenoppretting fra en sikkerhetskopi** kommer slettede bo og kontoer tilbake. Kjør da slettingene på nytt fra `founder_audit_log` (alle `delete_estate`/`delete_user` med `status = 'ok'` etter tidspunktet for kopien) før tjenesten åpnes igjen.
+Arvklarts egen kopi av databasen og filene i Storage (`docs/sikkerhetskopi.md`, **ikke i drift ennå**) beholdes i 30 dager, pluss 7 dager i bøttas versjonering. Slettede data og filer forsvinner derfra på samme måte: når kopiene utløper. Så lenge den ikke er i drift, har Storage (bilder og dokumenter) ingen sikkerhetskopi, og en slettet fil er borte.
 
-Storage (bilder og dokumenter) har ingen sikkerhetskopi i Arvklart. En slettet fil er borte.
+**Ved gjenoppretting fra en sikkerhetskopi** kommer slettede bo og kontoer tilbake. Kjør da slettingene på nytt fra `founder_audit_log` (alle `delete_estate`/`delete_user` med `status = 'ok'` etter tidspunktet for kopien) før tjenesten åpnes igjen. Kontoer kunden har slettet selv, se `docs/sikkerhetskopi.md` → «Slettinger etter kopien».
 
 ## Automatisk sletting (ikke i drift)
 

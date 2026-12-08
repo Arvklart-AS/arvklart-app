@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
-import { getLang } from './lang'
+import { getLang } from './oversettelse/lang'
 
 export const supabase = createClient(
   import.meta.env.VITE_SUPABASE_URL,
@@ -10,7 +10,7 @@ export const supabase = createClient(
 // e-posten må bekreftes først (da finnes det ingen økt rett etter registrering).
 export const signUp = (email, password, displayName) => supabase.auth.signUp({
   email, password,
-  // lang: e-postmalene (supabase/templates) skriver engelsk når brukeren registrerte seg på engelsk
+  // lang: e-postmalene (supabase/e-postmaler) skriver engelsk når brukeren registrerte seg på engelsk
   options: { data: { display_name: displayName, lang: getLang() }, emailRedirectTo: window.location.origin },
 })
 export const signIn = (email, password) => supabase.auth.signInWithPassword({ email, password })

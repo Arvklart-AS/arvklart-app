@@ -3,7 +3,7 @@
 # Krever Chromium (CHROMIUM_PATH, standard /opt/pw-browsers/chromium). Kjør: npm run test:e2e
 # swipe.mjs sjekker at sveipeknappene synes uten scrolling på vanlige mobilskjermer.
 # csp.mjs, seo.mjs, guides.mjs, veiviser.mjs, chunks.mjs og analytics.mjs kjøres til slutt mot bygget (dist, med testinnholdet i
-# test/fixtures/content) med hodene og omskrivingene fra vercel.json
+# test/testdata/content) med hodene og omskrivingene fra vercel.json
 # (test/e2e/staticServer.mjs); seo.mjs trenger de forhåndsrendrede sidene, som bare finnes i bygget.
 # Alle testfilene kjøres selv om én feiler, slik at resultatet er fullstendig; skriptet feiler til slutt.
 set -uo pipefail
@@ -21,7 +21,7 @@ done
 # Sikkerhetshodene (vercel.json) testes mot det bygde nettstedet; Vite-utviklingsserveren legger inn skript i HTML-en
 DIST=$(mktemp -d)
 CSP_PORT=$((PORT + 1))
-ARVKLART_CONTENT_DIR=test/fixtures/content VITE_SUPABASE_URL=https://test.supabase.co VITE_SUPABASE_ANON_KEY=test npx vite build --outDir "$DIST" --emptyOutDir >/tmp/arvklart-e2e-build.log 2>&1 || { echo "Bygget feilet"; cat /tmp/arvklart-e2e-build.log; exit 1; }
+ARVKLART_CONTENT_DIR=test/testdata/content VITE_SUPABASE_URL=https://test.supabase.co VITE_SUPABASE_ANON_KEY=test npx vite build --outDir "$DIST" --emptyOutDir >/tmp/arvklart-e2e-build.log 2>&1 || { echo "Bygget feilet"; cat /tmp/arvklart-e2e-build.log; exit 1; }
 node test/e2e/staticServer.mjs "$DIST" "$CSP_PORT" &
 STATIC=$!
 trap 'kill $VITE $STATIC 2>/dev/null || true; rm -rf "$DIST"' EXIT

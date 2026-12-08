@@ -99,7 +99,6 @@ const photoTotal = async (page) => {
   return m ? Number(m[1]) : 0
 }
 const header = (page) => page.locator('[role=dialog] span[aria-live]').first().textContent()
-const cards = (page) => page.locator('text=/^(Gjenstand|Item) \\d+/')
 
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium',
@@ -395,7 +394,7 @@ await run('E3: verdianslaget bruker bildeanalysen (ingen bilder sendes), og AI-e
   await ctx.close()
 })
 
-// Kunst som ren AI-gjetning (ingen sammenligninger): «få den vurdert» i stedet for et tall (src/lib/valueAdvice.js)
+// Kunst som ren AI-gjetning (ingen sammenligninger): «få den vurdert» i stedet for et tall (src/lib/verdi/valueAdvice.js)
 const estimateArt = { ...estimateV2, estimate: { low: 2000, likely: 6000, high: 20000 }, confidence: 'low',
   basis: { used_analysis: true, identified: [], category_key: 'art', specificity: 'generic' },
   market: { ...estimateV2.market, low_nok: 2000, likely_nok: 6000, high_nok: 20000 }, summary: { low_nok: 2000, likely_nok: 6000, high_nok: 20000 } }
@@ -439,7 +438,8 @@ await run('E6: kan være sølv: ikke noe AI-tall, spørsmålet om stempel og vek
   await page.getByText('Sølv eller forsølvet? Det avgjør verdien', { exact: false }).waitFor()
   assert.equal(await page.getByText('Veiledende AI-anslag, ikke en dokumentert markedsverdi', { exact: false }).count(), 0, 'AI-tallet ble vist for mulig sølv')
   await page.getByRole('button', { name: 'Sølv, med stempel' }).click()
-  await page.getByLabel(/Hva står det i stempelet/).fill('830S')
+  // Stempelet velges med en knapp: fritekstfeltet sto tomt for de fleste, og uten finhet regnes ingen metallverdi
+  await page.getByRole('button', { name: '830S', exact: true }).click()
   await page.getByLabel(/Vekt i gram/).fill('166')
   await page.getByRole('button', { name: 'Lagre', exact: true }).click()
   await page.getByRole('heading', { name: 'Er det ekte sølv?' }).waitFor({ state: 'detached' })
@@ -449,8 +449,38 @@ await run('E6: kan være sølv: ikke noe AI-tall, spørsmålet om stempel og vek
   await page.getByText('✓ 1 gjenstand lagt til i boet').waitFor()
   const body = calls.insertBodies[0]
   assert.equal(body.ai_analysis.corrections.material.value, 'Sølv 830S, 166 g')
+  // Tallene lagres ved siden av teksten, så metallverdien ikke avhenger av å tolke vår egen setning
+  assert.equal(body.ai_analysis.corrections.metal.fineness, 830)
+  assert.equal(body.ai_analysis.corrections.metal.grams, 166)
+  assert.equal(body.ai_analysis.corrections.metal.kind, 'silver')
   assert.equal(body.ai_analysis.ai.identification.material.value, 'Forsølvet metall', 'AI-forslaget ble endret')
   assert.equal(body.estimated_value, null)
+  await ctx.close()
+})
+
+await run('E6b: to sølvgjenstander på samme skjerm: forklaringen står én gang, men begge kan svare', async () => {
+  // Tolv sølvskjeer fotografert hver for seg ga før tolv like 41-ords forklaringer på én skjerm.
+  // Svarknappene må stå på hvert kort: vekten er per gjenstand og kan aldri deles mellom dem.
+  const { ctx, page } = await setup(browser, { v2: n => silverReply(n), estimateReply: () => estimateV2 })
+  await openCamera(page)
+  await shoot(page)
+  await shoot(page)
+  await page.getByRole('button', { name: 'Ferdig' }).click()
+  await page.getByRole('button', { name: 'Analyser med AI (2)' }).click()
+  await page.getByRole('heading', { name: 'Er det ekte sølv?' }).first().waitFor()
+  assert.equal(await page.getByRole('heading', { name: 'Er det ekte sølv?' }).count(), 2, 'begge kort skal kunne svare')
+  assert.equal(await page.getByText('Se etter et stempel', { exact: false }).count(), 1, 'forklaringen gjentas')
+  // Begge kortene svarer hver for seg, med hver sin vekt. Et besvart kort fjerner spørsmålet sitt,
+  // så det gjenstående er alltid det første.
+  for (const gram of ['166', '92']) {
+    await page.getByRole('button', { name: 'Sølv, med stempel' }).first().click()
+    await page.getByRole('button', { name: '830S', exact: true }).first().click()
+    await page.getByLabel(/Vekt i gram/).first().fill(gram)
+    await page.getByRole('button', { name: 'Lagre', exact: true }).first().click()
+    // Forklaringen følger med til det kortet som nå er først og fortsatt ubesvart
+    await page.waitForTimeout(150)
+  }
+  await page.getByRole('heading', { name: 'Er det ekte sølv?' }).first().waitFor({ state: 'detached' })
   await ctx.close()
 })
 

@@ -249,7 +249,7 @@ await check('Veiviser i appen: uten VITE_GUIDE_EN får engelske brukere den nors
   assert(!src.includes('lang=en'), `iframe ber om engelsk uten at det er slått på: ${src}`)
 }, { loggedIn: false })
 
-// E-postmalene (supabase/templates) velger språk ut fra user_metadata.lang, som settes ved registrering
+// E-postmalene (supabase/e-postmaler) velger språk ut fra user_metadata.lang, som settes ved registrering
 for (const [lang, tab, submit] of [['no', 'Opprett konto', 'Opprett konto'], ['en', 'Create account', 'Create account']]) {
   await check(`Registrering: språket (${lang}) sendes med, så bekreftelses-e-posten kommer på riktig språk`, async page => {
     let body = null

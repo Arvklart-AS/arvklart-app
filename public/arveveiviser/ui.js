@@ -628,7 +628,7 @@ function renderSaveCard(r) {
     ? tr('arvingene med beregnet fordeling, boets verdi og stegene dere bør gjøre', 'the heirs with the calculated distribution, the value of the estate and the steps you should take')
     : tr('stegene dere bør gjøre', 'the steps you should take')
   const saving = tr('Lagrer …', 'Saving …')
-  // Prisen for et nytt bo; samme som ESTATE_PRICE_NOK i src/lib/estateCheckout.js (test/lib/estateCheckout.test.js)
+  // Prisen for et nytt bo; samme som ESTATE_PRICE_NOK i src/lib/betaling/estateCheckout.js (test/lib/betaling/estateCheckout.test.js)
   const price = tr('1 990 kr', 'NOK 1,990')
   let body
   if (!embedded) {

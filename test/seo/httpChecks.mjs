@@ -10,7 +10,7 @@ import { PUBLIC_PAGES, SITE_URL, organizationJsonLd, websiteJsonLd, videoJsonLd 
 // JavaScript som lastes før en offentlig side er interaktiv (gzip). Før code splitting: 371 kB. Se test/e2e/chunks.mjs.
 export const JS_BUDGET_GZIP = 175 * 1024
 
-// Forsidens overskrift. Uttrykket i båndet skifter (src/site/Rotator.jsx), så selve teksten står i
+// Forsidens overskrift. Uttrykket i båndet skifter (src/nettsted/Rotator.jsx), så selve teksten står i
 // deler i HTML-en; H1_NAME er det tilgjengelige navnet, som alltid er den samme hele setningen.
 export const H1_NAME = 'Fordel arvegjenstandene med én felles oversikt'
 export const H1_NO = ['Fordel', 'arvegjenstandene', 'med <em>én felles</em> oversikt']
@@ -172,7 +172,7 @@ export async function runHttpChecks(base, { headers = {}, preview = false, fetch
       assert(body.includes(text), `mangler «${text}»`)
     for (const href of ['/slik-fungerer-det', '/om-oss', '/veiviser', '/kontakt', '/personvern', '/logg-inn'])
       assert(body.includes(`href="${href}"`), `lenken til ${href} mangler`)
-    // Stilene til de offentlige sidene ligger i en egen fil (src/site/site.css), ikke i en <style> i siden
+    // Stilene til de offentlige sidene ligger i en egen fil (src/nettsted/site.css), ikke i en <style> i siden
     assert(/<link rel="stylesheet"[^>]+href="\/assets\/[^"]+\.css"/.test(body), 'stilarket mangler')
     assert(!/&gt;|&#x27;/.test(body.match(/<div id="root"[\s\S]*?<\/style>/)?.[0] || ''), 'CSS-en i <style> er HTML-kodet')
     const ld = [...body.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(m => JSON.parse(m[1]))
