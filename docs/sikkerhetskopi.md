@@ -2,7 +2,11 @@
 
 Rutinen for sikkerhetskopi av databasen og filene i Supabase Storage (bilder i `item-images`, dokumenter i `estate-docs`), og for gjenoppretting. Koden ligger i `scripts/backup/`, jobben i `.github/workflows/backup.yml`, testene i `test/scripts/backup/backup.test.js` og `test/db/run.sh`.
 
-**Status:** koden er klar og testet, men **ikke i drift**. Jobben kjører ikke før oppsettet under er gjort. Se «Før første kjøring».
+**Status:** **i drift fra 2026-12-02.** Jobben har kjørt hver natt siden, og hver kopi er gjenopprettet og kontrollert i jobben (se loggen). Gjenstår:
+
+- **Gjenopprettingsøvelsen med nøklene** (begge nøklene, «Gjenopprettingsøvelse» under). Inntil den er gjort, er det vist at kopiene finnes og er hele, men ikke at de kan dekrypteres med nøklene dere har.
+- **`BACKUP_HEARTBEAT_URL`** er ikke satt. Feiler jobben, kommer det en sak, men uteblir den (GitHub dropper eller utsetter den planlagte kjøringen), varsles ingen. GitHub har startet jobben over ni timer etter 02:17 UTC (7. desember: 11:33).
+- **Vedlegg 1** i databehandleravtalen med Hetzner (punkt 3 under).
 
 ## Mål
 
@@ -59,14 +63,16 @@ Utenfor krypteringen er det bare sjekksummer, størrelser, antall og tidspunkter
 
 ## Før første kjøring (engangsoppsett)
 
-1. **Nøkler (offline), bestemt 2026-12-01:** to age-nøkler. Ørjans nøkkel (`age-keygen -o arvklart-backup.key`) oppbevares i passordhvelvet. En papirnøkkel skrives ut og legges i safe/bankboks, og fila slettes. Bård har ikke egen nøkkel, men kan bruke papirnøkkelen. De offentlige nøklene (`age1…`) legges i variabelen `BACKUP_AGE_RECIPIENTS`. Uten minst én privat nøkkel kan ingen kopi leses. Prøv derfor begge nøklene i første øvelse. Skal flere få nøkkel senere, legges den offentlige nøkkelen til i variabelen. Den gjelder bare nye kopier.
+Gjort 2026-12-02, unntatt det som står under «Status» øverst. Punktene står igjen som oppskrift hvis lageret, prosjektet eller nøklene må settes opp på nytt.
+
+1. **Nøkler (offline), bestemt 2026-12-01:** to age-nøkler. Ørjans nøkkel (`age-keygen -o arvklart-backup.key`) oppbevares i passordhvelvet. En papirnøkkel skrives ut og legges i safe/bankboks, og fila slettes. Bård har ikke egen nøkkel, men kan bruke papirnøkkelen. De offentlige nøklene (`age1…`) legges i variabelen `BACKUP_AGE_RECIPIENTS`. Uten minst én privat nøkkel kan ingen kopi leses. Prøv derfor begge nøklene i første øvelse. Begge nøklene er laget og står i variabelen (2026-12-02). Skal flere få nøkkel senere, legges den offentlige nøkkelen til i variabelen. Den gjelder bare nye kopier.
 2. **Lager: Hetzner Object Storage** (valgt 2026-12-01), i et **eget Hetzner Cloud-prosjekt** som bare brukes til sikkerhetskopien. Hetzners S3-nøkler gjelder alle bøttene i prosjektet, så et eget prosjekt er måten å gi nøkkelen tilgang til bare denne bøtta på.
    - Bøtte: privat, i **Nürnberg (`nbg1`)**, valgt 2026-12-01 (Hetzner har også `fsn1` og `hel1`). Endepunktet er `https://nbg1.your-objectstorage.com`, og regionen er `nbg1`.
    - **Object lock** slås på når bøtta opprettes (kan ikke slås på senere, og slår også på versjonering). Standardregel: governance, 7 dager. Da kan ikke en lekket nøkkel slette kopiene for godt.
-   - Livssyklusregel: slett **gamle versjoner etter 7 dager** (kommandoen står i «Hetzner: livssyklusregel» under).
+   - Livssyklusregel: slett **gamle versjoner etter 7 dager**. Kommandoene for denne og standardregelen for object lock står i «Hetzner: regler på bøtta» under. Begge ble satt 2026-12-02.
    - Jobben setter `AWS_REQUEST_CHECKSUM_CALCULATION`/`AWS_RESPONSE_CHECKSUM_VALIDATION=when_required`, fordi nyere `aws` CLI sender sjekksummer som ikke alle S3-kompatible lagre godtar. Gjør det samme når du kjører kommandoene selv.
 3. **Databehandleravtale med Hetzner:** inngått 2026-12-01 (DPA v1.2 med TOM v1.3, lagret utenfor repoet). Behandling bare i EU (§ 3). Kryptering er kundens ansvar (vedlegg 2), og det er løst med age. Hetzner står i personvernerklæringen. Adressen i avtalen er Tertnesgrenden 13 (som Enhetsregisteret). Gjenstår: utfyll vedlegg 1 med hvilke data og personer det gjelder (eller send det skriftlig til Hetzner etter § 10 (2)).
-4. **Database-URL:** Supabase → Connect → *Session pooler* (IPv4; GitHub har ikke IPv6), med postgres-brukeren og passordet. Tilkoblingen må være session pooler fordi fingeravtrykket bruker en midlertidig funksjon. Transaction pooler virker ikke.
+4. **Database-URL:** Supabase → Connect → *Session pooler* (IPv4; GitHub har ikke IPv6), med postgres-brukeren og passordet. Tilkoblingen må være session pooler fordi fingeravtrykket bruker en midlertidig funksjon. Transaction pooler virker ikke. URL-en slutter på `:5432/postgres` (6543 er transaction pooler). Databasepassordet ble tilbakestilt 2026-12-02 for dette og ligger i passordhvelvet; ingenting annet i repoet bruker det (appen og edge-funksjonene bruker API-nøklene).
 5. **GitHub → Settings → Environments → `sikkerhetskopi`:** begrens miljøet til `main`, og legg inn:
 
 | Navn | Type | Innhold |
@@ -80,19 +86,26 @@ Utenfor krypteringen er det bare sjekksummer, størrelser, antall og tidspunkter
 | `BACKUP_AGE_RECIPIENTS` | variabel | de offentlige age-nøklene, med mellomrom |
 | `BACKUP_S3_BUCKET`, `BACKUP_S3_ENDPOINT`, `BACKUP_S3_REGION` | variabel | bøtta; `https://nbg1.your-objectstorage.com`; `nbg1` |
 | `BACKUP_KEEP_DAYS` | variabel | valgfri, standard 30 |
-| `SUPABASE_CLI_VERSION` | variabel | anbefalt: lås til versjonen som er prøvd, f.eks. `3.4.0` |
+| `BACKUP_DUMP_EXCLUDE` | variabel | `-x auth.custom_oauth_providers` (satt 2026-12-02). Produksjonens auth-skjema er nyere enn den lokale Supabase i jobben, så dataene i tabellen passer ikke inn i gjenopprettingstesten. Arvklart bruker bare e-post og passord, så tabellen har ingen data vi trenger. Flere tabeller legges til med mellomrom, bare Supabase-interne (se «Når kopien feiler») |
+| `SUPABASE_CLI_VERSION` | variabel | lås til versjonen som er prøvd: `3.4.0` |
 
-6. **Første kjøring:** Actions → Sikkerhetskopi → *Run workflow*. Følg den, og gjør deretter en øvelse (under) med begge nøklene. Før resultatet i loggen nederst.
+Alt i tabellen er lagt inn unntatt `BACKUP_HEARTBEAT_URL` og `BACKUP_KEEP_DAYS` (standard brukes). `SUPABASE_CLI_VERSION` må være en **variabel**: som secret leses den ikke, og jobben bruker da siste versjon.
+
+6. **Første kjøring:** Actions → Sikkerhetskopi → *Run workflow*. Følg den, og gjør deretter en øvelse (under) med begge nøklene. Før resultatet i loggen nederst. Første kjøring var 2026-12-02 (se loggen); øvelsen gjenstår.
 7. **Personvernerklæringen og founder-tekstene:** gjort 2026-12-01. Hetzner står i listen over databehandlere, og lagringstiden står under «Lagringstid». Founder-panelet og slettedialogen sier 7 dager hos Supabase og inntil 37 dager hos Hetzner.
 
-### Hetzner: livssyklusregel
+### Hetzner: regler på bøtta
 
-Kjøres én gang etter at bøtta er opprettet, med nøklene fra Hetzner:
+Kjøres én gang etter at bøtta er opprettet, med nøklene fra Hetzner.
+
+**`aws` CLI og sjekksummer:** i Codespace (2026-12-02) krasjet `put-object-lock-configuration` med `when_required` inne i `aws` CLI, før noe ble sendt til Hetzner (`argument of type 'NoneType' is not a container or iterable`). Skjer det, kjør kommandoen på nytt med `AWS_REQUEST_CHECKSUM_CALCULATION=when_supported`, eller med `--checksum-algorithm CRC32`. Kontroller alltid med `get-…` etterpå.
 
 ```bash
 export AWS_ACCESS_KEY_ID=… AWS_SECRET_ACCESS_KEY=… AWS_REGION=nbg1
 export AWS_REQUEST_CHECKSUM_CALCULATION=when_required AWS_RESPONSE_CHECKSUM_VALIDATION=when_required
 E=https://nbg1.your-objectstorage.com; B=<bøttenavn>
+aws --endpoint-url $E s3api put-object-lock-configuration --bucket $B --object-lock-configuration \
+  '{"ObjectLockEnabled":"Enabled","Rule":{"DefaultRetention":{"Mode":"GOVERNANCE","Days":7}}}'
 aws --endpoint-url $E s3api put-bucket-lifecycle-configuration --bucket $B --lifecycle-configuration \
   '{"Rules":[{"ID":"gamle-versjoner-7-dager","Status":"Enabled","Filter":{"Prefix":""},"NoncurrentVersionExpiration":{"NoncurrentDays":7},"Expiration":{"ExpiredObjectDeleteMarker":true}}]}'
 aws --endpoint-url $E s3api get-bucket-lifecycle-configuration --bucket $B   # kontroll
@@ -183,6 +196,7 @@ BACKUP_S3_BUCKET=… BACKUP_S3_ENDPOINT=… AWS_ACCESS_KEY_ID=… AWS_SECRET_ACC
 
 | Dato | Kopi | Hvem | Resultat | Tid | Merknad |
 |---|---|---|---|---|---|
+| 2026-12-02 | 2026-12-02T093926Z | jobben (første kjøring i produksjon) | bestått: gjenopprettingstesten i jobben, 28 tabeller, 1 356 rader, 308 filer (919 MB), 25 filer kontrollert | ca. 8 min | ikke en øvelse med nøklene. Første forsøk feilet i gjenopprettingstesten på `auth.custom_oauth_providers`, løst med `BACKUP_DUMP_EXCLUDE`. Nettene 3.–7. desember også grønne (bare nye filer hentes) |
 | 2026-12-01 | (testmiljø) | Claude Code | bestått: to netter (natt 2 hentet bare den nye fila) og øvelsen mot en lokal Supabase (CLI 3.4.0, Postgres 17) med alle migreringene, demoboet og filer i begge bøttene | < 1 min | utviklingstest, ikke produksjon. De første kjøringene fant tre feil som er rettet: interne tabeller som ikke kan gjenopprettes, for vide rettigheter og manglende policyer på filene (se «Felle») |
 
 ## Når kopien feiler
@@ -191,6 +205,7 @@ Saken «Sikkerhetskopien feilet» lenker til kjøringen. Forrige kopi er uendret
 
 - **Gjenopprettingstesten feiler med AVVIK:** dumpen gjenoppretter ikke alt. Les avviket: hvilken tabell eller hvilket regelsett. Ofte har Supabase endret noe i `auth`/`storage`. Legg til unntak i `BACKUP_DUMP_EXCLUDE` (`-x skjema.tabell`) bare for tabeller som ikke er våre data.
 - **`permission denied` under gjenopprettingen:** en ny intern Supabase-tabell. Samme løsning som over.
+- **`column "…" of relation "…" does not exist`** i en `auth`- eller `storage`-tabell: produksjonen har en nyere versjon av Supabase enn den lokale i jobben. Samme løsning som over (slik `auth.custom_oauth_providers` ble lagt til 2026-12-02), eller prøv en nyere `SUPABASE_CLI_VERSION`. Gjelder det en tabell i `public`, er det våre data: ikke utelat den, men finn ut hvorfor.
 - **Tilkobling:** passordet er byttet, eller URL-en er ikke session pooler.
 - **Mange filer kunne ikke hentes:** service role-nøkkelen er byttet, eller Storage er nede.
 - **Ny Supabase CLI** med andre flagg: lås `SUPABASE_CLI_VERSION` til siste versjon som virket.
