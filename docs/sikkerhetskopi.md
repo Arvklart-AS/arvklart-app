@@ -2,9 +2,7 @@
 
 Rutinen for sikkerhetskopi av databasen og filene i Supabase Storage (bilder i `item-images`, dokumenter i `estate-docs`), og for gjenoppretting. Koden ligger i `scripts/backup/`, jobben i `.github/workflows/backup.yml`, testene i `test/scripts/backup/backup.test.js` og `test/db/run.sh`.
 
-**Status:** **i drift fra 2026-12-02.** Jobben har kjørt hver natt siden, og hver kopi er gjenopprettet og kontrollert i jobben (se loggen). Gjenopprettingsøvelsen med begge nøklene er bestått 2026-12-08. Gjenstår:
-
-- **Vedlegg 1** i databehandleravtalen med Hetzner (punkt 3 under).
+**Status:** **i drift fra 2026-12-02.** Jobben har kjørt hver natt siden, og hver kopi er gjenopprettet og kontrollert i jobben (se loggen). Gjenopprettingsøvelsen med begge nøklene er bestått 2026-12-08, og databehandleravtalen med Hetzner har vedlegg 1 fra samme dag. Ingenting av engangsoppsettet gjenstår.
 
 ## Mål
 
@@ -63,7 +61,7 @@ Utenfor krypteringen er det bare sjekksummer, størrelser, antall og tidspunkter
 
 ## Før første kjøring (engangsoppsett)
 
-Gjort 2026-12-02, unntatt det som står under «Status» øverst. Punktene står igjen som oppskrift hvis lageret, prosjektet eller nøklene må settes opp på nytt.
+Gjort 2026-12-02 (vedlegg 1 i databehandleravtalen 2026-12-08). Punktene står igjen som oppskrift hvis lageret, prosjektet eller nøklene må settes opp på nytt.
 
 1. **Nøkler (offline), bestemt 2026-12-01:** to age-nøkler. Ørjans nøkkel (`age-keygen -o arvklart-backup.key`) oppbevares i passordhvelvet. En papirnøkkel skrives ut og legges i safe/bankboks, og fila slettes. Bård har ikke egen nøkkel, men kan bruke papirnøkkelen. De offentlige nøklene (`age1…`) legges i variabelen `BACKUP_AGE_RECIPIENTS`. Uten minst én privat nøkkel kan ingen kopi leses. Prøv derfor begge nøklene i første øvelse. Begge nøklene er laget og står i variabelen (2026-12-02), og begge er prøvd i øvelsen 2026-12-08. Skal flere få nøkkel senere, legges den offentlige nøkkelen til i variabelen. Den gjelder bare nye kopier.
 2. **Lager: Hetzner Object Storage** (valgt 2026-12-01), i et **eget Hetzner Cloud-prosjekt** som bare brukes til sikkerhetskopien. Hetzners S3-nøkler gjelder alle bøttene i prosjektet, så et eget prosjekt er måten å gi nøkkelen tilgang til bare denne bøtta på.
@@ -71,7 +69,7 @@ Gjort 2026-12-02, unntatt det som står under «Status» øverst. Punktene står
    - **Object lock** slås på når bøtta opprettes (kan ikke slås på senere, og slår også på versjonering). Standardregel: governance, 7 dager. Da kan ikke en lekket nøkkel slette kopiene for godt.
    - Livssyklusregel: slett **gamle versjoner etter 7 dager**. Kommandoene for denne og standardregelen for object lock står i «Hetzner: regler på bøtta» under. Begge ble satt 2026-12-02.
    - Jobben setter `AWS_REQUEST_CHECKSUM_CALCULATION`/`AWS_RESPONSE_CHECKSUM_VALIDATION=when_required`, fordi nyere `aws` CLI sender sjekksummer som ikke alle S3-kompatible lagre godtar. Gjør det samme når du kjører kommandoene selv.
-3. **Databehandleravtale med Hetzner:** inngått 2026-12-01 (DPA v1.2 med TOM v1.3, lagret utenfor repoet). Behandling bare i EU (§ 3). Kryptering er kundens ansvar (vedlegg 2), og det er løst med age. Hetzner står i personvernerklæringen. Adressen i avtalen er Tertnesgrenden 13 (som Enhetsregisteret). Gjenstår: utfyll vedlegg 1 med hvilke data og personer det gjelder (eller send det skriftlig til Hetzner etter § 10 (2)).
+3. **Databehandleravtale med Hetzner:** inngått 2026-12-01 og inngått på nytt 2026-12-08 med vedlegg 1 utfylt (DPA v1.2, TOM v1.3, underleverandører v1.3; PDF-en lagret utenfor repoet). Avtalen inngås og endres i kundekontoen (accounts.hetzner.com → DPA): en inngått avtale kan ikke endres, så det lages en ny og den gamle slettes. Behandling bare i EU (§ 3). Kryptering er kundens ansvar (vedlegg 2), og det er løst med age. Hetzner står i personvernerklæringen. Adressen i avtalen er Tertnesgrenden 13 (som Enhetsregisteret). Vedlegg 1 lister typene data (kontoopplysninger, IP-adresser og innloggingsdata, personene i boet, bilder og beskrivelser av gjenstander, fritekst, godkjenninger og fordelingslogg, opplastede dokumenter som kan inneholde særlige kategorier eller fødselsnummer, ordrer uten kortdata) og de registrerte (brukere, arvinger og andre i boet, også uten konto, representanter, avdøde og ansatte). Kommer det nye typer personopplysninger i appen, må vedlegget fornyes.
 4. **Database-URL:** Supabase → Connect → *Session pooler* (IPv4; GitHub har ikke IPv6), med postgres-brukeren og passordet. Tilkoblingen må være session pooler fordi fingeravtrykket bruker en midlertidig funksjon. Transaction pooler virker ikke. URL-en slutter på `:5432/postgres` (6543 er transaction pooler). Databasepassordet ble tilbakestilt 2026-12-02 for dette og ligger i passordhvelvet; ingenting annet i repoet bruker det (appen og edge-funksjonene bruker API-nøklene).
 5. **GitHub → Settings → Environments → `sikkerhetskopi`:** begrens miljøet til `main`, og legg inn:
 
