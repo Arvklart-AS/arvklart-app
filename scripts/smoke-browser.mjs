@@ -3,8 +3,8 @@
 //  - Offentlige sider og innlogging vises; feil passord gir feilmelding (et mislykket innloggingsforsøk med en
 //    adresse som ikke finnes, ...@example.invalid).
 //  - Passordtilbakestilling og invitasjonslenker uten innlogging havner der de skal.
-//  - Demoen: «Prøv demo» åpner demo-boet, og navigering i boet (gjenstand, sveip, arvinger, løsninger,
-//    fordeling, status) virker, også sidene som lastes ved behov. demo-login nullstiller demo-boet, som ved
+//  - Demoen: «Prøv demo» åpner demo-boet, og navigering i boet (gjenstand, «Én og én», arvinger, fordel,
+//    protokoll, status) virker, også sidene som lastes ved behov. demo-login nullstiller demo-boet, som ved
 //    hvert demobesøk.
 //  - Ingen JavaScript-feil, React-feil eller brudd på innholdsreglene (CSP).
 //
@@ -57,6 +57,8 @@ const notBroken = async page => assert(await page.getByText('Siden kunne ikke la
 // ikke en knapp. Den i toppmenyen er alltid synlig, også på smale skjermer.
 // «Bestill her» står ved siden av som konturknapp (btn--linje); demoknappen er den fylte
 const demoKnapp = page => page.locator('.hdr a.btn:not(.btn--linje)')
+// Demostripen øverst i appen; den lange og den korte teksten står begge i DOM-en
+const demoBanner = page => page.locator('.a-demo')
 
 await check('Forsiden «/»: overskrift, demo-knapp og lenker', async page => {
   await page.goto(`${BASE}/`)
@@ -133,29 +135,29 @@ await check('Demo: åpner demo-boet, og navigering i boet virker', async page =>
   await page.goto(`${BASE}/`)
   await demoKnapp(page).click()
   await page.waitForURL(/\/estate\/[0-9a-f-]{36}$/, { timeout: 30000 })
-  await page.getByText(/Du ser på en/).waitFor()
+  await demoBanner(page).waitFor()
   const estate = new URL(page.url()).pathname
   await page.waitForLoadState('networkidle').catch(() => {})
   await notBroken(page)
-  // Gjenstandssiden: kortene i listen er klikkbare; bildet på første kort åpner gjenstanden
-  const card = page.locator('img[alt]:not([alt="Arvklart"])').first()
-  if (await card.count()) {
-    await card.click()
-    await page.waitForURL(/\/item\/[0-9a-f-]{36}$/, { timeout: 15000 })
-    await page.waitForLoadState('networkidle').catch(() => {})
-    await notBroken(page)
-  } else notes.push('ingen gjenstand med bilde i demo-boet; gjenstandssiden ble ikke åpnet')
+  // Gjenstandslisten: navnet på første kort åpner gjenstanden
+  await page.goto(`${BASE}${estate}/gjenstander?vis=alle`)
+  const card = page.locator('.a-card a.a-nm').first()
+  await card.waitFor({ timeout: 20000 })
+  await card.click()
+  await page.waitForURL(/\/item\/[0-9a-f-]{36}$/, { timeout: 15000 })
+  await page.waitForLoadState('networkidle').catch(() => {})
+  await notBroken(page)
   for (const sub of ['swipe', 'heirs', 'conflicts', 'fordeling', 'status']) {
     await page.goto(`${BASE}${estate}/${sub}`)
     await page.waitForLoadState('networkidle').catch(() => {})
     assert(new URL(page.url()).pathname.startsWith(estate), `${sub}: sendt bort fra boet (${page.url()})`)
     await notBroken(page)
-    await page.getByText(/Du ser på en/).waitFor({ timeout: 15000 })
+    await demoBanner(page).waitFor({ timeout: 15000 })
   }
 })
 
 // Demoinnholdet på mobil (20261109210000_demo_content_fixes): hvem den besøkende er, gitaren med bilde, tekstene
-// som var feil, begrunnelsene til Kari og Lars, «Vil ha» med sveip, «Løsningsmetoder», og at en ny demoinnlogging
+// som var feil, begrunnelsene til Kari og Lars, «Vil ha» i «Én og én», «Fordel», og at en ny demoinnlogging
 // nullstiller ønsket uten å ta rettelsene tilbake. Endrer bare demoboet, som hvert demobesøk gjør.
 const DEMO_EST = 'deed0001-0000-0000-0000-000000000001'
 const openDemo = async page => {
@@ -164,9 +166,10 @@ const openDemo = async page => {
   await page.waitForURL(/\/estate\/[0-9a-f-]{36}$/, { timeout: 30000 })
   await page.getByRole('heading', { name: 'Fam. Hansen sitt bo' }).first().waitFor({ timeout: 20000 })
 }
-await check('Demo på mobil: rollen, gitarbildet, tekstene, begrunnelsene, «Vil ha», løsningsmetoder og nullstilling', async page => {
+await check('Demo på mobil: rollen, gitarbildet, tekstene, begrunnelsene, «Vil ha», «Fordel» og nullstilling', async page => {
   await openDemo(page)
-  await page.getByText(/Du er Mona, en av tre arvinger og administrator; Kari og Lars har allerede svart\./).waitFor({ timeout: 15000 })
+  // Den korte demostripen på mobil sier hvem den besøkende er, og at boet er et offentlig eksempel
+  await demoBanner(page).getByText(/Du er Mona \(admin\)\. Offentlig eksempelbo/).waitFor({ timeout: 15000 })
   await page.getByText(/Du har 10 gjenstander du ikke har tatt stilling til/).first().waitFor({ timeout: 15000 })
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'oversikten kan rulles sidelengs')
 
@@ -187,25 +190,27 @@ await check('Demo på mobil: rollen, gitarbildet, tekstene, begrunnelsene, «Vil
   await page.getByText(/Ønsker flere det, tar vi en prat først/).first().waitFor({ timeout: 20000 })
   await page.getByText(/Det hørte alltid til i stua/).first().waitFor()
 
+  // /swipe åpner «Én og én», som fyller skjermen på mobil
   await page.goto(`${BASE}/estate/${DEMO_EST}/swipe`)
-  const want = page.getByRole('button', { name: /^Vil ha/ }).first()
+  const want = page.getByRole('button', { name: 'Vil ha', exact: true }).first()
   await want.waitFor({ timeout: 20000 })
   const box = await want.boundingBox()
   assert(box && box.y + box.height <= page.viewportSize().height, '«Vil ha» krever scrolling på mobil')
   await want.click()
-  await page.getByRole('button', { name: 'Angre', exact: true }).waitFor({ timeout: 15000 })
+  await page.getByLabel('Si hvorfor den betyr noe for deg (valgfritt)').waitFor({ timeout: 15000 })
+  await page.getByRole('button', { name: 'Hopp over' }).click()
   // Valget er lagret: oversikten teller én gjenstand færre
   await page.goto(`${BASE}/estate/${DEMO_EST}`)
   await page.getByText(/Du har 9 gjenstander du ikke har tatt stilling til/).first().waitFor({ timeout: 20000 })
 
   await page.goto(`${BASE}/estate/${DEMO_EST}/conflicts`)
-  await page.getByRole('heading', { name: 'Løsningsmetoder' }).waitFor({ timeout: 20000 })
+  await page.getByRole('heading', { name: 'Fordel', level: 1 }).waitFor({ timeout: 20000 })
   // Administratoren ser enten hva som mangler, eller (når «Vil ha» over gjorde en omstridt gjenstand avklart) metodene
   await page.waitForLoadState('networkidle').catch(() => {})
-  const pendingList = await page.getByText(/mangler å vise interesse eller si nei takk til \d+ gjenstand/).count()
+  const pendingList = await page.getByText(/venter på svar og fordeles ikke ennå|Fordelingen starter når alle har svart/).count()
   const methods = await page.getByText(/Snakk sammen først|Trekk vinner|Loddtrekning/).count()
-  assert(pendingList || methods, '«Løsningsmetoder» viser verken hva som mangler eller metodene')
-  notes.push(`INFO løsningsmetoder: ${methods ? 'metodene vises for den avklarte gjenstanden' : 'viser hva som mangler'}`)
+  assert(pendingList || methods, '«Fordel» viser verken hva som mangler eller metodene')
+  notes.push(`INFO fordel: ${methods ? 'metodene vises for den avklarte gjenstanden' : 'viser hva som mangler'}`)
 
   // Ny demoinnlogging som en ny besøkende (uten økten over): ønsket er nullstilt, rettelsene står
   await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('sb-')) localStorage.removeItem(k) })
@@ -304,7 +309,7 @@ await check('Statistikk: demoen fra forsiden med samtykke laster siden på nytt 
   await page.waitForResponse(r => r.url().startsWith('https://www.googletagmanager.com/gtm.js'), { timeout: 15000 })
   await demoKnapp(page).click()
   await page.waitForURL(/\/estate\/[0-9a-f-]{36}$/, { timeout: 30000 })
-  await page.getByText(/Du ser på en/).waitFor()
+  await demoBanner(page).waitFor()
   const estate = new URL(page.url()).pathname
   await page.waitForTimeout(3000)
   assert(await page.evaluate(() => !window.__arvklartGtm), 'GTM er lastet i demo-boet')

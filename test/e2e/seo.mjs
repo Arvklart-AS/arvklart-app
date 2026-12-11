@@ -2,7 +2,7 @@
 // (test/e2e/staticServer.mjs): forhåndsrendret HTML uten JavaScript, robots.txt og sitemap.xml som filer,
 // noindex på alt som ikke er offentlige sider, én canonical, og at hydreringen ikke endrer noe for brukerne
 // (norsk/engelsk, innlogget/ikke innlogget, demo, innlogging og direkte lenker). Kjøres av test/e2e/run.sh.
-import { BASE, EST, launch, checker, assert, sessionFor, DEMO } from './fixtures.mjs'
+import { BASE, EST, launch, checker, assert, sessionFor, DEMO, demoBanner } from './fixtures.mjs'
 import { PUBLIC_PAGES, SITE_URL } from '../../src/seo/pages.js'
 import { runHttpChecks, H1_NAME } from '../seo/httpChecks.mjs'
 
@@ -264,7 +264,7 @@ await check('Demo: «Prøv demo» fra forsiden «/» åpner demo-boet', async pa
   await page.goto(`${BASE}/`)
   await demoKnapp(page).click()
   await page.waitForURL(`${BASE}/estate/${EST}`)
-  await page.getByText(/Du ser på en/).waitFor()
+  await demoBanner(page).waitFor()
   noErrors(await state())
 }, { loggedIn: false })
 

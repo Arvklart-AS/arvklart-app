@@ -36,6 +36,8 @@ export const sessionFor = (email, meta = {}) => {
 // spørsmålet ikke dekker knappene i testene. null: ikke valgt (test/e2e/analytics.mjs).
 // Demokontoen Mona slik den er etter merkingen: merket app_metadata.arvklart_demo = 'mona' (bare serveren kan sette det).
 // Brukes som setup-valg ({ ...DEMO }) eller med sessionFor(DEMO.email, DEMO.meta).
+// Demostripen øverst i appen (TopBar). Den lange og den korte teksten står begge i DOM-en; CSS-en viser den ene.
+export const demoBanner = page => page.locator('.a-demo')
 export const DEMO = { email: 'mona.demo@arvklart.no', meta: { app_metadata: { provider: 'email', arvklart_demo: 'mona' } } }
 
 export async function setup(browser, { loggedIn = true, viewport = { width: 390, height: 844 }, textSize = null, fixtures = {}, rpc = {}, email = null, meta = null, consent = 'denied', resetLang = true } = {}) {

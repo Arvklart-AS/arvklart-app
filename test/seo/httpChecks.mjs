@@ -181,15 +181,15 @@ export async function runHttpChecks(base, { headers = {}, preview = false, fetch
 
   await check('De nye undersidene uten JavaScript: overskrift, hovedinnhold og brødsmule', async () => {
     for (const [path, h1, tekst] of [
-      ['/slik-fungerer-det', 'Slik fordeler dere innbo med <em>Arvklart</em>', 'Finn en <em>fordeling</em>'],
-      ['/om-oss', 'Teamet bak <em>Arvklart</em>', 'Slik begynte det.'],
-      ['/kontakt', 'Hva kan vi hjelpe deg <em>med</em>?', 'admin@arvklart.no'],
+      ['/slik-fungerer-det', 'Slik fordeler dere innbo med Arvklart', 'Finn en fordeling'],
+      ['/om-oss', 'Teamet bak Arvklart', 'De fire bak Arvklart'],
+      ['/kontakt', 'Hva kan vi hjelpe deg med?', 'admin@arvklart.no'],
     ]) {
       const r = await get(path)
       assert(r.status === 200, `${path}: status ${r.status}`)
       assert(r.body.includes(h1), `${path}: mangler overskriften`)
       assert(r.body.includes(tekst), `${path}: mangler hovedinnholdet`)
-      assert(r.body.includes('<nav class="crumb"'), `${path}: mangler brødsmulen`)
+      assert(/<nav class="[^"]*\bcrumb\b[^"]*" aria-label="Du er her"/.test(r.body), `${path}: mangler brødsmulen`)
       assert(r.body.includes(`<link rel="canonical" href="${SITE_URL}${path}" />`), `${path}: canonical mangler eller peker feil`)
       const note = notNoindexed(path, r)
       if (note) return note

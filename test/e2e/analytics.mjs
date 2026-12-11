@@ -2,7 +2,7 @@
 // bygde nettstedet med hodene fra vercel.json (CSP-en gjelder). Google simuleres: gtm.js er et lite skript som sender
 // til google-analytics.com, så testen viser at innholdsreglene slipper gjennom det GA4 trenger. Kjøres av run.sh.
 import { createRequire } from 'node:module'
-import { BASE, EST, launch, checker, assert, session, sessionFor, DEMO } from './fixtures.mjs'
+import { BASE, EST, launch, checker, assert, session, sessionFor, DEMO, demoBanner } from './fixtures.mjs'
 
 const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js')
 const browser = await launch()
@@ -103,7 +103,7 @@ await check('«Avslå»: ingenting fra Google, heller ikke etter ny lasting', as
   await page.goto(`${BASE}/`)
   await banner(page).getByRole('button', { name: 'Avslå' }).click()
   await page.reload()
-  await page.locator('.hdr a.btn').waitFor()
+  await page.locator('.hdr a.btn:not(.hdr__bestill)').waitFor()
   await page.waitForTimeout(800)
   assert(await banner(page).count() === 0, 'spørsmålet vises igjen etter «Avslå»')
   assert(w.google.length === 0, `hentet fra Google: ${w.google}`)
@@ -141,9 +141,9 @@ await check('Med samtykke: demoen fra forsiden laster siden på nytt uten GTM, s
   const w = await watch(page)
   await page.goto(`${BASE}/`)
   await page.waitForFunction(() => window.__gtmStub === true)
-  await page.locator('.hdr a.btn').click()
+  await page.locator('.hdr a.btn:not(.hdr__bestill)').click()
   await page.waitForURL(`${BASE}/estate/${EST}`, { timeout: 15000 })
-  await page.getByText(/Du ser på en/).waitFor()
+  await demoBanner(page).waitFor()
   await page.waitForTimeout(800)
   assert(await page.evaluate(() => !window.__arvklartGtm && !window.__gtmStub), 'GTM er fortsatt lastet i demo-boet')
   assert(w.gtm().length === 1, `gtm.js hentet ${w.gtm().length} ganger (bare på forsiden)`)
@@ -170,7 +170,7 @@ await check('Trekk tilbake på /personvern: informasjonskapslene slettes, og GTM
   assert(await page.evaluate(() => !window.__arvklartGtm), 'GTM er fortsatt lastet')
   const loads = w.gtm().length
   await page.goto(`${BASE}/`)
-  await page.locator('.hdr a.btn').waitFor()
+  await page.locator('.hdr a.btn:not(.hdr__bestill)').waitFor()
   await page.waitForTimeout(600)
   assert(w.gtm().length === loads, 'GTM lastet etter at samtykket ble trukket tilbake')
   await page.goto(`${BASE}/personvern#informasjonskapsler`)
