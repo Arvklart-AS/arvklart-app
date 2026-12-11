@@ -1,43 +1,39 @@
-// Det mørke uttrykket i den innloggede appen, som på arvklart.no. Fargene er fra fargepaletten «Landingssiden
-// (mørk)», pluss Granskog. Oversikten og gjenstandslisten bruker klassene i estateThemeCss.js; de andre sidene
-// har fargene i inline style.
+// Det lyse uttrykket i den innloggede appen (app-designet fra 11.12.2026): lys lin og skoggrønn silke, blekk til
+// tekst og teak til overlinjene. Komponentene og stegsidene bruker klassene i appCss.js; resten av sidene har
+// fargene i inline style.
 //
 // Denne filen er liten med vilje: App.jsx bruker den, og den havner da i hovedfilen som også lastes på de
-// offentlige sidene. CSS-en for sidene ligger i estateThemeCss.js, som bare lastes med bo-sidene.
+// offentlige sidene. CSS-en for sidene ligger i appCss.js, som lastes med toppfeltet.
 
 export const C = {
-  natt: '#1F221E',      // bakgrunn
-  jord: '#3A3129',      // merket «vil ha» på kortene
-  granskog: '#2F4A43',  // mørk grønn flate (demobanneret)
-  flate: '#272A25',     // kort og grupper (Natt løftet litt)
-  flateHoy: '#30342D',  // dialoger, menyer, bokser og bildebakgrunn
-  lin: '#F2EEE6',       // tekst og knappekanter
-  linDempet: '#B9B4A8', // sekundærtekst (8,5:1 mot Natt)
-  linje: 'rgba(242, 238, 230, 0.4)',  // feltkanter (3,4:1 mot Natt)
-  kant: 'rgba(242, 238, 230, 0.14)',  // hårstreker, bare pynt
-  mose: '#9DAA8C',      // aksent og fokusring (6,9:1 mot Natt)
-  messing: '#C79A6B',   // Messing lys: overlinjene (som på nettsiden)
-  ordfarge: '#D7BA9A',  // fremhevet ord i en stor overskrift (som «arvegjenstandene» på forsiden)
-  rust: '#E08A7A',      // sletting og feil
+  lin: '#ECF0E2',       // bakgrunn
+  hvit: '#F7F6EF',      // kort og flater
+  felt: '#FBFAF6',      // skjemafelt og innfelte bokser
+  flateHoy: '#EEF0E5',  // bokser i kort, menyer og bildebakgrunn
+  silke: '#E2EACD',     // bilde mangler, merkelapper
+  skog: '#24392A',      // fylte knapper og det som er valgt
+  smaragd: '#2F573E',   // «ferdig», aksent og fokusring (6,9:1 mot lin)
+  blekk: '#2A1D14',     // tekst
+  dempet: '#4F463A',    // sekundærtekst (8:1 mot lin)
+  teak: '#654527',      // overlinjene og «venter på deg»
+  rust: '#9A3B2E',      // sletting og feil
+  lys: '#F4F2EB',       // tekst på mørk flate
+  kant: 'rgba(42, 29, 20, 0.16)',  // hårstreker, bare pynt
+  linje: 'rgba(42, 29, 20, 0.55)', // feltkanter (3:1)
 }
 
-// Hele den innloggede appen har det mørke uttrykket. Unntakene er sidene som også vises for utloggede og har sitt
-// eget lyse oppsett: forsiden, veiviseren, personvern, kontakt, guidene, invitasjonen, nytt passord og founder.
+// Sidene som også vises for utloggede, har sitt eget lyse oppsett med produktpaletten (papir #F5F2EB): forsiden,
+// veiviseren, personvern, kontakt, guidene, invitasjonen, nytt passord og founder. Resten er appen (.app-lys).
 export const isLightAppPath = pathname =>
-  pathname === '/' || /^\/(veiviser|personvern|kontakt|guider|join|nytt-passord|founder|home)(\/|$)/.test(pathname) ||
+  pathname === '/' || /^\/(veiviser|personvern|kontakt|guider|join|nytt-passord|founder|home|slik-fungerer-det|om-oss)(\/|$)/.test(pathname) ||
   /^\/estate\/[^/]+\/guide\/?$/.test(pathname)
 
-// Global CSS for det mørke uttrykket i appen (som arvklart.no): Bodoni Moda fra /fonter (som src/nettsted/site.css),
-// fokusring i Mose, mørke skjemafelt, et svakt, varmt lys øverst med tynne rammelinjer på brede skjermer, og
-// rullemarg under det faste toppfeltet.
-// Fargene på hver side står i sidene selv.
-export const appDarkCss = `
+// Grunnen for appen: Bodoni Moda fra /fonter (som src/nettsted/site.css), silkebakgrunnen, blekk som tekst,
+// fokusring i smaragd og rullemarg under det faste toppfeltet. Resten står i appCss.js.
+export const appBaseCss = `
 @font-face{font-family:'Bodoni Moda';font-style:normal;font-weight:400 700;font-display:swap;src:url('/fonter/bodoni-moda-400-latin.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2122,U+2212}
-.app-mork{color:#F2EEE6;color-scheme:dark;font-optical-sizing:none;background:radial-gradient(1100px 520px at 50% -6%,rgba(199,154,107,.10),transparent 62%) no-repeat,#1F221E}
-@media (min-width:80rem){.app-mork{background:radial-gradient(1100px 520px at 50% -6%,rgba(199,154,107,.10),transparent 62%) no-repeat,linear-gradient(90deg,transparent calc(50% - 38rem - 1px),rgba(242,238,230,.07) calc(50% - 38rem - 1px),rgba(242,238,230,.07) calc(50% - 38rem),transparent calc(50% - 38rem),transparent calc(50% + 38rem),rgba(242,238,230,.07) calc(50% + 38rem),rgba(242,238,230,.07) calc(50% + 38rem + 1px),transparent calc(50% + 38rem + 1px)),#1F221E}}
-/* Toppfeltet står fast øverst: det som rulles frem eller får fokus, skal ikke havne under det (WCAG 2.4.11) */
+.app-lys{min-height:100vh;color:#2A1D14;color-scheme:light;font-optical-sizing:none;background:radial-gradient(46% 38% at 18% 42%,rgba(250,249,243,.95),rgba(250,249,243,0)) 0 0/100% 1500px repeat-y,radial-gradient(40% 34% at 86% 58%,rgba(210,222,186,.75),rgba(210,222,186,0)) 0 520px/100% 1800px repeat-y,radial-gradient(160% 70% at 120% 50%,rgba(255,255,255,0) 54%,rgba(255,255,255,.5) 60%,rgba(255,255,255,0) 67%) 0 0/100% 2300px repeat-y,#ECF0E2}
 html:has(.app-shell){scroll-padding-top:72px}
-.app-mork :focus-visible{outline-color:#9DAA8C}
-.app-mork input::placeholder,.app-mork textarea::placeholder{color:rgba(185,180,168,.75)}
-.app-mork option{background:#30342D;color:#F2EEE6}
+.app-lys :focus-visible{outline-color:#2F573E}
+.app-lys input::placeholder,.app-lys textarea::placeholder{color:rgba(79,70,58,.8)}
 `

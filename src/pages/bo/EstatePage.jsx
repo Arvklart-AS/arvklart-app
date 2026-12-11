@@ -1,173 +1,79 @@
-import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { useEstateData } from '../../hooks/useEstateData'
-import { buildRemainingSteps } from '../../lib/bo/estateProgress'
-import { overviewCounts, recommendation, overviewGroups } from '../../lib/bo/estateOverview'
-import { darkCss } from '../../lib/utseende/estateThemeCss'
+import { useEstateStatus } from '../../hooks/useEstateStatus'
 import { L, locale } from '../../lib/oversettelse/lang'
 import { APP_HOME } from '../../lib/navigasjon/routes'
 
-// Oversikten i et bo. Den svarer bare på «hva vil du gjøre?»:
-//  1. Hvor langt boet har kommet (én linje).
-//  2. «Anbefalt nå»: det viktigste for denne brukeren akkurat nå, med én knapp.
-//  3. Tre nummererte nedtrekksgrupper (Gjenstander, Fordeling, Arvinger) med lenker videre til egne sider, i samme
-//     stil som «Før dere begynner» på arvklart.no. «Praktisk» (aside) står for seg under, uten nummer, så den ikke
-//     leses som et fjerde steg i fordelingen.
-// Gjenstandene med bilder, søk, filter og analyse ligger på /estate/:id/gjenstander (EstateItemsPage).
-// Hva som vises for administrator, arving og demo, bestemmes i src/lib/bo/estateOverview.js.
+// Oversikten i et bo (app-designet fra 11.12.2026): de fire stegene (Bo og familie, Gjenstander, Fordel, Protokoll
+// og godkjenning) som store rader, der steget dere er på er mørkt («Her er dere nå»), og «Ditt neste steg» med én
+// knapp. Stegene og statusen kommer fra src/lib/bo/estateSteps.js og estateOverview.js (useEstateStatus), de samme
+// som fremdriftslinjen øverst på stegsidene og statuspanelet bak navneknappen viser.
+// «Praktisk» (sjekkliste, oppgaver, dokumenter, veiviser) ligger i toppfeltet, og «Administrer boet» her øverst.
 export default function EstatePage({ session, isDemo }) {
   const { id } = useParams()
-  const userId = session.user.id
-  const { loading, estate, items, myRole, extras, proposal } = useEstateData(id, userId, { withProgress: true })
-  const [openGroups, setOpenGroups] = useOpenGroups(id)
+  const status = useEstateStatus(id, session.user.id, { isDemo })
+  const { loading, estate, steps, current, next, isAdmin } = status
 
   if (loading) return <Message>{L('Laster…', 'Loading…')}</Message>
   if (!estate) return <Message>{L('Fant ikke boet. Det kan være slettet, eller du er ikke medlem.', 'Estate not found. It may have been deleted, or you are not a member.')}</Message>
 
-  const isAdmin = myRole === 'admin'
-  const counts = overviewCounts({ items, userId, extras })
-  const steps = extras ? buildRemainingSteps({ estateId: id, userId, items, ...extras, proposal }) : null
-  const next = recommendation({ estateId: id, estate, counts, steps, isAdmin, isDemo })
-  const groups = overviewGroups({ estateId: id, counts, steps, isAdmin, isDemo })
-  const progress = counts.total ? Math.round(counts.assigned / counts.total * 100) : 0
-
   return (
-    <div className="bo-mork">
-      <style>{darkCss}</style>
-      <div className="bo-side">
-        {/* Demoen har bare ett bo, og kan ikke administreres (notForDemo i App.jsx) */}
-        {!isDemo && (
-          <div className="bo-topplinje">
-            <Link to={APP_HOME} className="bo-lenke">{L('← Alle bo', '← All estates')}</Link>
-            {isAdmin && <Link to={`/estate/${id}/admin`} className="bo-lenke">{L('Administrer boet', 'Manage the estate')}</Link>}
-          </div>
-        )}
+    <div className="a-side a-smal">
+      {/* Demoen har bare ett bo, og kan ikke administreres (notForDemo i App.jsx) */}
+      {!isDemo && (
+        <div className="a-lnk">
+          <Link to={APP_HOME}>{L('← Alle bo', '← All estates')}</Link>
+          {isAdmin && <Link to={`/estate/${id}/admin`}>{L('Administrer boet', 'Manage the estate')}</Link>}
+        </div>
+      )}
 
-        <header className="bo-hode">
-          <p className="bo-overlinje">{L('Ditt bo', 'Your estate')}</p>
-          <h1>{estate.name}</h1>
-          {estate.description && <p className="bo-ingress">{estate.description}</p>}
-          <p className="bo-status">
-            {counts.total > 0 && <span className="bo-spor" aria-hidden="true"><span style={{ width: `${progress}%` }} /></span>}
-            <span>
-              {counts.total > 0
-                ? L(`${counts.assigned} av ${counts.total} gjenstander fordelt`, `${counts.assigned} of ${counts.total} items distributed`)
-                : L('Ingen gjenstander ennå', 'No items yet')}
-              {counts.members !== null && ` · ${counts.members} ${counts.members === 1 ? L('medlem', 'member') : L('medlemmer', 'members')}`}
-            </span>
-          </p>
-        </header>
-
-        {estate.status === 'closed' && (
-          <p className="bo-melding">
-            {L('Boet er avsluttet', 'This estate is closed')}
-            {estate.closed_at && ` (${new Date(estate.closed_at).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })})`}.{' '}
-            {L('Det oppbevares med bilder og dokumenter til det slettes. Det finnes ingen automatisk sletting; administratoren kan be Arvklart slette boet.', 'It is kept with its photos and documents until it is deleted. There is no automatic deletion; the administrator can ask Arvklart to delete the estate.')}
-          </p>
-        )}
-
-        {next && (
-          <section className="bo-anbefalt" aria-labelledby="anbefalt-tittel">
-            <div className="tekst">
-              <p className="bo-overlinje">{L('Anbefalt nå', 'Recommended now')}</p>
-              <h2 id="anbefalt-tittel"><Emphasize text={next.title} /></h2>
-              {next.text && <p>{next.text}</p>}
-            </div>
-            <Link to={next.path} className="bo-knapp fylt">{next.action} →</Link>
-          </section>
-        )}
-
-        <section aria-labelledby="valg-tittel" className="bo-valgseksjon">
-          <p className="bo-overlinje">{L('Alt i boet', 'Everything in the estate')}</p>
-          <h2 id="valg-tittel" className="bo-stor">{L('Hva vil du gjøre?', 'What do you want to do?')}</h2>
-          <div className="bo-grupper">
-            {groups.filter(g => !g.aside).map((group, n) => (
-              <Group key={group.key} group={group} nr={String(n + 1).padStart(2, '0')} openGroups={openGroups} setOpenGroups={setOpenGroups} />
-            ))}
-          </div>
-          {groups.some(g => g.aside) && (
-            <div className="bo-ekstra">
-              <p className="bo-ekstra-tekst">{L('Ved siden av fordelingen, når det passer. Ikke et steg dere må gjennom.', 'Alongside the distribution, whenever it suits you. Not a step you have to go through.')}</p>
-              <div className="bo-grupper">
-                {groups.filter(g => g.aside).map(group => (
-                  <Group key={group.key} group={group} aside openGroups={openGroups} setOpenGroups={setOpenGroups} />
-                ))}
-              </div>
-            </div>
-          )}
-        </section>
+      <div>
+        <p className="a-eye">{L('Ditt bo', 'Your estate')}</p>
+        <h1 className="a-h1">{estate.name}</h1>
+        {estate.description && <p className="a-intro">{estate.description}</p>}
       </div>
+
+      {estate.status === 'closed' && (
+        <p className="a-box">
+          {L('Boet er avsluttet', 'This estate is closed')}
+          {estate.closed_at && ` (${new Date(estate.closed_at).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })})`}.{' '}
+          {L('Det oppbevares med bilder og dokumenter til det slettes. Det finnes ingen automatisk sletting; administratoren kan be Arvklart slette boet.', 'It is kept with its photos and documents until it is deleted. There is no automatic deletion; the administrator can ask Arvklart to delete the estate.')}
+        </p>
+      )}
+
+      <nav className="a-steps" aria-label={L('Stegene i boet', 'The steps in the estate')}>
+        {steps.map((s, i) => {
+          const cur = i + 1 === current, done = i + 1 < current
+          return (
+            <Link key={s.key} to={s.path} className={cur ? 'a-grp cur' : 'a-grp'} aria-current={cur ? 'step' : undefined}>
+              <span className="a-n">{s.n}</span>
+              <span>
+                <span className="a-gt">{s.title}</span>
+                <span className="a-gd">{s.desc}</span>
+                <span className="a-vh">{s.status.text}</span>
+              </span>
+              {cur ? <span className="a-st here">{L('HER ER DERE NÅ', 'YOU ARE HERE')}</span>
+                : done ? <span className="a-st">{L('✓ Ferdig', '✓ Done')}</span>
+                : <span className="a-st">{L('Venter', 'Waiting')}</span>}
+              <span className="a-ar" aria-hidden="true">→</span>
+            </Link>
+          )
+        })}
+      </nav>
+
+      {next && (
+        <section className="a-next" aria-labelledby="neste-tittel">
+          <div>
+            <p className="a-lab">{L('Ditt neste steg', 'Your next step')}</p>
+            <h2 id="neste-tittel">{next.title}</h2>
+          </div>
+          <Link to={next.path} className="a-btn">{next.action} →</Link>
+        </section>
+      )}
+      <p className="a-note"><Link to={`/estate/${id}/status`}>{L('Se alt som gjenstår før boet er fordelt', 'See everything that remains before the estate is distributed')}</Link></p>
     </div>
   )
-}
-
-// Én nedtrekksgruppe. Stegene har nummer; en gruppe ved siden av (aside) har ikke det, og er litt mindre.
-function Group({ group, nr, aside = false, openGroups, setOpenGroups }) {
-  return (
-    <details className={aside ? 'bo-gruppe ekstra' : 'bo-gruppe'} open={!!openGroups[group.key]}
-      onToggle={e => setOpenGroups(group.key, e.currentTarget.open)}>
-      <summary>
-        <span className="bo-nr" aria-hidden="true">{aside ? '' : nr}</span>
-        <span>
-          <span className="tittel">{group.title}</span>
-          <span className="beskrivelse">{group.desc}</span>
-        </span>
-        <span className="bo-hint">{group.hint}</span>
-        <span className="bo-pluss" aria-hidden="true" />
-      </summary>
-      <ul className="bo-valg">
-        {group.links.map(link => (
-          <li key={link.key}>
-            <Link to={link.path}>
-              <span>
-                <span className="navn">{link.title}</span>
-                <span className="forklaring">{link.desc}</span>
-              </span>
-              <Count link={link} />
-              <span className="til" aria-hidden="true">→</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </details>
-  )
-}
-
-// Tallet til høyre på en lenke: uthevet når noe venter på deg, ellers nøytralt
-function Count({ link }) {
-  if (link.badge > 0) return <span className="bo-tall venter">{link.badge}</span>
-  if (link.countLabel) return <span className="bo-tall noytral">{link.countLabel}</span>
-  if (link.count !== undefined && link.count !== null) return <span className="bo-tall noytral">{link.count}</span>
-  return <span />
-}
-
-// Hvilke grupper som er åpne, husket i fanen per bo. «Gjenstander» er åpen første gang.
-function useOpenGroups(estateId) {
-  const key = `bo_grupper_${estateId}`
-  const [open, setOpen] = useState(() => {
-    try { return JSON.parse(sessionStorage.getItem(key)) || { gjenstander: true } } catch { return { gjenstander: true } }
-  })
-  const set = (group, isOpen) => setOpen(prev => {
-    if (!!prev[group] === isOpen) return prev
-    const next = { ...prev, [group]: isOpen }
-    try { sessionStorage.setItem(key, JSON.stringify(next)) } catch { /* privat modus: huskes ikke */ }
-    return next
-  })
-  return [open, set]
 }
 
 function Message({ children }) {
-  return (
-    <div className="bo-mork">
-      <style>{darkCss}</style>
-      <p role="status" className="bo-dempet" style={{ padding: '80px 16px', textAlign: 'center' }}>{children}</p>
-    </div>
-  )
-}
-
-// Tallet i en overskrift («Du har 4 gjenstander …») fremheves i ordfargen, som ordene i store overskrifter på nettsiden
-function Emphasize({ text }) {
-  const m = /\d+/.exec(text)
-  if (!m) return text
-  return <>{text.slice(0, m.index)}<span className="bo-ord">{m[0]}</span>{text.slice(m.index + m[0].length)}</>
+  return <div className="a-side a-smal"><p role="status" className="a-empty" style={{ padding: '80px 0', textAlign: 'center' }}>{children}</p></div>
 }

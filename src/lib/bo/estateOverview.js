@@ -43,7 +43,7 @@ export function recommendation({ estateId, estate, counts, steps, isAdmin, isDem
       key: 'add',
       title: L('Legg inn det som er i boet', 'Add what is in the estate'),
       text: L('Ta bilder av gjenstandene, rom for rom. Arvklart foreslår navn, kategori og verdi.', 'Take photos of the items, room by room. Arvklart suggests a name, category and value.'),
-      path: `${base}/add-many`,
+      path: `${base}/legg-til`,
       action: L('Legg til gjenstander', 'Add items'),
     }
   }
@@ -58,7 +58,7 @@ export function recommendation({ estateId, estate, counts, steps, isAdmin, isDem
       key: 'decide',
       title: L(`Du har ${items(counts.myUndecided)} du ikke har tatt stilling til`, `You have ${items(counts.myUndecided)} you have not decided on`),
       text: L('Si ja eller nei takk til hver av dem, så kan fordelingen starte.', 'Say yes or no thanks to each of them so the distribution can start.'),
-      path: `${base}/swipe`,
+      path: `${base}/gjenstander?vis=venter&visning=en`,
       action: L('Gå gjennom nå', 'Review now'),
     }
   }
