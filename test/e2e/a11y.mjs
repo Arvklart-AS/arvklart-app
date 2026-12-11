@@ -10,7 +10,7 @@ async function audit(page, path, ready) {
   await page.getByText(ready).first().waitFor({ timeout: 15000 })
   await page.addScriptTag({ path: AXE })
   return page.evaluate(async () => {
-    await Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))) // mål fargene etter inn-animasjonen
+    await Promise.all(document.getAnimations().filter(a => Number.isFinite(a.effect?.getComputedTiming().endTime)).map(a => a.finished.catch(() => {}))) // mål fargene etter inn-animasjonen (de langsomme bakgrunnene går i det uendelige)
     const r = await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })
     return r.violations.filter(v => ['serious', 'critical'].includes(v.impact))
       .map(v => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')}`)
@@ -24,11 +24,13 @@ const PAGES = [
   { path: '/om-oss', ready: /Brukeropplevelse og piloter/, loggedIn: false },
   { path: '/kontakt', ready: /Tre steder du finner svar/, loggedIn: false },
   { path: '/', ready: 'Testbo' },
-  { path: `/estate/${EST}`, ready: 'Hva vil du gjøre?' }, // oversikten (mørk)
-  { path: `/estate/${EST}/gjenstander`, ready: 'Gyngestol' }, // gjenstandslisten (mørk)
+  { path: `/estate/${EST}`, ready: 'Ditt neste steg' }, // oversikten
+  { path: `/estate/${EST}/gjenstander?vis=alle`, ready: 'Gyngestol' }, // gjenstandslisten
+  { path: `/estate/${EST}/gjenstander?visning=en`, ready: 'Gyngestol' }, // «Én og én»
   { path: `/estate/${EST}/gjenstander?visning=analyse`, ready: 'Gjenstander per kategori' },
   { path: `/estate/${EST}/item/${ITEM}`, ready: 'Gyngestol' },
-  { path: `/estate/${EST}/swipe`, ready: 'Gyngestol' },
+  { path: `/estate/${EST}/legg-til`, ready: 'Hva vil du legge til?' },
+  { path: `/estate/${EST}/praktisk`, ready: /Arveoppgjøret i tre faser/ },
   { path: `/estate/${EST}/heirs`, ready: 'Kari' },
   { path: `/estate/${EST}/admin`, ready: 'Inviter arvingene' },
   { path: `/estate/${EST}/status`, ready: /Hva gjenstår/ },
@@ -63,7 +65,7 @@ await check('axe: «Hva AI-en så» på gjenstandssiden', async page => {
   await page.getByText('Sett på bildet').waitFor()
   await page.addScriptTag({ path: AXE })
   const v = await page.evaluate(async () => {
-    await Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))) // mål fargene etter inn-animasjonen
+    await Promise.all(document.getAnimations().filter(a => Number.isFinite(a.effect?.getComputedTiming().endTime)).map(a => a.finished.catch(() => {}))) // mål fargene etter inn-animasjonen (de langsomme bakgrunnene går i det uendelige)
     const r = await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })
     return r.violations.filter(v => ['serious', 'critical'].includes(v.impact)).map(v => `${v.id}: ${v.nodes.slice(0, 2).map(n => n.target.join(' ')).join(' | ')}`)
   })
@@ -77,7 +79,10 @@ await check('axe: «Sammenlign med markedet» åpnet, med skjemaet for en ny sam
   await page.getByLabel('Hva er det?').waitFor()
   await page.addScriptTag({ path: AXE })
   const v = await page.evaluate(async () => {
-    await Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))) // mål fargene etter inn-animasjonen
+    // Toppfeltet er klebrig: rullet ned til skjemaet dekker det knappene som står øverst i vinduet akkurat da,
+    // og target-size ville målt dem som skjult. Mål fra toppen av siden.
+    window.scrollTo(0, 0)
+    await Promise.all(document.getAnimations().filter(a => Number.isFinite(a.effect?.getComputedTiming().endTime)).map(a => a.finished.catch(() => {}))) // mål fargene etter inn-animasjonen (de langsomme bakgrunnene går i det uendelige)
     const r = await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })
     return r.violations.filter(v => ['serious', 'critical'].includes(v.impact)).map(v => `${v.id}: ${v.nodes.slice(0, 2).map(n => n.target.join(' ')).join(' | ')}`)
   })
@@ -143,9 +148,21 @@ for (const p of PAGES) {
         for (let n = el; n; n = n.parentElement) if (n.tagName === 'DETAILS' && !n.open) return true
         return false
       }
+      // Bare teksten selv teller: knapper og lenker har usynlige, større trykkflater (::after med negativ inset)
+      // og pyntepunkter som stikker utenfor boksen med vilje. De gjør scrollWidth større uten at noe er kuttet.
+      const tekstForBred = el => {
+        const box = el.getBoundingClientRect(), right = box.left + el.clientLeft + el.clientWidth
+        const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), r = document.createRange()
+        for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+          if (!n.textContent.trim()) continue
+          r.selectNodeContents(n)
+          if ([...r.getClientRects()].some(q => q.width && q.right > right + 2)) return true
+        }
+        return false
+      }
       const cut = [...document.querySelectorAll('button, a, label, p, span, h1, h2, h3, li')]
         .filter(el => el.offsetParent && el.textContent.trim() && el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 2
-          && !['auto', 'scroll'].includes(getComputedStyle(el).overflowX) && !medVilje(el))
+          && !['auto', 'scroll'].includes(getComputedStyle(el).overflowX) && !medVilje(el) && tekstForBred(el))
         .slice(0, 3).map(el => el.textContent.trim().slice(0, 30))
       return { root, wide, cut }
     })
