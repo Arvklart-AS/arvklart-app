@@ -11,4 +11,4 @@
 | Undermappe | Innhold |
 |------------|---------|
 | `gjenstander/` | Gjenstandslisten, gjenstandssiden, legg til og rediger |
-| `fordeling/` | Løsningsmetoder, «Ingen vil ha» og fordelingen med godkjenning |
+| `fordeling/` | «Fordel» (steg 3), «Ingen vil ha» og protokollen med godkjenning (steg 4) |
