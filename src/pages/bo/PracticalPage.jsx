@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router-dom'
 import { useEstateStatus } from '../../hooks/useEstateStatus'
 import { overviewGroups } from '../../lib/bo/estateOverview'
-import { L } from '../../lib/oversettelse/lang'
+import { L, locale } from '../../lib/oversettelse/lang'
 import { Back } from '../../components/felles/Steps'
 
 // «Praktisk» (lenken i toppfeltet inne i et bo): det som ligger ved siden av de fire stegene, når det passer.
@@ -32,10 +32,11 @@ export default function PracticalPage({ session, isDemo }) {
 
       <nav className="a-steps" aria-label={L('Praktisk', 'Practical')}>
         {links.map(l => (
-          <Link key={l.key} className="a-grp" to={l.path}>
+          // Lenken heter det som står som tittel. Teksten under og tallet står utenfor navnet og leses som beskrivelse
+          <Link key={l.key} className="a-grp" to={l.path} aria-describedby={`pr-${l.key}-d pr-${l.key}-r`}>
             <span className="a-n"><svg className="a-pi2" viewBox="0 0 16 16" aria-hidden="true">{ICON[l.key]}</svg></span>
-            <span><span className="a-gt">{l.title}</span><span className="a-gs2">{l.desc}</span></span>
-            <span className={l.countLabel ? 'a-st here' : 'a-st'}>{l.countLabel ? l.countLabel.toLocaleUpperCase('nb') : ''}</span>
+            <span><span className="a-gt">{l.title}</span><span className="a-gs2" id={`pr-${l.key}-d`} aria-hidden="true">{l.desc}</span></span>
+            <span className={l.countLabel ? 'a-st here' : 'a-st'} id={`pr-${l.key}-r`} aria-hidden="true">{l.countLabel ? l.countLabel.toLocaleUpperCase(locale()) : ''}</span>
             <span className="a-ar" aria-hidden="true">→</span>
           </Link>
         ))}

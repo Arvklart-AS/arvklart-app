@@ -162,18 +162,21 @@ export default function EstatesPage({ session, profile, onToast }) {
             {estates.map((e, i) => {
               const est = e.estates
               const role = e.role === 'admin' ? L('Administrator', 'Administrator') : L('Medlem', 'Member')
+              // Lenken heter det boet heter. Dato og rolle står utenfor navnet og leses som beskrivelse
+              // (aria-describedby leser også det som er skjult med aria-hidden)
+              const ref = `bo-${e.estate_id}`
               return (
-                <Link key={e.estate_id} className="a-grp" to={`/estate/${e.estate_id}`}>
-                  <span className="a-n">
+                <Link key={e.estate_id} className="a-grp" to={`/estate/${e.estate_id}`} aria-describedby={`${ref}-d ${ref}-r`}>
+                  <span className="a-n" aria-hidden="true">
                     {est?.branding_color ? <span className="a-swatch" style={{ background: est.branding_color }} aria-hidden="true" /> : String(i + 1).padStart(2, '0')}
                   </span>
                   <span>
                     <span className="a-gt">{est?.name || L('Uten navn', 'Untitled')}</span>
-                    <span className="a-gs2">
+                    <span className="a-gs2" id={`${ref}-d`} aria-hidden="true">
                       {est?.description ? `${est.description} · ` : ''}{L('Opprettet', 'Created')} {new Date(est?.created_at).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' })}
                     </span>
                   </span>
-                  <span className={est?.status === 'closed' ? 'a-st' : 'a-st here'}>{(est?.status === 'closed' ? `${L('Avsluttet', 'Closed')} · ${role}` : role).toLocaleUpperCase(locale())}</span>
+                  <span className={est?.status === 'closed' ? 'a-st' : 'a-st here'} id={`${ref}-r`} aria-hidden="true">{(est?.status === 'closed' ? `${L('Avsluttet', 'Closed')} · ${role}` : role).toLocaleUpperCase(locale())}</span>
                   <span className="a-ar" aria-hidden="true">→</span>
                 </Link>
               )
