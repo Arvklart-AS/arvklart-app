@@ -1,4 +1,5 @@
 // Mine bo (/app, inngangen til appen): brukerens bo, «Bli med» med kode og «Nytt bo» (betaling med Stripe).
+// Utseendet følger app-designet fra 11.12.2026: boene står som rader, slik stegene står på oversikten i et bo.
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { getMyEstates } from '../../lib/supabase'
@@ -8,7 +9,7 @@ import { isDemoSession } from '../../lib/demo/demo'
 import { APP_HOME } from '../../lib/navigasjon/routes'
 import { checkoutErrorMessage, checkoutReturn, estatePrice, orderStatusMessage, startEstateCheckout, waitForEstate } from '../../lib/betaling/estateCheckout'
 import { hasOrderParam, takeOrderIntent } from '../../lib/betaling/checkoutFlow'
-import { Card, Overline } from '../../components/felles/UI'
+import { PageHead } from '../../components/felles/Steps'
 import { L, locale } from '../../lib/oversettelse/lang'
 
 export default function EstatesPage({ session, profile, onToast }) {
@@ -97,130 +98,101 @@ export default function EstatesPage({ session, profile, onToast }) {
     load(); setJoinCode('')
   }
 
+  const firstName = profile?.display_name?.split(' ')[0]
   return (
-    <div style={{ maxWidth:'860px', margin:'0 auto', padding:'32px 16px', fontFamily:'Karla, sans-serif' }}>
-      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:'32px', flexWrap:'wrap', gap:'12px' }}>
-        <div>
-          <Overline>{L('Mine bo', 'My estates')}</Overline>
-          <h1 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'clamp(1.9rem, 1.3rem + 2.6vw, 3rem)', lineHeight:1.08, letterSpacing:'-0.02em', fontWeight:'400', color:'#F2EEE6', marginBottom:'6px' }}>
-            {L('Velkommen tilbake', 'Welcome back')}, {profile?.display_name?.split(' ')[0]}
-          </h1>
-          <p style={{ color:'#B9B4A8', fontSize:'0.9375rem' }}>{L('Administrer dine bo eller bli med via en invitasjonskode', 'Manage your estates or join one with an invite code')}</p>
-        </div>
-        <button onClick={()=>setShowNew(!showNew)} style={{
-          padding:'11px 22px', background:'#F2EEE6', color:'#1F221E',
-          border:'none', borderRadius: '999px', cursor:'pointer', fontSize:'0.875rem', fontFamily:'Karla, sans-serif',
-        }}>{L('+ Nytt bo', '+ New estate')}</button>
-      </div>
+    <div className="a-side">
+      <PageHead eye={L('Mine bo', 'My estates')} title={firstName ? L(`Velkommen tilbake, ${firstName}`, `Welcome back, ${firstName}`) : L('Velkommen tilbake', 'Welcome back')}
+        intro={L('Her er boene du er med i. Åpne et bo for å fortsette der dere slapp, bli med i et bo med en invitasjonskode, eller opprett et nytt.', 'Here are the estates you are part of. Open one to continue where you left off, join an estate with an invite code, or create a new one.')}>
+        <button type="button" className="a-btn" onClick={() => setShowNew(!showNew)} aria-expanded={showNew} aria-controls="nytt-bo">{L('+ Nytt bo', '+ New estate')}</button>
+      </PageHead>
 
       {payment && (
-        <Card style={{ padding:'20px 24px', marginBottom:'24px' }}>
-          <p role="status" style={{ fontSize:'0.9375rem', color:'#F2EEE6', lineHeight:1.6 }}>
+        <div className="a-box" role="status">
+          <p className="a-itxt" style={{ margin: 0 }}>
             {payment.status === 'waiting'
               ? L('Betalingen er mottatt. Vi oppretter boet …', 'Payment received. We are creating the estate …')
               : payment.text}
           </p>
-        </Card>
+        </div>
       )}
 
       {showNew && (
-        <Card style={{ padding:'28px', marginBottom:'24px' }}>
-          <h3 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'1.125rem', fontWeight:'400', color:'#F2EEE6', marginBottom:'20px' }}>{L('Opprett nytt bo', 'Create new estate')}</h3>
-          <div style={{ display:'flex', flexDirection:'column', gap:'14px', marginBottom:'20px' }}>
-            <div>
-              <label htmlFor="estates-f1" style={{ display:'block', fontSize:'0.8125rem', color:'#B9B4A8', marginBottom:'6px' }}>{L('Navn på boet *', 'Estate name *')}</label>
-              <input id="estates-f1" ref={nameRef} value={newName} onChange={e=>setNewName(e.target.value)} placeholder={L('f.eks. Hansens familiebu', 'e.g. The Hansen family estate')} maxLength={200}
-                style={{ width:'100%', padding:'11px 14px', border:'1px solid rgba(242, 238, 230, 0.4)', borderRadius:'8px', fontSize:'0.9375rem', background:'#1F221E', color:'#F2EEE6', fontFamily:'Karla, sans-serif', boxSizing:'border-box' }} />
+        <section id="nytt-bo" className="a-sec a-box" aria-labelledby="nytt-bo-tittel">
+          <h2 id="nytt-bo-tittel">{L('Opprett nytt bo', 'Create new estate')}</h2>
+          <div className="a-hform a-en">
+            <div className="a-f">
+              <label htmlFor="estates-f1">{L('Navn på boet *', 'Estate name *')}</label>
+              <input id="estates-f1" className="a-inp" ref={nameRef} value={newName} onChange={e => setNewName(e.target.value)} placeholder={L('f.eks. Hansens familiebu', 'e.g. The Hansen family estate')} maxLength={200} />
             </div>
-            <div>
-              <label htmlFor="estates-f2" style={{ display:'block', fontSize:'0.8125rem', color:'#B9B4A8', marginBottom:'6px' }}>{L('Beskrivelse (valgfri)', 'Description (optional)')}</label>
-              <input id="estates-f2" value={newDesc} onChange={e=>setNewDesc(e.target.value)} placeholder={L('f.eks. Gjenstander fra bestefars hus', 'e.g. Items from grandfather\'s house')} maxLength={500}
-                style={{ width:'100%', padding:'11px 14px', border:'1px solid rgba(242, 238, 230, 0.4)', borderRadius:'8px', fontSize:'0.9375rem', background:'#1F221E', color:'#F2EEE6', fontFamily:'Karla, sans-serif', boxSizing:'border-box' }} />
+            <div className="a-f">
+              <label htmlFor="estates-f2">{L('Beskrivelse (valgfri)', 'Description (optional)')}</label>
+              <input id="estates-f2" className="a-inp" value={newDesc} onChange={e => setNewDesc(e.target.value)} placeholder={L('f.eks. Gjenstander fra bestefars hus', 'e.g. Items from grandfather\'s house')} maxLength={500} />
             </div>
           </div>
-          <p style={{ fontSize:'0.875rem', color:'#F2EEE6', lineHeight:1.6, marginBottom:'6px' }}>
-            {L(`Et nytt bo koster ${estatePrice()} (engangsbeløp per bo).`, `A new estate costs ${estatePrice()} (one-off payment per estate).`)}
-          </p>
-          <p style={{ fontSize:'0.8125rem', color:'#B9B4A8', lineHeight:1.6, marginBottom:'14px' }}>
+          <p className="a-itxt" style={{ margin: 0 }}>
+            <strong>{L(`Et nytt bo koster ${estatePrice()} (engangsbeløp per bo).`, `A new estate costs ${estatePrice()} (one-off payment per estate).`)}</strong>{' '}
             {L('Du betaler hos Stripe, og boet opprettes så snart betalingen er gjennomført. Hele familien kan bli med uten å betale.', 'You pay with Stripe, and the estate is created as soon as the payment has gone through. The whole family can join without paying.')}
           </p>
-          <label style={{ display:'flex', gap:'10px', alignItems:'flex-start', fontSize:'0.8125rem', color:'#F2EEE6', lineHeight:1.5, marginBottom:'20px', cursor:'pointer' }}>
-            <input type="checkbox" checked={accepted} onChange={e=>setAccepted(e.target.checked)} style={{ marginTop:'3px', accentColor:'#9DAA8C', width:'16px', height:'16px', flexShrink:0 }} />
+          <label className="a-itxt" style={{ display: 'flex', gap: '10px', alignItems: 'flex-start', cursor: 'pointer', margin: 0 }}>
+            <input type="checkbox" checked={accepted} onChange={e => setAccepted(e.target.checked)} style={{ marginTop: '4px', accentColor: '#2F573E', width: '18px', height: '18px', flexShrink: 0 }} />
             <span>
-              {L('Jeg godtar', 'I accept the')} <a href="/personvern#vilkar" target="_blank" rel="noopener noreferrer" style={{ color:'#F2EEE6' }}>{L('vilkårene', 'terms')}</a>{L(', og ber om at boet opprettes straks etter betalingen.', ', and ask for the estate to be created right after the payment.')}
+              {L('Jeg godtar', 'I accept the')} <a href="/personvern#vilkar" target="_blank" rel="noopener noreferrer">{L('vilkårene', 'terms')}</a>{L(', og ber om at boet opprettes straks etter betalingen.', ', and ask for the estate to be created right after the payment.')}
             </span>
           </label>
-          <div style={{ display:'flex', gap:'10px' }}>
-            <button onClick={()=>setShowNew(false)} style={{ flex:1, padding:'11px', background:'none', border:'1px solid rgba(242, 238, 230, 0.14)', borderRadius: '999px', cursor:'pointer', color:'#F2EEE6', fontSize:'0.875rem', fontFamily:'Karla, sans-serif' }}>{L('Avbryt', 'Cancel')}</button>
-            <button onClick={create} disabled={!newName.trim()||!accepted||creating} style={{ flex:2, padding:'11px', background:newName.trim()&&accepted?'#F2EEE6':'rgba(242, 238, 230, 0.14)', color:newName.trim()&&accepted?'#1F221E':'#B9B4A8', border:'none', borderRadius: '999px', cursor:newName.trim()&&accepted?'pointer':'not-allowed', fontSize:'0.875rem', fontFamily:'Karla, sans-serif' }}>
-              {creating?L('Går til betaling…','Going to payment…'):L(`Gå til betaling (${estatePrice()})`, `Go to payment (${estatePrice()})`)}
+          <div className="a-rowb">
+            <button type="button" className="a-btn" onClick={create} disabled={!newName.trim() || !accepted || creating}>
+              {creating ? L('Går til betaling…', 'Going to payment…') : L(`Gå til betaling (${estatePrice()})`, `Go to payment (${estatePrice()})`)}
             </button>
+            <button type="button" className="a-ghost" onClick={() => setShowNew(false)}>{L('Avbryt', 'Cancel')}</button>
           </div>
-        </Card>
+        </section>
       )}
 
-      {loading ? (
-        <div style={{ textAlign:'center', padding:'60px', color:'#B9B4A8' }}>{L('Laster…', 'Loading…')}</div>
-      ) : estates.length === 0 ? (
-        <div style={{ textAlign:'center', padding:'80px 20px' }}>
-          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#B9B4A8" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" style={{ marginBottom:'16px' }}>
-            <path d="M12 3v18M7 21h10M5 7h4M15 7h4M5 7L2.5 12a2.5 2.5 0 0 0 5 0L5 7zM19 7l-2.5 5a2.5 2.5 0 0 0 5 0L19 7z"/>
-          </svg>
-          <p style={{ color:'#B9B4A8', fontSize:'1rem', marginBottom:'24px' }}>{L('Ingen bo ennå. Opprett et eller bli med via invitasjonskode.', 'No estates yet. Create one or join with an invite code.')}</p>
-          <button onClick={()=>setShowNew(true)} style={{ padding:'12px 28px', background:'#F2EEE6', color:'#1F221E', border:'none', borderRadius: '999px', cursor:'pointer', fontSize:'0.9375rem', fontFamily:'Karla, sans-serif' }}>
-            {L('Opprett første bo', 'Create your first estate')}
-          </button>
-        </div>
-      ) : (
-        <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(260px, 1fr))', gap:'16px', marginBottom:'32px' }}>
-          {estates.map(e => {
-            const est = e.estates
-            return (
-              // Hele kortet kan klikkes med mus; for tastatur og skjermleser er bonavnet en vanlig lenke,
-              // slik at lenkens navn er den synlige teksten (WCAG 2.5.3)
-              <div key={e.estate_id} onClick={()=>navigate(`/estate/${e.estate_id}`)} style={{
-                background:'#272A25', border:'1px solid rgba(242, 238, 230, 0.14)', borderRadius:'12px',
-                padding:'22px', cursor:'pointer', transition:'transform 0.15s, box-shadow 0.15s',
-              }}
-              onMouseEnter={ev=>{ ev.currentTarget.style.transform='translateY(-2px)'; ev.currentTarget.style.boxShadow='0 8px 28px rgba(0,0,0,0.09)' }}
-              onMouseLeave={ev=>{ ev.currentTarget.style.transform='none'; ev.currentTarget.style.boxShadow='none' }}>
-                <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:'10px' }}>
-                  <div style={{ width:'42px', height:'42px', borderRadius:'10px', background: est?.branding_color || '#1F221E', display:'flex', alignItems:'center', justifyContent:'center' }}>
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F5F2EB" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M12 3v18M7 21h10M5 7h4M15 7h4M5 7L2.5 12a2.5 2.5 0 0 0 5 0L5 7zM19 7l-2.5 5a2.5 2.5 0 0 0 5 0L19 7z"/>
-                    </svg>
-                  </div>
-                  <div style={{ display:'flex', gap:'6px' }}>
-                    {est?.status === 'closed' && <span style={{ fontSize:'0.6875rem', background:'#30342D', color:'#B9B4A8', padding:'3px 8px', borderRadius:'20px', textTransform:'uppercase', letterSpacing:'0.5px' }}>{L('Avsluttet', 'Closed')}</span>}
-                    <span style={{ fontSize:'0.6875rem', background: e.role==='admin'?'#30342D':'#30342D', color: e.role==='admin'?'#F2EEE6':'#9DAA8C', padding:'3px 8px', borderRadius:'20px', textTransform:'uppercase', letterSpacing:'0.5px' }}>{e.role === 'admin' ? L('Admin', 'Admin') : L('Medlem', 'Member')}</span>
-                  </div>
-                </div>
-                <h3 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'1.0625rem', fontWeight:'400', color:'#F2EEE6', marginBottom:'6px' }}>
-                  <Link to={`/estate/${e.estate_id}`} onClick={ev => ev.stopPropagation()} style={{ color:'inherit', textDecoration:'none' }}>
-                    {est?.name || L('Uten navn', 'Untitled')}
-                  </Link>
-                </h3>
-                {est?.description && <p style={{ fontSize:'0.8125rem', color:'#B9B4A8', marginBottom:'12px', lineHeight:'1.5' }}>{est.description}</p>}
-                <div style={{ fontSize:'0.75rem', color:'#B9B4A8' }}>
-                  {L('Opprettet', 'Created')} {new Date(est?.created_at).toLocaleDateString(locale(), { day:'numeric', month:'short', year:'numeric' })}
-                </div>
-              </div>
-            )
-          })}
-        </div>
-      )}
+      <section className="a-sec" aria-labelledby="boene">
+        <h2 id="boene">{L('Boene dine', 'Your estates')}</h2>
+        {loading ? (
+          <p className="a-empty" role="status">{L('Laster…', 'Loading…')}</p>
+        ) : estates.length === 0 ? (
+          <div className="a-sec" style={{ gap: '12px', alignItems: 'flex-start' }}>
+            <p className="a-empty" style={{ paddingBottom: 0 }}>{L('Ingen bo ennå. Opprett et eller bli med via invitasjonskode.', 'No estates yet. Create one or join with an invite code.')}</p>
+            <button type="button" className="a-btn" onClick={() => setShowNew(true)}>{L('Opprett første bo', 'Create your first estate')}</button>
+          </div>
+        ) : (
+          <nav className="a-steps" aria-label={L('Boene dine', 'Your estates')}>
+            {estates.map((e, i) => {
+              const est = e.estates
+              const role = e.role === 'admin' ? L('Administrator', 'Administrator') : L('Medlem', 'Member')
+              return (
+                <Link key={e.estate_id} className="a-grp" to={`/estate/${e.estate_id}`}>
+                  <span className="a-n">
+                    {est?.branding_color ? <span className="a-swatch" style={{ background: est.branding_color }} aria-hidden="true" /> : String(i + 1).padStart(2, '0')}
+                  </span>
+                  <span>
+                    <span className="a-gt">{est?.name || L('Uten navn', 'Untitled')}</span>
+                    <span className="a-gs2">
+                      {est?.description ? `${est.description} · ` : ''}{L('Opprettet', 'Created')} {new Date(est?.created_at).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' })}
+                    </span>
+                  </span>
+                  <span className={est?.status === 'closed' ? 'a-st' : 'a-st here'}>{(est?.status === 'closed' ? `${L('Avsluttet', 'Closed')} · ${role}` : role).toLocaleUpperCase(locale())}</span>
+                  <span className="a-ar" aria-hidden="true">→</span>
+                </Link>
+              )
+            })}
+          </nav>
+        )}
+      </section>
 
-      <Card style={{ padding:'24px' }}>
-        <style>{`@media (max-width: 600px) { .join-code::placeholder { letter-spacing: 0; } }`}</style>
-        <h3 style={{ fontSize:'0.9375rem', color:'#F2EEE6', marginBottom:'6px', fontWeight:'500' }}>{L('Bli med i et bo', 'Join an estate')}</h3>
-        <p style={{ fontSize:'0.8125rem', color:'#B9B4A8', marginBottom:'16px' }}>{L('Har du en invitasjonskode? Skriv den inn nedenfor.', 'Have an invite code? Enter it below.')}</p>
-        <div style={{ display:'flex', gap:'10px' }}>
-          <input value={joinCode} onChange={e=>setJoinCode(e.target.value.toUpperCase())} onKeyDown={e=>e.key==='Enter'&&joinByCode()} placeholder={L('Skriv invitasjonskode (f.eks. AB3X9K)', 'Enter invite code (e.g. AB3X9K)')} maxLength={10}
-            className="join-code"
-            style={{ flex:1, minWidth:0, padding:'11px 14px', border:'1px solid rgba(242, 238, 230, 0.4)', borderRadius:'8px', fontSize:'0.9375rem', background:'#1F221E', color:'#F2EEE6', fontFamily:'Karla, sans-serif', letterSpacing:'2px' }} />
-          <button onClick={joinByCode} disabled={joining} style={{ padding:'11px 20px', background:'#F2EEE6', color:'#1F221E', border:'none', borderRadius: '999px', cursor:'pointer', fontSize:'0.875rem', fontFamily:'Karla, sans-serif', whiteSpace:'nowrap' }}>{joining ? L('Vent…', 'Wait…') : L('Bli med', 'Join')}</button>
+      <section className="a-sec a-box" aria-labelledby="bli-med">
+        <h2 id="bli-med">{L('Bli med i et bo', 'Join an estate')}</h2>
+        <p className="a-itxt" style={{ margin: 0 }}>{L('Har du fått en invitasjonskode? Skriv den inn her.', 'Have you got an invite code? Enter it here.')}</p>
+        <div className="a-iform">
+          <div className="a-ig">
+            <label htmlFor="join-code" className="a-vh">{L('Invitasjonskode', 'Invite code')}</label>
+            <input id="join-code" className="a-inp a-kode" value={joinCode} onChange={e => setJoinCode(e.target.value.toUpperCase())} onKeyDown={e => e.key === 'Enter' && joinByCode()} placeholder={L('f.eks. AB3X9K', 'e.g. AB3X9K')} maxLength={10} autoComplete="off" />
+            <button type="button" className="a-btn" onClick={joinByCode} disabled={joining}>{joining ? L('Vent…', 'Wait…') : L('Bli med', 'Join')}</button>
+          </div>
         </div>
-      </Card>
+      </section>
     </div>
   )
 }
