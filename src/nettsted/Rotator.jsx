@@ -2,13 +2,13 @@ import { useEffect, useRef } from 'react'
 import { L } from '../lib/oversettelse/lang'
 
 // ORDSKIFTET I OVERSKRIFTEN
-// Ett uttrykk skyves ut mot venstre mens det neste kommer inn fra høyre. Resten av overskriften
-// står helt stille. Portert fra integrasjonspakkens eget skript, med samme målte tider.
+// Ett uttrykk tones rolig ut mens det neste tones inn (designdemo v4). Resten av overskriften står
+// helt stille.
 //
 // Tre ting er bevisst beholdt:
-//   1. Overskriften har én stabil tilgjengelig tekst. Båndet er aria-hidden, og uttrykket som står
-//      først ligger som visuelt skjult tekst ved siden av. Da leses hele setningen én gang, og
-//      ordskiftet annonseres ikke på nytt ved hvert bytte.
+//   1. Overskriften har én stabil tilgjengelig tekst. Uttrykkene er aria-hidden, og det første ligger
+//      som visuelt skjult tekst ved siden av. Da leses hele setningen én gang, og ordskiftet
+//      annonseres ikke på nytt ved hvert bytte.
 //   2. Plassen til det lengste uttrykket er reservert (inline-grid i CSS), så ingenting i heroen
 //      flytter seg når ordet skifter.
 //   3. Uten JavaScript og med «reduser bevegelse» står den komplette setningen statisk. Klassene
@@ -16,16 +16,16 @@ import { L } from '../lib/oversettelse/lang'
 //
 // WCAG 2.2.2 (nivå A): ordskiftet starter av seg selv og varer i mer enn fem sekunder, så det må
 // kunne stanses. RotatorPause under er den mekanismen. Den ligger i heroen, er synlig, har et
-// forståelig navn og sier hvilken tilstand den er i. Ved «reduser bevegelse» er det ingenting å
-// stanse, og knappen skjules i CSS.
+// forståelig navn og sier hvilken tilstand den er i. Pausen stanser også de langsomme silkefoldene
+// i bakgrunnen (klassen «ak-pauset» på rotelementet, se SiteLayout.jsx). Ved «reduser bevegelse»
+// er det ingenting å stanse, og knappen skjules i CSS.
 
 export const ORD = () => [
   L('arvegjenstandene', 'the belongings'),
   L('mormors servise', "grandma's china"),
   L('pappas platesamling', "dad's records"),
 ]
-const HVILE = 3400   // tiden et uttrykk blir stående, målt i videoen
-const SKIFT = 560    // selve bevegelsen, målt i videoen
+const HVILE = 5000   // tiden et uttrykk blir stående før det neste tones inn
 
 export default function Rotator({ heroId = 'top', paused = false }) {
   const slot = useRef(null)
@@ -46,25 +46,19 @@ export default function Rotator({ heroId = 'top', paused = false }) {
 
     const skift = () => {
       const n = (i + 1) % ord.length
-      const naa = ord[i], neste = ord[n]
-      // Sett det nye uttrykket på plass til høyre uten animasjon, og tving nettleseren til å regne
-      // det ut før overgangen slås på igjen. Uten dette ville det glidd inn fra venstre, altså feil vei.
-      neste.classList.remove('ut', 'aktiv')
-      neste.style.transition = 'none'
-      neste.style.transform = 'translateX(104%)'
-      void neste.offsetWidth
-      neste.style.transition = ''
-      neste.style.transform = ''
-      naa.classList.remove('aktiv')
-      naa.classList.add('ut')
-      neste.classList.add('aktiv')
+      ord[i].classList.remove('aktiv')
+      ord[i].classList.add('ut')
+      ord[n].classList.remove('ut')
+      ord[n].classList.add('aktiv')
+      const forrige = ord[i]
+      setTimeout(() => forrige.classList.remove('ut'), 700)
       i = n
     }
 
     const planlegg = () => {
       stopp()
       if (!kanGaa()) return
-      timer = setTimeout(() => { skift(); planlegg() }, HVILE + SKIFT)
+      timer = setTimeout(() => { skift(); planlegg() }, HVILE)
     }
 
     const start = () => {
@@ -93,7 +87,7 @@ export default function Rotator({ heroId = 'top', paused = false }) {
       io = new IntersectionObserver(e => {
         iBildet = e[0].isIntersecting
         if (iBildet) planlegg(); else stopp()
-      }, { rootMargin: '0px' })
+      })
       io.observe(hero)
     }
 
@@ -117,8 +111,9 @@ export default function Rotator({ heroId = 'top', paused = false }) {
   )
 }
 
-// Pause/start for ordskiftet. Alltid i HTML-en, så heroen ikke flytter seg når JavaScript tar over
-// (CSS gjør den synlig først med «.ak-js», og skjuler den helt ved «reduser bevegelse»).
+// Pause/start for ordskiftet og silkefoldene. Alltid i HTML-en, så heroen ikke flytter seg når
+// JavaScript tar over (CSS gjør den synlig først med «.ak-js», og skjuler den helt ved «reduser
+// bevegelse»).
 export function RotatorPause({ paused, onToggle }) {
   return (
     <button type="button" className="ordpause" onClick={onToggle} aria-pressed={paused}>

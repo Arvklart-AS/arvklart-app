@@ -34,6 +34,15 @@ await check('Nytt bo: pris og vilkår, betaling med Stripe, og boet åpnes når 
   assert(!calls.some(c => c.method === 'POST' && c.table === 'estates'), 'boet ble opprettet direkte i databasen')
 })
 
+await check('«Bestill her», innlogget: /app?nytt=1 åpner «Nytt bo» med fokus i navnefeltet, og adressen ryddes', async (page, calls) => {
+  await page.goto(`${BASE}/app?nytt=1`)
+  const navn = page.getByLabel('Navn på boet *')
+  await navn.waitFor()
+  assert(await navn.evaluate(e => e === document.activeElement), 'navnefeltet har ikke fokus')
+  assert(new URL(page.url()).search === '', `adressen er ikke ryddet: ${page.url()}`)
+  assert(!calls.some(c => c.path.includes('estate-checkout')), 'gikk til betaling uten å bli bedt om det')
+})
+
 await check('Nytt bo: avbrutt betaling oppretter ingenting, og adressen ryddes', async (page, calls) => {
   await page.goto(`${BASE}/app?betaling=avbrutt&ordre=${ORDER}`)
   await page.getByText('Betalingen ble avbrutt. Ingen bo er opprettet', { exact: false }).waitFor()

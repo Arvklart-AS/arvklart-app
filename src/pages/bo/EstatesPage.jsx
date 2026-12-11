@@ -7,6 +7,7 @@ import { joinEstateByCode } from '../../lib/bo/joinEstate'
 import { isDemoSession } from '../../lib/demo/demo'
 import { APP_HOME } from '../../lib/navigasjon/routes'
 import { checkoutErrorMessage, checkoutReturn, estatePrice, orderStatusMessage, startEstateCheckout, waitForEstate } from '../../lib/betaling/estateCheckout'
+import { hasOrderParam, takeOrderIntent } from '../../lib/betaling/checkoutFlow'
 import { Card, Overline } from '../../components/felles/UI'
 import { L, locale } from '../../lib/oversettelse/lang'
 
@@ -35,6 +36,17 @@ export default function EstatesPage({ session, profile, onToast }) {
   }
 
   useEffect(() => { load() }, [])
+
+  // «Bestill her» fra nettsiden (/app?nytt=1, eller ønsket som ble husket ved innloggingen): skjemaet
+  // «Nytt bo» åpnes, så brukeren kan gi boet et navn, godta vilkårene og gå videre til betalingen.
+  const nameRef = useRef(null)
+  useEffect(() => {
+    const fromLink = hasOrderParam(search, 'nytt')
+    const remembered = takeOrderIntent()
+    if (fromLink) navigate(APP_HOME, { replace: true })
+    if ((fromLink || remembered) && !isDemoSession(session)) setShowNew(true)
+  }, [])
+  useEffect(() => { if (showNew) nameRef.current?.focus() }, [showNew])
 
   // Et nytt bo betales med Stripe (engangsbeløp). Boet opprettes av serveren når betalingen er bekreftet, og
   // brukeren kommer tilbake hit (se effekten under). Demoen kan ikke kjøpe.
@@ -117,7 +129,7 @@ export default function EstatesPage({ session, profile, onToast }) {
           <div style={{ display:'flex', flexDirection:'column', gap:'14px', marginBottom:'20px' }}>
             <div>
               <label htmlFor="estates-f1" style={{ display:'block', fontSize:'0.8125rem', color:'#B9B4A8', marginBottom:'6px' }}>{L('Navn på boet *', 'Estate name *')}</label>
-              <input id="estates-f1" value={newName} onChange={e=>setNewName(e.target.value)} placeholder={L('f.eks. Hansens familiebu', 'e.g. The Hansen family estate')} maxLength={200}
+              <input id="estates-f1" ref={nameRef} value={newName} onChange={e=>setNewName(e.target.value)} placeholder={L('f.eks. Hansens familiebu', 'e.g. The Hansen family estate')} maxLength={200}
                 style={{ width:'100%', padding:'11px 14px', border:'1px solid rgba(242, 238, 230, 0.4)', borderRadius:'8px', fontSize:'0.9375rem', background:'#1F221E', color:'#F2EEE6', fontFamily:'Karla, sans-serif', boxSizing:'border-box' }} />
             </div>
             <div>

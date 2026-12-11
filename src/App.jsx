@@ -5,6 +5,7 @@ import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-
 import { supabase, upsertProfile } from './lib/supabase'
 import { PlanProvider } from './hooks/usePlan'
 import { isDemoSession } from './lib/demo/demo'
+import { clearOrderIntent } from './lib/betaling/checkoutFlow'
 import LoginPage from './pages/konto/LoginPage'
 import ResetPasswordPage from './pages/konto/ResetPasswordPage'
 import LandingPage from './pages/offentlig/LandingPage'
@@ -81,8 +82,9 @@ export default function App({ prerendered = false }) {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, s) => {
       setSession(s)
       if (event === 'SIGNED_OUT') {
-        // Neste person på samme maskin skal ikke arve invitasjoner, veiviser-lagring eller påbegynte begrunnelser
+        // Neste person på samme maskin skal ikke arve invitasjoner, bestillinger, veiviser-lagring eller påbegynte begrunnelser
         pendingJoin.clear()
+        clearOrderIntent()
         clearPendingSave()
         clearAllReasonDrafts()
       }

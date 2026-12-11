@@ -16,7 +16,8 @@ const H1_EN = 'Divide the belongings with one shared overview'
 // De fire offentlige sidene finnes bare på norsk (src/seo/pages.js). Et engelsk språkvalg gjelder
 // appen, veiviseren og innloggingen; disse sidene vises på norsk uansett.
 const h1Name = async page => (await page.locator('h1').ariaSnapshot()).match(/heading "([^"]+)"/)?.[1]
-const demoKnapp = page => page.locator('.hdr a.btn')
+// «Bestill her» står ved siden av som konturknapp (btn--linje); demoknappen er den fylte
+const demoKnapp = page => page.locator('.hdr a.btn:not(.btn--linje)')
 // På smale skjermer (testenes standard er 390 px) ligger menylenkene i <details class="menu">
 const loggInn = async page => {
   const nav = page.locator('.hdr .nav a[href="/logg-inn"]')
@@ -67,7 +68,7 @@ await check('Uten JavaScript: forsiden viser overskrift, tekst og lenker', async
   const page = await ctx.newPage()
   await page.goto(`${BASE}/`)
   assert(await h1Name(page) === H1_NO, `overskriften vises ikke: ${await h1Name(page)}`)
-  assert(await page.getByText('Se tingene og hvem som ønsker dem').isVisible(), 'teksten vises ikke')
+  assert(await page.getByText('Fra første bilde til dokumentert fordeling').isVisible(), 'teksten vises ikke')
   // «Kontakt» står både i hovedmenyen og i bunnmenyen
   assert(await page.getByRole('link', { name: 'Kontakt', exact: true }).count() === 2, 'lenken til Kontakt mangler i hovedmenyen eller bunnmenyen')
   for (const [path, h1] of [['/kontakt', 'Hva kan vi hjelpe deg med?'], ['/slik-fungerer-det', 'Slik fordeler dere innbo med Arvklart'], ['/om-oss', 'Teamet bak Arvklart']]) {
@@ -235,6 +236,24 @@ await check('Innlogging fra forsiden: etter innlogging til appen på /app', asyn
   await page.locator('input[type=password]').press('Enter')
   await page.waitForURL(`${BASE}/app`)
   await page.getByText('Testbo').first().waitFor()
+}, { loggedIn: false })
+
+// «Bestill her» (src/nettsted/useBestill.js): innloggingen husker bestillingen, og «Mine bo» åpner «Nytt bo» etterpå
+await check('«Bestill her» fra forsiden: innloggingen sier hva som bestilles, og etter innlogging åpnes «Nytt bo» på /app', async page => {
+  const { session } = await import('./fixtures.mjs')
+  await page.route('https://test.supabase.co/auth/v1/token**', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(session) }))
+  await page.goto(`${BASE}/`)
+  await page.locator('.hero a.btn--linje', { hasText: 'Bestill her' }).click()
+  await page.waitForURL(`${BASE}/logg-inn?bestill=1`)
+  await page.getByText(/Du bestiller et nytt bo til 1\s990\skr/).waitFor()
+  assert(await page.getByText('Ditt navn *').isVisible(), 'registreringen står ikke først')
+  await page.getByRole('button', { name: 'Logg inn', exact: true }).first().click()
+  await page.locator('input[type=email]').fill('test@test.no')
+  await page.locator('input[type=password]').fill('hemmelig')
+  await page.locator('input[type=password]').press('Enter')
+  await page.waitForURL(`${BASE}/app`)
+  await page.getByLabel('Navn på boet *').waitFor()
+  assert(await page.evaluate(() => localStorage.getItem('arvklart_bestill')) === null, 'bestillingen ble ikke brukt opp')
 }, { loggedIn: false })
 
 await check('Demo: «Prøv demo» fra forsiden «/» åpner demo-boet', async page => {

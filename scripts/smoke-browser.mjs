@@ -55,7 +55,8 @@ const notBroken = async page => assert(await page.getByText('Siden kunne ikke la
 
 // «Prøv demo» er en lenke til /#demo som starter demoen med JavaScript (src/nettsted/useDemo.js),
 // ikke en knapp. Den i toppmenyen er alltid synlig, også på smale skjermer.
-const demoKnapp = page => page.locator('.hdr a.btn')
+// «Bestill her» står ved siden av som konturknapp (btn--linje); demoknappen er den fylte
+const demoKnapp = page => page.locator('.hdr a.btn:not(.btn--linje)')
 
 await check('Forsiden «/»: overskrift, demo-knapp og lenker', async page => {
   await page.goto(`${BASE}/`)

@@ -7,6 +7,42 @@ demodata.
 
 `senere/guider-skisse.html` er ikke publisert og ligger ikke i repoet.
 
+## 0. Designdemo v4 (desember 2026) — gjeldende versjon
+
+Sidene er bygget om etter «designdemo v4». Avsnittene fra 1 og utover beskriver versjonen fra
+integrasjonspakken av 19.11.2026; påstandskontrollen, avgrensningen av CSS-en, språket og
+forbeholdene der gjelder fortsatt. Det som er nytt:
+
+- **Uttrykket:** naturhvit og silkegrønn på de lyse flatene, mørk smaragdsilke i heroen, veiviseren,
+  sidetoppene og bunnteksten, med myke, asymmetriske kurver (CSS-maske) mellom dem. Silkebildet i
+  sidetoppene er `public/nettsted/silke.webp`. Ingen bokser rundt seksjonene; hårstreker skiller.
+- **Headeren** ligger fast øverst, gjennomsiktig over den mørke toppen og fylt når siden er rullet.
+  Fargene følger seksjonen den står over (`data-tema` på hver seksjon). Uten JavaScript er den fylt og
+  mørk. På `/veiviser` står den i flyten, lys (`fylt`).
+- **«Bestill her»** står i headeren (fra 981 px), i heroen ved siden av «Prøv demo», i «Prøv det selv»
+  og i mobilmenyen. Kjøpet krever en konto: knappen går til `/logg-inn?bestill=1`, som husker
+  ønsket (`localStorage`, ett døgn, fjernes ved utlogging) og viser prisen. Etter innlogging åpner
+  «Mine bo» skjemaet «Nytt bo» (`/app?nytt=1`), og derfra går det til vilkårene og Stripe Checkout som
+  før. Den som er i demoen, logges ut av den (lokalt) først. Prisen står ved knappen i heroen
+  («Eget bo: 1 990 kr, engangsbeløp»), fra `estatePrice()`.
+- **Forsiden:** hero med ordskiftet (nå en rolig krysstoning), filmen som et tegnet stillbilde
+  (`Signature.jsx`, tre små bilder fra eksempelboet) som åpner filmen i en dialog
+  (`FilmDialog.jsx`), «Slik fungerer det» i kort form, spørsmål og svar, veiviseren med en tegnet
+  telefon, og «Prøv det selv». Produktreisen, teamet og den faste demoknappen på mobil er tatt ut.
+  Pauseknappen stanser også silkefoldene i bakgrunnen, og valget huskes (`arvklart-bevegelse`).
+- **«Slik fungerer det»:** én linje man følger del for del. Delen man er på, er åpen; de man har
+  lest, ligger på den mørke silken over, og de som kommer, står som rader under. Utdypingen åpnes med
+  «Les mer». Uten JavaScript står alle fire delene åpne, med utdypingen, så søkemotorene leser alt.
+  Filmen (1:15) åpnes i en dialog fra sidetoppen.
+- **Produktvisningene er tegnet**, ikke skjermbilder: små, mørkegrønne utsnitt i sidens stil, med
+  `role="img"`, en tekst som sier hva de viser, og den synlige merkingen «Fra demoen». Skjermbildene
+  (`f-`, `i-`, `j-`, `m-`, `p-`) er fjernet. Knappene i visningene heter «Vil ha» og «Nei takk», som i
+  appen.
+- **Om oss** følger designet: mørk sidetopp med hvordan det begynte, og de fire. **Kontakt** finnes ikke
+  i designet og er laget i samme stil: e-postadressen stort i sidetoppen, de to grunnene til å skrive
+  uten bokser, og tre steder å finne svar.
+- **JavaScript:** første lasting er ca. 4 kB under budsjettet (175 kB gzip), mot 0,3 kB før.
+
 ---
 
 ## 1. Hva som er bygget

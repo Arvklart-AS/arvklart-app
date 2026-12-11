@@ -96,13 +96,13 @@ describe('demoinnholdet', () => {
     // Tallene om eksempelboet står to steder på de offentlige sidene og må stemme med demoen
     assert.match(read('src/pages/offentlig/HowItWorksPage.jsx'), /3 arvinger og 10 gjenstander/)
     assert.match(read('src/pages/offentlig/ContactPage.jsx'), /tre arvinger og ti gjenstander/)
-    // Forsiden og produktreisen illustrerer demoen med skjermbilder. Teksten rundt dem skal ikke
-    // påstå en ferdig fordeling, og ikke nevne noe nullstillingen fjerner eller som ikke finnes.
-    for (const f of ['src/pages/offentlig/LandingPage.jsx', 'src/nettsted/Journey.jsx']) {
+    // Forsiden og filmplakaten illustrerer demoen med tegninger. Teksten i dem skal ikke påstå en
+    // ferdig fordeling, og ikke nevne noe nullstillingen fjerner eller som ikke finnes.
+    for (const f of ['src/pages/offentlig/LandingPage.jsx', 'src/nettsted/Signature.jsx']) {
       assert.doesNotMatch(read(f), /Tildelt|ble enige|eiketresbord|Erik/, `${f}: viser noe nullstillingen fjerner eller som ikke finnes i demoen`)
     }
-    // Hvert produktutsnitt er merket som skjermbilde (redelighetskravet i integrasjonspakken)
-    assert.match(read('src/nettsted/Shot.jsx'), /Skjermbilde fra Arvklart.*Skjermbilde fra demoen/s)
+    // Hver tegnet produktvisning er merket som hentet fra demoen
+    assert.match(read('src/pages/offentlig/HowItWorksPage.jsx'), /'Fra demoen', 'From the demo'/)
   })
 
   test('seed og nullstilling har de samme ønsketekstene', () => {

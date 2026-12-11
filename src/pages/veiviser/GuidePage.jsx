@@ -289,7 +289,7 @@ export default function GuidePage({ standalone = false, session = null, onToast 
       {!session && (
         <div className={`ak${hydrated ? ' ak-js' : ''}`} lang={isEn() ? 'en' : 'nb'}>
           <a className="skip" href="#veiviser">{L('Hopp til veiviseren', 'Skip to the guide')}</a>
-          <SiteHeader demo={demo} current="/veiviser" />
+          <SiteHeader demo={demo} current="/veiviser" fylt />
         </div>
       )}
       {bar}

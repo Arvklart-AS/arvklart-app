@@ -166,19 +166,22 @@ test('skrifttypene: bare Bodoni Moda selvhostes, og lisensen ligger ved', () => 
   assert.doesNotMatch(css, /@font-face\{[^}]*font-family:'Karla'[^}]*\}/s, 'Karla skal ikke selvhostes her, se docs/ny-offentlig-nettside.md')
 })
 
-test('hvert produktutsnitt er merket som skjermbilde', () => {
-  const shot = read('src/nettsted/Shot.jsx')
-  assert.match(shot, /Skjermbilde fra Arvklart/)
-  assert.match(shot, /Skjermbilde fra demoen/)
-  // ingen <img> fra /nettsted/ utenom portretter og logoen uten en bildetekst i nærheten.
-  //
-  // src/nettsted/Signature.jsx står ikke her lenger: seksjonen viser ikke et statisk skjermbilde,
-  // men produktfilmen med plakat, og bildeteksten er tatt bort etter avtale. Plakaten har ekte
-  // alt-tekst, og filmen har aria-label og en skjult beskrivelse (aria-describedby), men ingen
-  // SYNLIG merking av at innholdet er fra eksempelboet. Det er en bevisst avveining, ikke noe
-  // testen har oversett. Regexen under ville dessuten gitt falsk pass på «aria-label».
-  const sider = ['src/pages/offentlig/LandingPage.jsx', 'src/pages/offentlig/HowItWorksPage.jsx', 'src/nettsted/Journey.jsx']
-  for (const p of sider) assert.match(read(p), /Cap|cap--c/, `${p}: mangler etiketter på skjermbildene`)
+test('hver tegnede produktvisning har en tekst og er merket «Fra demoen»', () => {
+  // Produktvisningene er tegnet i sidens stil etter demoen (designdemo v4), ikke skjermbilder.
+  // Hver av dem har role="img" med en tekst som sier hva den viser, og figurene har den synlige
+  // merkingen «Fra demoen». Filmplakaten på forsiden (Signature.jsx) har tekst, men ingen synlig
+  // merking: den er et stillbilde fra filmen, og knappen ved siden av sier at det er en video.
+  const how = read('src/pages/offentlig/HowItWorksPage.jsx')
+  const land = read('src/pages/offentlig/LandingPage.jsx')
+  assert.match(how, /<div className="mk" role="img" aria-label=\{alt\}>/)
+  assert.match(how, /<span className="fig__over">\{L\('Fra demoen', 'From the demo'\)\}<\/span>/)
+  assert.match(land, /<div className="tlf" role="img" aria-label=\{L\(/)
+  assert.match(land, /<span className="fig__over">\{L\('Fra demoen', 'From the demo'\)\}<\/span>/)
+  assert.match(read('src/nettsted/Signature.jsx'), /<div className="plk" role="img" aria-label=\{L\(/)
+  // Hver figur på «Slik fungerer det» har både alt og bildetekst på begge språk
+  for (const m of how.matchAll(/\{\s*k: '(\w+)'[\s\S]*?alt: L\(([\s\S]*?)\),\s*cap: L\(([\s\S]*?)\),\s*\}/g)) {
+    assert.ok(m[2].split("', '").length === 2 || m[2].includes("',\n"), `${m[1]}: alt-teksten mangler engelsk`)
+  }
 })
 
 // ── Selskapsopplysninger og produktpåstander ────────────────────────────────────────────────────
@@ -198,7 +201,7 @@ test('behandlingsansvarlig: personvernerklæringen og bunnteksten oppgir det sam
 // Formuleringer som ikke stemte med produktkoden, og som ikke skal krype inn igjen.
 // Se docs/ny-offentlig-nettside.md for hva koden faktisk gjør.
 const SIDER = ['src/pages/offentlig/LandingPage.jsx', 'src/pages/offentlig/HowItWorksPage.jsx', 'src/pages/offentlig/AboutPage.jsx',
-  'src/pages/offentlig/ContactPage.jsx', 'src/nettsted/Journey.jsx', 'src/nettsted/Faq.jsx']
+  'src/pages/offentlig/ContactPage.jsx', 'src/nettsted/Signature.jsx', 'src/nettsted/Faq.jsx']
 
 test('produktpåstander: ingen av de uriktige formuleringene står igjen', () => {
   const tekst = SIDER.map(read).join('\n')

@@ -19,9 +19,10 @@ async function audit(page, path, ready) {
 
 const PAGES = [
   { path: '/logg-inn', ready: /Logg inn/, loggedIn: false },
-  { path: '/', ready: /Se tingene og hvem som/, loggedIn: false }, // forsiden
+  { path: '/', ready: /Fra første bilde til dokumentert/, loggedIn: false }, // forsiden
   { path: '/slik-fungerer-det', ready: /Finn en fordeling/, loggedIn: false },
-  { path: '/om-oss', ready: /Fire personer, fire/, loggedIn: false },
+  { path: '/om-oss', ready: /Brukeropplevelse og piloter/, loggedIn: false },
+  { path: '/kontakt', ready: /Tre steder du finner svar/, loggedIn: false },
   { path: '/', ready: 'Testbo' },
   { path: `/estate/${EST}`, ready: 'Hva vil du gjøre?' }, // oversikten (mørk)
   { path: `/estate/${EST}/gjenstander`, ready: 'Gyngestol' }, // gjenstandslisten (mørk)

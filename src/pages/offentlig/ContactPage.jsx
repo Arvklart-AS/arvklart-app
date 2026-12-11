@@ -1,12 +1,16 @@
-import SiteLayout from '../../nettsted/SiteLayout'
+import SiteLayout, { DemoError } from '../../nettsted/SiteLayout'
 import PageHero from '../../nettsted/PageHero'
 import useDemo from '../../nettsted/useDemo'
 import { CONTACT_EMAIL } from '../../seo/pages'
 import { L, isEn } from '../../lib/oversettelse/lang'
 
-// /kontakt — én oppgave: å gjøre adressen umulig å overse. Derfor er e-postadressen selve
-// overskriftsmaterialet, ikke en linje nederst. Ingen skjema: pakken har ikke mottaker eller
-// behandlingsgrunnlag for et, se docs/ny-offentlig-nettside.md.
+// /kontakt — én oppgave: å gjøre adressen umulig å overse. Derfor står e-postadressen stort i
+// sidetoppen, ikke som en linje nederst. Ingen skjema: vi har ikke mottaker eller behandlingsgrunnlag
+// for et, se docs/ny-offentlig-nettside.md.
+//
+// Siden finnes ikke i designdemo v4. Den er laget i samme stil som «Om oss» og «Slik fungerer det»:
+// mørk sidetopp med brødsmule, deretter én lys del med de to grunnene til å skrive (uten bokser,
+// skilt med hårstreker) og tre steder å finne svar med en gang.
 //
 // Emnet i mailto-lenkene står på samme språk som siden, så svaret kommer med gjenkjennelig emne.
 
@@ -53,7 +57,7 @@ export default function ContactPage({ loggedIn = false }) {
   return (
     <SiteLayout current="/kontakt" demo={demo} loggedIn={loggedIn}>
       <PageHero crumb={L('Kontakt', 'Contact')} overline={L('Kontakt', 'Contact')}
-        h1={L(<>Hva kan vi hjelpe deg <em>med</em>?</>, <>What can we help you <em>with</em>?</>)}
+        h1={L('Hva kan vi hjelpe deg med?', 'What can we help you with?')}
         lead={L(
           'Lurer du på om Arvklart passer for familien deres, eller ønsker du å prøve løsningen med eget bo? Send oss en e-post.',
           'Wondering whether Arvklart suits your family, or would you like to try it with your own estate? Send us an email.',
@@ -69,50 +73,33 @@ export default function ContactPage({ loggedIn = false }) {
         </div>
       </PageHero>
 
-      {/* ============ §1 TO VEIER INN ============ */}
-      <section className="ground g-papir sec" aria-labelledby="h2-1">
-        <div className="rules" aria-hidden="true" />
+      <section className="lys-del" data-tema="lys" aria-labelledby="h2-1">
         <div className="wrap">
-          <p className="overline">{L('To grunner til å skrive', 'Two reasons to write')}</p>
-          <h2 id="h2-1" style={{ margin: 'clamp(14px,1.6vw,22px) 0 clamp(16px,2vw,26px)', maxWidth: '18ch' }}>
-            {L(<>Samme innboks, <em>ulikt</em> emne</>, <>Same inbox, <em>different</em> subject</>)}</h2>
-          <p className="body">{L(
+          <p className="over">{L('To grunner til å skrive', 'Two reasons to write')}</p>
+          <h2 id="h2-1">{L('Samme innboks, ulikt emne', 'Same inbox, different subject')}</h2>
+          <p className="ingress">{L(
             'Begge valgene går til den samme adressen. Emnet er fylt ut på forhånd, så du slipper å forklare hva det gjelder to ganger.',
             'Both choices go to the same address. The subject is filled in for you, so you do not have to explain twice what it is about.',
           )}</p>
-
           <div className="veier">
             {VEIER().map(v => (
-              <article className="vei" key={v.key}>
-                <span className={`who who--${v.who[0]}`}>{v.who[1]}</span>
+              <article className="vei-valg" key={v.key}>
+                <p className="sf-lab">{v.who[1]}</p>
                 <h3>{v.h}</h3>
-                <p className="vei__d">{v.d}</p>
+                <p>{v.d}</p>
                 <ul>{v.punkter.map(p => <li key={p}>{p}</li>)}</ul>
-                <p className="vei__cta"><a className="btn" href={mail(v.emne)}>{v.knapp}</a></p>
-                <p className="vei__emne">{L('Emne:', 'Subject:')} <b>{v.emne}</b></p>
+                <p><a className="btn" href={mail(v.emne)}>{v.knapp}</a></p>
+                <p className="emne">{L('Emne:', 'Subject:')} <b>{v.emne}</b></p>
               </article>
             ))}
           </div>
-
-          <p className="note" style={{ marginTop: 'clamp(24px,3vw,38px)' }}>{L(
+          <p className="merknad">{L(
             'Vi trenger ikke navn på avdøde, fødselsnumre eller lister over eiendeler for å svare på en henvendelse.',
             'We do not need the name of the deceased, national identity numbers or lists of belongings in order to answer an enquiry.',
           )}</p>
-        </div>
-      </section>
 
-      {/* ============ §2 FØR DU SKRIVER ============ */}
-      <section className="ground g-papir sec" aria-labelledby="h2-3">
-        <div className="rules" aria-hidden="true" />
-        <div className="wrap">
-          <p className="overline">{L('Kanskje raskere enn et svar', 'Perhaps quicker than a reply')}</p>
-          <h2 id="h2-3" style={{ margin: 'clamp(14px,1.6vw,22px) 0 clamp(16px,2vw,26px)', maxWidth: '19ch' }}>
-            {L(<>Tre steder du finner svar <em>med en gang</em></>, <>Three places you find answers <em>straight away</em></>)}</h2>
-          <p className="body">{L(
-            'Noen spørsmål er det raskere å se svaret på selv enn å vente på en e-post fra oss.',
-            'For some questions it is quicker to see the answer yourself than to wait for an email from us.',
-          )}</p>
-
+          <p className="over" style={{ marginTop: 'clamp(72px,9vw,120px)' }}>{L('Kanskje raskere enn et svar', 'Perhaps quicker than a reply')}</p>
+          <h2 id="h2-2">{L('Tre steder du finner svar med en gang', 'Three places you find answers straight away')}</h2>
           <ul className="foer">
             <li>
               <b>{L('Prøv demoen', 'Try the demo')}</b>
@@ -120,7 +107,7 @@ export default function ContactPage({ loggedIn = false }) {
                 'Et ferdig eksempelbo med tre arvinger og ti gjenstander. Ingen registrering.',
                 'A ready-made example estate with three heirs and ten items. No sign-up.',
               )}</p>
-              <a className="ul" href={demo.href} onClick={demo.onClick}>
+              <a className="lenke" href={demo.href} onClick={demo.onClick}>
                 {demo.busy ? L('Åpner demo …', 'Opening the demo …') : L('Åpne eksempelboet', 'Open the example estate')}
               </a>
             </li>
@@ -130,7 +117,7 @@ export default function ContactPage({ loggedIn = false }) {
                 'Hvem som gjør hva, hvordan ønsker registreres, og hva godkjenning betyr.',
                 'Who does what, how wishes are registered, and what approval means.',
               )}</p>
-              <a className="ul" href="/slik-fungerer-det">{L('Slik fordeler dere innbo', 'How you share out a home')}</a>
+              <a className="lenke" href="/slik-fungerer-det">{L('Slik fordeler dere innbo', 'How you share out a home')}</a>
             </li>
             <li>
               <b>{L('Se hele arveprosessen', 'See the whole inheritance process')}</b>
@@ -138,34 +125,10 @@ export default function ContactPage({ loggedIn = false }) {
                 'Veiviseren dekker fasene rundt innbofordelingen, med lenker til offentlige kilder.',
                 'The guide covers the phases around the sharing out, with links to official Norwegian sources. It is available in Norwegian only.',
               )}</p>
-              <a className="ul" href="/veiviser">{L('Åpne veiviseren', 'Open the guide (in Norwegian)')}</a>
+              <a className="lenke" href="/veiviser">{L('Åpne veiviseren', 'Open the guide (in Norwegian)')}</a>
             </li>
           </ul>
-          {demo.error && <p className="note" role="alert" style={{ marginTop: 'clamp(18px,2vw,26px)' }}>{demo.error}</p>}
-        </div>
-      </section>
-
-      {/* ============ §3 AVSLUTNING ============ */}
-      <section className="ground g-natt sec" aria-labelledby="h2-4">
-        <div className="rules" aria-hidden="true"><i /></div>
-        <div className="wrap">
-          <div className="end">
-            <p className="overline overline--c">{L('Hvem vi er', 'Who we are')}</p>
-            <h2 id="h2-4">{L(
-              <>Du skriver til de samme fire som har <em>bygget</em> det</>,
-              <>You are writing to the same four who <em>built</em> it</>,
-            )}</h2>
-            <p className="body">{L(
-              'Fire personer står bak Arvklart. Det er de samme som leser e-posten din.',
-              'Four people are behind Arvklart. They are the same ones who read your email.',
-            )}</p>
-            <p className="end__cta">
-              <a className="btn" href="/om-oss">{L('Møt teamet', 'Meet the team')}</a>
-              <a className="ul ul--sub" href={demo.href} onClick={demo.onClick}>
-                {demo.busy ? L('Åpner demo …', 'Opening the demo …') : L('Prøv demoen', 'Try the demo')}
-              </a>
-            </p>
-          </div>
+          <DemoError demo={demo} />
         </div>
       </section>
     </SiteLayout>

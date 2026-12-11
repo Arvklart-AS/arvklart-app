@@ -1,13 +1,21 @@
 // Innlogging og registrering (/logg-inn), med «Glemt passord».
-import { useState } from 'react'
+// /logg-inn?bestill=1 kommer fra «Bestill her» på nettsiden: ønsket huskes (checkoutFlow.js), og etter
+// innloggingen åpner «Mine bo» skjemaet for et nytt bo, med vilkårene og betalingen.
+import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { supabase, signIn, signUp } from '../../lib/supabase'
 import { L } from '../../lib/oversettelse/lang'
+import { estatePrice, hasOrderParam, rememberOrderIntent } from '../../lib/betaling/checkoutFlow'
 import TextSizeControl from '../../components/felles/TextSizeControl'
 
 const hasPendingInvite = () => { try { return Boolean(localStorage.getItem('pendingJoinCode')) } catch { return false } }
 
 export default function LoginPage({ onToast }) {
-  const [mode, setMode] = useState('login')
+  const { search } = useLocation()
+  const [ordering] = useState(() => hasOrderParam(search, 'bestill'))
+  // Den som bestiller, er oftest ny: registreringen står først, og «Logg inn» er ett trykk unna
+  const [mode, setMode] = useState(() => (hasOrderParam(search, 'bestill') ? 'signup' : 'login'))
+  useEffect(() => { if (ordering) rememberOrderIntent() }, [ordering])
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -96,6 +104,15 @@ export default function LoginPage({ onToast }) {
             </div>
             )}
 
+            {ordering && mode !== 'forgot' && !confirmSent && (
+              <div role="note" style={{ background:'#EAE5DA', borderRadius:'8px', padding:'12px 14px', fontSize:'0.8125rem', color:'#2F4A43', lineHeight:'1.5', marginBottom:'18px' }}>
+                {L(
+                  `Du bestiller et nytt bo til ${estatePrice()} (engangsbeløp per bo). Opprett en konto eller logg inn først. Deretter gir du boet et navn, godtar vilkårene og betaler med Stripe.`,
+                  `You are ordering a new estate for ${estatePrice()} (one-off payment per estate). Create an account or log in first. Then you name the estate, accept the terms and pay with Stripe.`,
+                )}
+              </div>
+            )}
+
             {invited && mode !== 'forgot' && !confirmSent && (
               <div style={{ background:'#EAE5DA', borderRadius:'8px', padding:'12px 14px', fontSize:'0.8125rem', color:'#2F4A43', lineHeight:'1.5', marginBottom:'18px' }}>
                 {L('Du er invitert til et bo. Logg inn eller opprett konto med e-posten invitasjonen ble sendt til, så blir du med automatisk.', 'You have been invited to an estate. Log in or create an account with the email the invitation was sent to, and you will join automatically.')}
@@ -105,6 +122,7 @@ export default function LoginPage({ onToast }) {
             {confirmSent ? (
               <div style={{ background:'#EAE5DA', borderRadius:'8px', padding:'16px', fontSize:'0.875rem', color:'#1F2326', lineHeight:'1.6', marginBottom:'4px' }}>
                 {L('Vi har sendt en bekreftelseslenke til', 'We have sent a confirmation link to')} <strong>{email.trim()}</strong>. {L('Klikk på lenken i e-posten for å fullføre registreringen. Sjekk søppelpost hvis den ikke dukker opp.', 'Click the link in the email to complete your registration. Check your spam folder if it does not arrive.')}
+                {ordering && <> {L('Når kontoen er bekreftet, kommer du rett til bestillingen av boet.', 'Once the account is confirmed, you go straight to ordering the estate.')}</>}
               </div>
             ) : mode==='forgot' && resetSent ? (
               <div style={{ background:'#EAE5DA', borderRadius:'8px', padding:'16px', fontSize:'0.875rem', color:'#1F2326', lineHeight:'1.6', marginBottom:'4px' }}>

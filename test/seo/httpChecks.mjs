@@ -13,7 +13,7 @@ export const JS_BUDGET_GZIP = 175 * 1024
 // Forsidens overskrift. Uttrykket i båndet skifter (src/nettsted/Rotator.jsx), så selve teksten står i
 // deler i HTML-en; H1_NAME er det tilgjengelige navnet, som alltid er den samme hele setningen.
 export const H1_NAME = 'Fordel arvegjenstandene med én felles oversikt'
-export const H1_NO = ['Fordel', 'arvegjenstandene', 'med <em>én felles</em> oversikt']
+export const H1_NO = ['Fordel', 'arvegjenstandene', 'med én felles oversikt']
 const PRIVATE = ['/app', '/logg-inn', '/nytt-passord', '/join/ABC123', '/estate/22222222-0000-0000-0000-000000000001',
   '/estate/22222222-0000-0000-0000-000000000001/fordeling', '/konto', '/founder', '/setup',
   '/kontakt.html', '/index.html', '/shell.html']
@@ -168,9 +168,9 @@ export async function runHttpChecks(base, { headers = {}, preview = false, fetch
 
   await check('Forsiden «/» uten JavaScript: tekst, lenkene til de offentlige sidene, WebSite, Organization og VideoObject', async () => {
     const { body } = await get('/')
-    for (const text of [...H1_NO, 'Se tingene og hvem som <em>ønsker</em> dem', 'Teamet bak', 'Kan jeg prøve uten å opprette en konto?', 'Prøv demo'])
+    for (const text of [...H1_NO, 'Fra første bilde til dokumentert fordeling', 'Kan jeg prøve uten å opprette en konto?', 'Prøv demo', 'Bestill her'])
       assert(body.includes(text), `mangler «${text}»`)
-    for (const href of ['/slik-fungerer-det', '/om-oss', '/veiviser', '/kontakt', '/personvern', '/logg-inn'])
+    for (const href of ['/slik-fungerer-det', '/om-oss', '/veiviser', '/kontakt', '/personvern', '/logg-inn', '/logg-inn?bestill=1'])
       assert(body.includes(`href="${href}"`), `lenken til ${href} mangler`)
     // Stilene til de offentlige sidene ligger i en egen fil (src/nettsted/site.css), ikke i en <style> i siden
     assert(/<link rel="stylesheet"[^>]+href="\/assets\/[^"]+\.css"/.test(body), 'stilarket mangler')
