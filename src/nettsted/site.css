@@ -105,7 +105,7 @@
    elementene under settes derfor uttrykkelig her. Se docs/ny-offentlig-nettside.md. */
 .ak dl,.ak dt,.ak dd,.ak figure,.ak figcaption,.ak blockquote,.ak fieldset{margin:0;padding:0}
 .ak ol,.ak ul{margin:0;padding:0;list-style:none}
-.ak .visuelt-skjult{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.ak .visuelt-skjult{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
 .ak :focus-visible{outline:2px solid var(--fokus);outline-offset:3px;border-radius:4px}
 
 /* Bodoni Moda 400 med fast optisk størrelse: opsz-aksen gjør ellers store A-er til hårstreker */
@@ -230,6 +230,8 @@
 .ak .btn:hover{background:var(--btn-hover)}
 .ak .btn:active{transform:translateY(1px)}
 .ak .btn--sm{min-height:44px;padding:0 20px;font-size:.9375rem}
+/* Smal skjerm og stor tekst: knappeteksten brytes heller enn å gå utenfor knappen */
+@media (max-width:600px){.ak .btn{white-space:normal;text-align:center;padding-top:10px;padding-bottom:10px}}
 .ak .btn--stor{min-height:58px;padding:0 38px;font-size:1.0625rem}
 /* Sekundærknappen: kontur i tekstfargen («Bestill her» ved siden av «Prøv demo») */
 .ak .btn--linje{background:transparent;color:var(--ink);border-color:var(--ink)}
@@ -316,7 +318,8 @@
 .ak .plk__g span{display:block;font:.9cqw/1.4 var(--sans);color:rgba(244,242,235,.7)}
 .ak .plk__bilde{position:relative;aspect-ratio:4/3;background:#1E201D center/cover}
 .ak .plk__bilde--lys{background-color:#F4F2EB;background-size:contain;background-repeat:no-repeat}
-.ak .plk__merke{position:absolute;left:.6cqw;top:.6cqw;font:600 .85cqw var(--sans);background:#D2DEBA;color:#1B3527;padding:.25cqw .7cqw;border-radius:99px}
+/* .plk__bilde > gjør regelen sterkere enn «.plk__g span» (lys tekst), ellers ble merket lyst på lyst */
+.ak .plk__bilde>.plk__merke{position:absolute;left:.6cqw;top:.6cqw;font:600 .85cqw var(--sans);background:#D2DEBA;color:#1B3527;padding:.25cqw .7cqw;border-radius:99px}
 .ak .plk__midt{position:absolute;left:37.5cqw;top:13cqw;width:25cqw;aspect-ratio:1;background:#fff;display:grid;place-items:center;padding:1.5cqw;box-shadow:0 2.5cqw 4cqw -2.5cqw rgba(21,44,32,.45)}
 .ak .plk__midt img{width:100%;height:100%;object-fit:contain}
 .ak .plk__person{display:flex;gap:1cqw;align-items:flex-start;border-top:1px solid rgba(244,242,235,.16);padding-top:1cqw}

@@ -93,8 +93,10 @@ export default function LandingPage({ loggedIn = false }) {
         </div>
       </section>
 
-      {/* ============ VEIVISEREN ============ */}
-      <section className="sek vei mork-mat levende kurve-begge" id="veiviser" data-tema="mork" aria-labelledby="h2-vei">
+      {/* ============ VEIVISEREN ============
+          Ikke id="veiviser": det er veiviseren selv (main#veiviser), som blir liggende skjult i siden når man går
+          fra /veiviser hit, og CSS-en dens gjelder alt med den id-en (src/seo/veiviserHost.js) */}
+      <section className="sek vei mork-mat levende kurve-begge" id="om-veiviseren" data-tema="mork" aria-labelledby="h2-vei">
         <div className="wrap vei__in">
           <figure className="vei__fig">
             {/* Telefonen er tegnet etter veiviserens inngang i demoen, ikke et skjermbilde */}
