@@ -41,7 +41,7 @@ export default function OverviewTable({ s, pdfNote = false }) {
           const d = diff(h)
           return h.items.length || !nItems ? (
             <div key={h.heir_id || h.user_id || h.name} className="a-ovr">
-              <div className="a-ovh"><Ini name={h.name} index={i} /><b>{h.name}</b></div>
+              <div className="a-ovh"><Ini name={h.name} index={i} /><b>{h.name}</b>{h.unconfirmed && <span className="a-muted">({L('ikke bekreftet', 'not confirmed')})</span>}</div>
               <p className="a-ovl">{h.items.length ? `${count(h.items.length)}: ${titles(h)}` : L(`Ingenting fordelt til ${h.name.split(' ')[0]} ennå`, `Nothing distributed to ${h.name.split(' ')[0]} yet`)}</p>
               <div className="a-ovv">
                 <div><span>{L('Verdi', 'Value')}</span><b>{value(h)}</b></div>

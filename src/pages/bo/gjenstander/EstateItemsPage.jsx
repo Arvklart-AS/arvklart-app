@@ -7,6 +7,7 @@ import { getStatusBreakdown, getUndecided, decidingMembers } from '../../../lib/
 import { ITEM_FILTERS, filterByKey, filterItems, filterCounts } from '../../../lib/bo/itemFilters'
 import { answerOf, setAnswer } from '../../../lib/bo/answers'
 import { addInterestClearingPass, setInterestReason } from '../../../lib/bo/decisions'
+import { readReasonDraft, writeReasonDraft, clearReasonDraft } from '../../../lib/bo/reasonDraft'
 import { itemValue } from '../../../lib/fordeling/distribution'
 import { recipientOf } from '../../../lib/fordeling/recipients'
 import { formatNOK, parseNOK } from '../../../lib/oversettelse/format'
@@ -46,6 +47,8 @@ export default function EstateItemsPage({ session, onToast, isDemo }) {
   const [busy, setBusy] = useState(false)
   const [idx, setIdx] = useState(0)               // «Én og én»: plassen i utvalget
   const [askWhy, setAskWhy] = useState(null)      // «Én og én»: gjenstanden du nettopp sa «Vil ha» til
+  const [kept, setKept] = useState([])            // «Én og én»: det du har svart på her, til visningen lukkes
+  const bodyRef = useRef(null)
   const [confirmItem, setConfirmItem] = useState(null)
   const [deleting, setDeleting] = useState(false)
   const scrollKey = `bo_gjenstander_scroll_${id}`
@@ -77,7 +80,15 @@ export default function EstateItemsPage({ session, onToast, isDemo }) {
   const query = params.get('sok') || ''
   const visning = params.get('visning')
   const mode = ['liste', 'en', 'analyse'].includes(visning) ? visning : 'rutenett'
-  useEffect(() => { setIdx(0); setAskWhy(null); setSelMsg(null) }, [vis, category, query, mode])
+  useEffect(() => { setIdx(0); setAskWhy(null); setSelMsg(null); setKept([]) }, [vis, category, query, mode])
+
+  // «Én og én» på større skjermer: rull bare så langt at hele gjenstanden, med knappene og «Forrige/Neste», synes.
+  // På mobil fyller den skjermen (a-enfull), og da trengs det ikke.
+  useEffect(() => {
+    const el = bodyRef.current
+    if (!el || !el.classList.contains('a-enfull') || window.matchMedia('(max-width:600px)').matches) return
+    el.scrollIntoView({ block: 'nearest' })
+  }, [mode, idx, askWhy, loading, !!extras])
 
   if (loading || (!extras && estate)) return <Message>{L('Laster…', 'Loading…')}</Message>
   if (!estate) return <Message>{L('Fant ikke boet. Det kan være slettet, eller du er ikke medlem.', 'Estate not found. It may have been deleted, or you are not a member.')}</Message>
@@ -105,7 +116,12 @@ export default function EstateItemsPage({ session, onToast, isDemo }) {
   ]
   const answerFor = item => answerOf(item, userId, effPasses)
   const counts = filterCounts(effItems, userId, effPasses)
-  const list = filterItems(effItems, { vis, category, query }, userId, effPasses)
+  const baseList = filterItems(effItems, { vis, category, query }, userId, effPasses)
+  // «Én og én»: det du svarer på, blir stående til du lukker visningen (også i «Venter på deg»), så «← Forrige»
+  // og «Endre svar» virker. Svaret kan alltid endres; manglende svar regnes aldri som «nei takk».
+  const list = mode === 'en' && kept.length
+    ? filterItems(effItems, { vis: 'alle', category, query }, userId, effPasses).filter(i => kept.includes(i.id) || baseList.includes(i))
+    : baseList
   const narrowed = category !== 'alle' || query.trim() !== ''
   const isAdmin = myRole === 'admin'
   const members = extras?.members || []
@@ -127,6 +143,8 @@ export default function EstateItemsPage({ session, onToast, isDemo }) {
     const cur = answerFor(item)
     if (kind === cur || item.status === 'assigned') return false
     setOverrides(o => ({ ...o, [item.id]: kind }))
+    // Ønsket fjernes: en påbegynt begrunnelse på det går også
+    if (kind !== 'ja') clearReasonDraft(userId, item.id)
     const { error } = await setAnswer(item.id, userId, kind, cur)
     if (error) {
       setOverrides(o => { const n = { ...o }; delete n[item.id]; return n })
@@ -196,7 +214,9 @@ export default function EstateItemsPage({ session, onToast, isDemo }) {
   const answerable = list.filter(i => i.status !== 'assigned')
   const selOn = sel !== null
   const selected = selOn ? sel.filter(x => answerable.some(i => i.id === x)) : []
-  const enfull = mode === 'en' && !selOn && (list.length > 0 || !!askWhy)
+  // «Én og én» forbi den siste i «Venter på deg», og alt er besvart: ferdig (ikke i fullskjerm)
+  const enDone = mode === 'en' && !askWhy && idx >= list.length && vis === 'venter' && !narrowed && !baseList.length
+  const enfull = mode === 'en' && !selOn && !enDone && (list.length > 0 || !!askWhy)
 
   // Det som står i hvert kort og hver rad
   const valText = item => {
@@ -297,7 +317,7 @@ export default function EstateItemsPage({ session, onToast, isDemo }) {
     if (mode === 'en' && askWhy) return (
       <AskWhy item={askWhy} userId={userId} onToast={onToast} label={enLabel()}
         onClose={() => setMode('rutenett')}
-        onDone={() => { setAskWhy(null); if (vis !== 'venter') setIdx(i => i + 1); changed() }} />
+        onDone={() => { setAskWhy(null); setIdx(i => i + 1); changed() }} />
     )
 
     if (!list.length) {
@@ -330,6 +350,7 @@ export default function EstateItemsPage({ session, onToast, isDemo }) {
     )
 
     if (mode === 'en') {
+      if (enDone) return finished()
       const i = Math.min(Math.max(idx, 0), list.length - 1)
       const item = list[i]
       return (
@@ -339,10 +360,12 @@ export default function EstateItemsPage({ session, onToast, isDemo }) {
           onClose={() => setMode('rutenett')}
           onStep={d => setIdx(i + d)}
           onAnswer={async kind => {
+            // Står i utvalget før svaret lagres, så neste gjenstand ikke blinker forbi
+            setKept(k => (k.includes(item.id) ? k : [...k, item.id]))
             const ok = await answer(item, kind)
             if (!ok) return
             if (kind === 'ja') setAskWhy(item)
-            else if (kind === 'nei' && vis !== 'venter') setIdx(i + 1)
+            else setIdx(i + 1)
           }}
           onUndo={() => answer(item, null)} />
       )
@@ -379,6 +402,7 @@ export default function EstateItemsPage({ session, onToast, isDemo }) {
         <div className="a-acts">
           <Link className="a-btn" to={`/estate/${id}/conflicts`}>{L('Gå til Fordel →', 'Go to Distribute →')}</Link>
           <button type="button" className="a-ghost" onClick={() => setVis('mine')}>{L(`Se mine ønsker (${counts.mine})`, `See my wishes (${counts.mine})`)}</button>
+          {mode === 'en' && list.length > 0 && <button type="button" className="a-linkbtn" onClick={() => setIdx(list.length - 1)}>{L('← Forrige gjenstand', '← Previous item')}</button>}
         </div>
         {!allDone && (
           <div style={{ marginTop: '8px' }} aria-label={L('Hvem som har svart', 'Who has answered')} role="group">
@@ -498,7 +522,7 @@ export default function EstateItemsPage({ session, onToast, isDemo }) {
           </div>
         )}
 
-        <div className={enfull ? 'a-enfull' : undefined} style={{ marginTop: '22px' }}>{body()}</div>
+        <div ref={bodyRef} className={enfull ? 'a-enfull' : undefined} style={{ marginTop: '22px' }}>{body()}</div>
       </section>
 
       {confirmItem && (
@@ -596,18 +620,21 @@ function OneByOne({ item, index, total, label, answer, userId, nameOf, fullName,
   )
 }
 
-// Etter «Vil ha» i «Én og én»: si hvorfor (valgfritt), før neste gjenstand
+// Etter «Vil ha» i «Én og én»: si hvorfor (valgfritt), før neste gjenstand. Påbegynt tekst tas vare på i fanen
+// (reasonDraft.js) ved «Hopp over», lukking og feil, og tilbys igjen på gjenstanden; den lagres bare med «Lagre».
 function AskWhy({ item, userId, onToast, label, onClose, onDone }) {
-  const [text, setText] = useState('')
+  const [text, setText] = useState(() => readReasonDraft(userId, item.id) || '')
   const [saving, setSaving] = useState(false)
   const field = useRef(null)
   useEffect(() => { field.current?.focus() }, [])
+  const change = v => { setText(v); writeReasonDraft(userId, item.id, v) }
   const save = async () => {
-    if (!text.trim()) { onDone(); return }
+    if (!text.trim()) { clearReasonDraft(userId, item.id); onDone(); return }
     setSaving(true)
     const { error } = await setInterestReason(item.id, userId, text)
     setSaving(false)
-    if (error) { onToast(L('Kunne ikke lagre begrunnelsen. Prøv igjen.', 'Could not save the reason. Please try again.'), 'error'); return }
+    if (error) { onToast(L('Kunne ikke lagre begrunnelsen. Teksten er tatt vare på, prøv igjen.', 'Could not save the reason. The text has been kept, please try again.'), 'error'); return }
+    clearReasonDraft(userId, item.id)
     onToast(L('Begrunnelse lagret', 'Reason saved'))
     onDone()
   }
@@ -624,7 +651,7 @@ function AskWhy({ item, userId, onToast, label, onClose, onDone }) {
           <h2 className="a-ititle">{item.title}</h2>
           <div className="a-why" style={{ marginTop: '18px' }}>
             <label htmlFor="askwhy" style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 700, marginBottom: '6px' }}>{L('Si hvorfor den betyr noe for deg (valgfritt)', 'Say why it means something to you (optional)')}</label>
-            <textarea id="askwhy" ref={field} rows={3} maxLength={1000} value={text} onChange={e => setText(e.target.value)}
+            <textarea id="askwhy" ref={field} rows={3} maxLength={1000} value={text} onChange={e => change(e.target.value)}
               aria-describedby="askwhy-hint" placeholder={L('For eksempel et minne eller hva du vil bruke den til', 'For example a memory or what you will use it for')} />
             <p id="askwhy-hint" className="a-note" style={{ marginTop: '6px' }}>{L('De andre ser begrunnelsen inne på gjenstanden og når dere fordeler.', 'The others see the reason on the item and when you distribute.')}</p>
           </div>

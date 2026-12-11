@@ -16,11 +16,14 @@ export const appCss = `
 .app-shell{--hvit:#F7F6EF;--silke:#E2EACD;--skog:#24392A;--smaragd:#2F573E;--sheen:#9CC7AA;--ink:#2A1D14;--muted:#4F463A;--teak:#654527;--rule:rgba(42,29,20,.16);--track:#E2DED4;--hover:#E8EBDD;--messing:#E5D8B2;--lys:#F4F2EB;--serif:'Bodoni Moda','Times New Roman',serif;--sans:Karla,system-ui,Arial,sans-serif;--kurve:clamp(30px,4.6vw,72px)}
 .app-lys{display:flex;flex-direction:column;font-family:var(--sans);-webkit-font-smoothing:antialiased}
 .app-lys *:not([data-rund]){border-radius:0!important}
-.app-lys .a-innhold{flex:1 0 auto;position:relative;z-index:1;width:100%;padding-bottom:calc(56px + var(--kurve))}
+/* Ingen z-index her: da ville dialoger, kameraet og «Én og én» i fullskjerm (position:fixed inne i innholdet) havnet under toppfeltet */
+.app-lys .a-innhold{flex:1 0 auto;position:relative;width:100%;padding-bottom:calc(56px + var(--kurve))}
 .app-lys .vh,.app-lys .a-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 @keyframes a-folder{from{transform:translate3d(-1.6%,-1.2%,0) rotate(-.7deg)}to{transform:translate3d(1.6%,1.2%,0) rotate(.7deg)}}
 
 /* Toppfeltet */
+/* Det som får fokus eller rulles fram, havner under toppfeltet, ikke bak det (WCAG 2.4.11) */
+html:has(.a-top){scroll-padding-top:64px}
 .a-top{position:sticky;top:0;z-index:100;height:52px;padding:0 clamp(16px,4vw,40px);display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--lys);background:${KORN},radial-gradient(60% 220% at 50% 50%,rgba(54,100,74,.75),rgba(54,100,74,0)),radial-gradient(40% 200% at 0% 0%,rgba(14,33,23,.8),rgba(14,33,23,0)),linear-gradient(160deg,#22402F 0%,#1B3527 55%,#152C20 100%),#1B3527;font-family:var(--sans)}
 .a-top :focus-visible{outline:2px solid var(--messing);outline-offset:2px}
 .a-top .tb-logo{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 6px;margin-left:-6px;background:none;border:0;cursor:pointer;color:var(--lys);font:700 0.8125rem/1 var(--sans);letter-spacing:2px}
@@ -59,7 +62,7 @@ export const appCss = `
 .a-demo{background:#152C20;color:#D9E2D4;border-top:1px solid rgba(244,242,235,.08);font:0.75rem/1.45 var(--sans);padding:10px clamp(16px,4vw,40px)}
 .a-demo strong{color:var(--lys)}
 .a-demo .a-dshort,.a-demo .a-dxs{display:none}
-@media(max-width:600px){.a-demo{padding-top:7px;padding-bottom:7px}.a-demo .a-dlong{display:none}.a-demo .a-dshort{display:inline;white-space:nowrap}}
+@media(max-width:600px){.a-demo{padding-top:7px;padding-bottom:7px}.a-demo .a-dlong{display:none}.a-demo .a-dshort{display:inline}}
 @media(max-width:385px){.a-demo .a-dmid{display:none}.a-demo .a-dxs{display:inline}}
 
 /* Bunnteksten */
@@ -203,6 +206,8 @@ export const appCss = `
 .a-card{display:grid;grid-row:span 5;grid-template-rows:subgrid;row-gap:0;align-content:start;padding-bottom:28px}
 .a-card a.a-im{display:block;text-decoration:none}
 .a-card a.a-im:hover .a-pic{opacity:.92}
+/* Kortene i rutenettet viser hele bildet (stående bilder kuttes ikke, PR #86); de små radbildene beskjæres */
+.a-card .a-pic{object-fit:contain}
 .a-card p{margin:2px 0 0;font-size:0.75rem;color:var(--muted)}
 .a-card .a-nm{position:relative;margin-top:8px;font-size:0.8125rem;font-weight:700;line-height:1.3;color:var(--ink);display:block;text-decoration:none;align-self:start}
 .a-card .a-nm:hover{text-decoration:underline}
@@ -259,6 +264,7 @@ export const appCss = `
 /* Gjenstanden: bilde til venstre, tekst og knapper til høyre (gjenstandssiden og «Én og én») */
 .a-one{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;align-items:stretch}
 .a-one .a-pic,.a-one .a-nopic{aspect-ratio:4/3}
+.a-one .a-pic{object-fit:contain}
 .a-ipic{position:relative}
 .a-ipic .a-byl{position:absolute;left:0;top:100%;margin:8px 0 0;font-size:0.75rem;color:var(--muted)}
 .a-iside{display:flex;flex-direction:column;min-width:0}
@@ -317,14 +323,13 @@ export const appCss = `
 .a-why textarea{width:100%;font:inherit;font-size:1rem;border:1px solid rgba(42,29,20,.55);background:rgba(247,246,239,.9);color:var(--ink);padding:10px 12px;resize:vertical}
 @media(max-width:700px){.a-one{grid-template-columns:1fr;gap:16px}.a-ipic .a-byl{position:static}.a-irow{grid-template-columns:1fr;gap:2px}.a-morebtn{left:8px;bottom:8px;padding:8px 12px;font-size:0.8125rem}}
 @media(max-width:600px){
-  .a-enfull{position:fixed;inset:0;z-index:1000;margin:0!important;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 16px;display:flex;flex-direction:column;background:linear-gradient(180deg,#F1F3EA,#ECF0E2)}
+  .a-enfull{position:fixed;inset:0;z-index:1000;margin:0!important;overflow-y:auto;scroll-padding:56px 0 56px;-webkit-overflow-scrolling:touch;padding:0 16px;display:flex;flex-direction:column;background:linear-gradient(180deg,#F1F3EA,#ECF0E2)}
   html:has(.a-enfull){overflow:hidden}
-  .app-lys .a-innhold:has(.a-enfull){z-index:auto}
   .a-enfull .a-enbar{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:2;margin:0 -16px 12px;padding:2px 4px 2px 16px;background:var(--skog);color:#ECF0E2;font-size:0.8125rem;font-weight:700}
   .a-enfull .a-enbar button{width:44px;height:44px;border:0;background:none;color:#ECF0E2;font-size:1.75rem;line-height:1;cursor:pointer}
   .a-enfull .a-enbar :focus-visible{outline:2px solid var(--messing);outline-offset:-2px}
   .a-enfull .a-one{gap:12px}
-  .a-enfull .a-pic,.a-enfull .a-nopic{height:30vh;width:100%;object-fit:cover;aspect-ratio:auto}
+  .a-enfull .a-pic,.a-enfull .a-nopic{height:30vh;width:100%;object-fit:contain;aspect-ratio:auto}
   .a-enfull .a-ititle{font-size:1.5rem!important;margin-top:2px!important}
   .a-enfull .a-eyerow .a-cnt{display:none}
   .a-enfull .a-vbig{font-size:1.25rem}

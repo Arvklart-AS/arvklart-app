@@ -181,7 +181,7 @@ function EstatePanel({ status, mine, onGo }) {
 }
 
 // Demostripen: alle besøkende deler demoen (samme konto og bo), og den nullstilles når noen åpner den.
-// På mobil er den kortere, men sier fortsatt at det er et offentlig eksempelbo.
+// På mobil er den kortere, men sier fortsatt hvem den besøkende er, og at det er et offentlig eksempelbo.
 export function DemoBanner() {
   return (
     <div className="a-demo">
@@ -189,8 +189,8 @@ export function DemoBanner() {
         {L('Du ser på en', 'You are viewing a')} <strong>demo</strong> {L('av Fam. Hansen sitt bo. Du er Mona, en av tre arvinger og administrator; Kari og Lars har allerede svart. Dette er et offentlig eksempelbo. Ikke skriv personopplysninger. Endringer kan bli nullstilt når andre prøver demoen.', 'of the Hansen family estate. You are Mona, one of three heirs and the administrator; Kari and Lars have already answered. This is a public example estate. Do not enter personal information. Changes may be reset when others try the demo.')}
       </span>
       <span className="a-dshort">
-        <span className="a-dmid">{L('Du ser på en', 'You are viewing a')} <strong>demo</strong></span><span className="a-dxs"><strong>Demo</strong></span>
-        {L('. Offentlig eksempelbo: ikke skriv personopplysninger.', '. Public example estate: no personal information.')}
+        <span className="a-dmid">{L('Du ser en', 'You are viewing a')} <strong>demo</strong></span><span className="a-dxs"><strong>Demo</strong></span>
+        {L(' av Fam. Hansen sitt bo. Du er Mona (admin). Offentlig eksempelbo: ikke skriv personopplysninger.', ' of the Hansen family estate. You are Mona (admin). Public example estate: no personal information.')}
       </span>
     </div>
   )
