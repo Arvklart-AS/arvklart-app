@@ -25,16 +25,21 @@ forbeholdene der gjelder fortsatt. Det som er nytt:
   «Mine bo» skjemaet «Nytt bo» (`/app?nytt=1`), og derfra går det til vilkårene og Stripe Checkout som
   før. Den som er i demoen, logges ut av den (lokalt) først. Prisen står ved knappen i heroen
   («Eget bo: 1 990 kr, engangsbeløp»), fra `estatePrice()`.
-- **Forsiden:** hero med ordskiftet (nå en rolig krysstoning), filmen som et tegnet stillbilde
-  (`Signature.jsx`, tre små bilder fra eksempelboet) som åpner filmen i en dialog
-  (`FilmDialog.jsx`), «Slik fungerer det» i kort form, spørsmål og svar, veiviseren med en tegnet
+- **Forsiden:** hero med ordskiftet (nå en rolig krysstoning), filmen som et stillbilde
+  (`Signature.jsx`) som åpner filmen i en dialog (`FilmDialog.jsx`), «Slik fungerer det» i kort form, spørsmål og svar, veiviseren med en tegnet
   telefon, og «Prøv det selv». Produktreisen, teamet og den faste demoknappen på mobil er tatt ut.
   Ordskiftet går én runde når siden åpnes og er ferdig innen fem sekunder, og silkefoldene i bakgrunnen
   står stille. Derfor er det ingen pauseknapp (12.12.2026, se punkt 2.2).
 - **«Slik fungerer det»:** én linje man følger del for del. Delen man er på, er åpen; de man har
   lest, ligger på den mørke silken over, og de som kommer, står som rader under. Utdypingen åpnes med
   «Les mer». Uten JavaScript står alle fire delene åpne, med utdypingen, så søkemotorene leser alt.
-  Filmen (1:15) åpnes i en dialog fra sidetoppen.
+  Filmen (1:30) åpnes i en dialog fra sidetoppen.
+- **Filmene (12.12.2026)** viser den nye appen og har **lyd**: norsk fortellerstemme og musikk på norsk,
+  musikk og lydeffekter uten fortellerstemme på engelsk. Hver film har fire filer med hvert sitt
+  stillbilde (norsk/engelsk, 16:9 fra 701 px og 4:5 under), listet i `src/nettsted/filmer.js`. Språket og
+  bredden avgjøres når noen trykker, og ingen videobytes lastes før det. Filmene starter aldri av seg selv,
+  og stopper når dialogen lukkes. `produktvideo.mp4` er fjernet. Punkt 2.12 og 2.14 beskriver de gamle,
+  lydløse filmene. Den norske fortellerstemmen mangler foreløpig teksting (WCAG 1.2.2).
 - **Produktvisningene er tegnet**, ikke skjermbilder: små, mørkegrønne utsnitt i sidens stil, med
   `role="img"`, en tekst som sier hva de viser, og den synlige merkingen «Fra demoen». Skjermbildene
   (`f-`, `i-`, `j-`, `m-`, `p-`) er fjernet. Knappene i visningene heter «Vil ha» og «Nei takk», som i
@@ -470,16 +475,15 @@ den faste demoknappen, spørsmål og svar og mobilmenyen er beholdt.
 
 ### 5.1 Rollebetegnelsene — avklart 20.11.2026
 
-Titlene er bekreftet av eier og beskriver **arbeidsområder**, ikke formelle roller eller
-ansvarsområder. De står likt på forsiden (`src/pages/offentlig/LandingPage.jsx`, `TEAM()`) og på «Om oss»
-(`src/pages/offentlig/AboutPage.jsx`, `FOLK()`).
+Titlene er bekreftet av eier: stillingstittel og arbeidsområde. De står på «Om oss»
+(`src/pages/offentlig/AboutPage.jsx`, `FOLK()`). Ørjan (CTO) og Julie (CPO) fikk stillingstittel 12.12.2026.
 
 | Person | Norsk | Engelsk |
 |---|---|---|
 | Bård Jakobsen Rinnan | `CEO \| Produkt og marked` | `CEO \| Product and Marketing` |
 | Andrea Hufthammer Vik | `COO \| Drift og fremdrift` | `COO \| Operations and Delivery` |
-| Ørjan Westre | `Teknologi og økonomi` | `Technology and Finance` |
-| Julie Tvedt | `Brukeropplevelse og piloter` | `User Experience and Pilots` |
+| Ørjan Westre | `CTO \| Teknologi og økonomi` | `CTO \| Technology and Finance` |
+| Julie Tvedt | `CPO \| Brukeropplevelse og piloter` | `CPO \| User Experience and Pilots` |
 
 `TEAM` på forsiden var en konstant som kalte `L()` ved import, så rollene ville stått i det språket
 siden ble lastet i, også etter språkbytte. Den er nå en funksjon, som `FOLK()` på «Om oss».

@@ -165,6 +165,48 @@ for (const lang of ['no', 'en']) {
   })
 }
 
+await check('Filmene følger språket og skjermbredden, og lastes først ved trykk', async page => {
+  const lastet = []
+  page.on('request', r => { if (r.url().endsWith('.mp4')) lastet.push(new URL(r.url()).pathname) })
+  const sider = [
+    { path: '/', navn: 'forsidefilm', apne: () => page.locator('.film__knapp') },
+    { path: '/slik-fungerer-det', navn: 'slik-fungerer-det', apne: () => page.locator('.side-lenker a[href$=".mp4"]') },
+  ]
+  const kontroller = async sp => {
+    for (const { path, navn, apne } of sider) {
+      await page.goto(BASE + path)
+      await page.locator(`.ak[lang="${sp === 'no' ? 'nb' : 'en'}"]`).waitFor()
+      await settle(page)
+      assert(lastet.length === 0, `${path}: ${lastet} ble lastet før noen trykket`)
+      for (const [bredde, mobil] of [[1280, ''], [390, '-mobil']]) {
+        await page.setViewportSize({ width: bredde, height: 844 })
+        if (path === '/') {
+          const bilde = page.locator('.film__plakat')
+          await bilde.scrollIntoViewIfNeeded()
+          await page.waitForFunction(fil => document.querySelector('.film__plakat').currentSrc.endsWith(fil), `/nettsted/${navn}-${sp}${mobil}-plakat.webp`)
+        }
+        await apne().click()
+        const video = page.locator('.filmdialog[open] video')
+        await video.waitFor()
+        assert(await video.getAttribute('src') === `/nettsted/${navn}-${sp}${mobil}.mp4`, `${path} (${sp}, ${bredde} px): ${await video.getAttribute('src')}`)
+        assert(await video.getAttribute('poster') === `/nettsted/${navn}-${sp}${mobil}-plakat.webp`, `${path} (${sp}, ${bredde} px): ${await video.getAttribute('poster')}`)
+        assert(await video.evaluate(v => v.controls && !v.loop && !v.autoplay && !v.muted), 'filmen mangler kontroller, eller går av seg selv')
+        const r = await page.locator('.filmdialog').boundingBox()
+        assert(Math.abs(r.x - (bredde - r.x - r.width)) < 20 && r.y > 10, `${path} (${bredde} px): filmvinduet står ikke midt på skjermen (${r.x}, ${r.y})`)
+        await page.locator('.filmdialog__lukk').click()
+        await video.waitFor({ state: 'detached' })
+      }
+      lastet.length = 0
+    }
+  }
+  await kontroller('no')
+  // Byttet gjøres av brukeren i bunnteksten, ikke ved å sette lagret språk
+  await page.getByRole('link', { name: 'English', exact: true }).click()
+  await page.waitForFunction(() => localStorage.getItem('hs_lang') === 'en')
+  await page.locator('.ak[lang="en"]').waitFor()
+  await kontroller('en')
+}, { loggedIn: false, resetLang: false })
+
 await check('Innlogget: «Tilbake til hjemmesiden» viser forsiden med menyen øverst, og «Mine bo» går til /app', async page => {
   const state = await observe(page)
   await page.goto(`${BASE}/estate/${EST}`)

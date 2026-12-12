@@ -282,40 +282,13 @@
 .ak .film__ik{width:44px;height:44px;border-radius:50%;background:#F4F2EB;position:relative;flex:none}
 .ak .film__ik::after{content:"";position:absolute;left:17px;top:14px;border-left:13px solid #1B3527;border-top:8px solid transparent;border-bottom:8px solid transparent}
 
-/* Plakaten: tegnet i sidens stil (mørkegrønne felt på lys silke). Størrelsene følger bredden (cqw). */
-.ak .plk{position:relative;container-type:inline-size;aspect-ratio:16/9;overflow:hidden;color:#2A1D14;background:#ECF0E2;box-shadow:0 40px 70px -50px rgba(21,44,32,.55)}
-.ak .plk *{box-sizing:border-box}
-.ak .plk__spor{position:absolute;inset:0;width:100%;height:100%}
-.ak .plk__spor path{fill:none;stroke:#2F573E;stroke-width:1.2;stroke-dasharray:2 5;opacity:.55;vector-effect:non-scaling-stroke}
-.ak .plk__p{position:absolute;width:30cqw}
-.ak .plk__p--1{left:5cqw;top:6.5cqw}.ak .plk__p--2{left:5cqw;top:30cqw}.ak .plk__p--3{right:5cqw;top:6.5cqw}.ak .plk__p--4{right:5cqw;top:28.5cqw}
-.ak .plk__lab{display:flex;align-items:center;gap:.9cqw;margin:0 0 .9cqw;font:600 1.05cqw var(--sans);letter-spacing:.18em;text-transform:uppercase;color:#654527}
-.ak .plk__lab b{display:grid;place-items:center;width:1.9cqw;height:1.9cqw;border-radius:50%;background:#1B3527;color:#F4F2EB;font-size:.95cqw;letter-spacing:0}
-.ak .plk__flate{background:#1B3527;border:1px solid #1B3527;color:#F4F2EB;padding:1.3cqw 1.4cqw;box-shadow:0 1.6cqw 3cqw -2cqw rgba(16,37,26,.55)}
-.ak .plk__small{display:block;font:500 .95cqw var(--sans);color:rgba(244,242,235,.7);margin:0 0 .6cqw}
-.ak .plk__felt{font:400 1.2cqw var(--sans);border-bottom:1px solid rgba(210,222,186,.45);padding:.4cqw 0 .7cqw;margin-bottom:1.1cqw;white-space:nowrap;overflow:hidden;color:#F4F2EB}
-.ak .plk__rad{display:flex;align-items:center;gap:.7cqw}.ak .plk__mellom{justify-content:space-between;margin-bottom:1cqw}
-.ak .plk__chip{font:500 .95cqw var(--sans);border:1px solid rgba(244,242,235,.35);padding:.45cqw .9cqw;border-radius:99px;white-space:nowrap;color:#F4F2EB}
-.ak .plk__chip--valgt{background:#D2DEBA;border-color:#D2DEBA;color:#1B3527}
-.ak .plk__to{display:grid;grid-template-columns:1fr 1fr;gap:1cqw;padding:1cqw}
-.ak .plk__g b{display:block;font:400 1.25cqw/1.2 var(--serif);font-optical-sizing:none;margin:.7cqw 0 .3cqw}
-.ak .plk__g span{display:block;font:.9cqw/1.4 var(--sans);color:rgba(244,242,235,.7)}
-.ak .plk__bilde{position:relative;aspect-ratio:4/3;background:#1E201D center/cover}
-.ak .plk__bilde--lys{background-color:#F4F2EB;background-size:contain;background-repeat:no-repeat}
-/* .plk__bilde > gjør regelen sterkere enn «.plk__g span» (lys tekst), ellers ble merket lyst på lyst */
-.ak .plk__bilde>.plk__merke{position:absolute;left:.6cqw;top:.6cqw;font:600 .85cqw var(--sans);background:#D2DEBA;color:#1B3527;padding:.25cqw .7cqw;border-radius:99px}
-.ak .plk__midt{position:absolute;left:37.5cqw;top:13cqw;width:25cqw;aspect-ratio:1;background:#fff;display:grid;place-items:center;padding:1.5cqw;box-shadow:0 2.5cqw 4cqw -2.5cqw rgba(21,44,32,.45)}
-.ak .plk__midt img{width:100%;height:100%;object-fit:contain}
-.ak .plk__person{display:flex;gap:1cqw;align-items:flex-start;border-top:1px solid rgba(244,242,235,.16);padding-top:1cqw}
-.ak .plk__person b{font:500 1.1cqw var(--sans)}
-.ak .plk__person em{display:block;font:italic 400 1.2cqw/1.35 var(--serif);font-optical-sizing:none;margin-top:.3cqw}
-.ak .plk__av{flex:none;display:grid;place-items:center;width:2.4cqw;height:2.4cqw;border-radius:50%;background:rgba(210,222,186,.18);color:#D2DEBA;font:500 1cqw var(--sans)}
-.ak .plk__valg{display:flex;align-items:center;gap:1cqw;font:500 1.1cqw var(--sans);border-top:1px solid rgba(244,242,235,.16);padding:.8cqw 0}
-.ak .plk__valg small{margin-left:auto;font:500 .9cqw var(--sans);color:#D2DEBA}
-.ak .plk__valg--valgt .plk__av{background:#D2DEBA;color:#1B3527}
+/* Stillbildet fra filmen: 16:9, og 4:5 til og med 700 px (BRED_SKJERM i filmer.js). Forholdet står her, så siden ikke hopper. */
+.ak .film__plakat{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;background:#ECF0E2;box-shadow:0 40px 70px -50px rgba(21,44,32,.55)}
+@media (max-width:700px){.ak .film__plakat{aspect-ratio:4/5}}
 
-/* Filmen spilles i en dialog (<dialog>, med fokus fanget av nettleseren og Escape for å lukke) */
-.ak .filmdialog{width:min(1080px,calc(100vw - 32px));max-height:calc(100svh - 32px);padding:0;border:0;border-radius:18px;background:#10251A;color:#F4F2EB;overflow:visible}
+/* Filmen spilles i en dialog (<dialog>, med fokus fanget av nettleseren og Escape for å lukke).
+   margin:auto må stå her: den globale margin:0 slår ellers av sentreringen, og lukkeknappen havner utenfor på mobil. */
+.ak .filmdialog{margin:auto;width:min(1080px,calc(100vw - 32px));max-height:calc(100svh - 32px);padding:0;border:0;border-radius:18px;background:#10251A;color:#F4F2EB;overflow:visible}
 .ak .filmdialog::backdrop{background:rgba(20,16,10,.72)}
 .ak .filmdialog__in{position:relative;padding:16px}
 .ak .filmdialog video{display:block;width:100%;max-height:calc(100svh - 140px);background:#000;border-radius:10px}
@@ -574,8 +547,6 @@
   .ak .hero__knapper .btn--stor,.ak .cta__knapper .btn--stor{padding:0 22px;min-height:54px}
   .ak .hero .over::before{display:none}
   .ak .ingress{font-size:1.1875rem}
-  /* Teksten i rute 3 brytes på flere linjer her, så rute 4 må lenger ned for ikke å dekkes */
-  .ak .plk__p--4{top:33cqw}
   .ak .film__knapp{font-size:.9375rem;min-height:46px;gap:10px;padding:0 18px 0 5px;white-space:nowrap}
   .ak .film__ik{width:36px;height:36px}
   .ak .film__ik::after{left:14px;top:11px;border-left-width:11px;border-top-width:7px;border-bottom-width:7px}

@@ -6,7 +6,8 @@ gjelder bare inne i rotklassen `.ak`. Bakgrunnen står i `docs/ny-offentlig-nett
 
 - `SiteLayout.jsx` – rammen: header (`SiteHeader`, brukes også av veiviseren) med «Bestill her» og «Prøv demo», og bunntekst. Innloggede får samme meny, med «Mine bo» i stedet for «Logg inn»
 - `PageHero.jsx` – den mørke sidetoppen på undersidene, med brødsmule
-- `Signature.jsx` – filmen på forsiden: tegnet stillbilde og «Se video»
+- `Signature.jsx` – filmen på forsiden: stillbildet og «Se video»
+- `filmer.js` – filene til de to filmene på norsk og engelsk, og valget mellom 16:9 og 4:5
 - `FilmDialog.jsx` – dialogen filmene spilles i (forsiden og «Slik fungerer det»)
 - `Rotator.jsx` – ordskiftet i overskriften (én runde, ferdig innen fem sekunder)
 - `Faq.jsx` – spørsmål og svar

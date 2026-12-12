@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import SiteLayout, { DemoCta, DemoError } from '../../nettsted/SiteLayout'
 import PageHero from '../../nettsted/PageHero'
 import FilmDialog from '../../nettsted/FilmDialog'
+import { SLIK_FUNGERER_DET_FILM, filmPaaSpraaket, velgFilm } from '../../nettsted/filmer'
 import useDemo from '../../nettsted/useDemo'
 import { useHydrated } from '../../nettsted/useHydrated'
 import { L } from '../../lib/oversettelse/lang'
@@ -367,7 +368,7 @@ export default function HowItWorksPage({ loggedIn = false }) {
   const hydrated = useHydrated()
   const [aapen, setAapen] = useState(0)
   const [mer, setMer] = useState(false)
-  const [film, setFilm] = useState(false)
+  const [film, setFilm] = useState(null)
   const flytt = useRef(false)
   const deler = DELER()
   const alle = !hydrated // uten JavaScript: alle fire åpne
@@ -406,8 +407,8 @@ export default function HowItWorksPage({ loggedIn = false }) {
         <div className="side-lenker">
           <DemoCta demo={demo} className="btn btn--stor" />
           {/* En lenke til filmfilen, så den virker uten JavaScript; med JavaScript åpnes filmen i en dialog */}
-          <a className="lenke" href="/nettsted/produktvideo.mp4" onClick={e => { e.preventDefault(); setFilm(true) }}>
-            {L('Se filmen · 1:15', 'Watch the film · 1:15')}
+          <a className="lenke" href={filmPaaSpraaket(SLIK_FUNGERER_DET_FILM).pc} onClick={e => { e.preventDefault(); setFilm(velgFilm(SLIK_FUNGERER_DET_FILM)) }}>
+            {L('Se filmen · 1:30', 'Watch the film · 1:30')}
           </a>
         </div>
         <DemoError demo={demo} />
@@ -471,10 +472,10 @@ export default function HowItWorksPage({ loggedIn = false }) {
         </div>
       </section>
 
-      <FilmDialog open={film} onClose={() => setFilm(false)} src="/nettsted/produktvideo.mp4" poster="/nettsted/produktvideo-plakat.webp"
+      <FilmDialog film={film} onClose={() => setFilm(null)}
         label={L(
-          'Film på 1 minutt og 15 sekunder, uten lyd: skjermbilder fra Arvklart som viser gjenstandene i et bo, ønskene fra familien og fordelingen.',
-          'A film of 1 minute 15 seconds, without sound: screens from Arvklart showing the items in an estate, the family’s wishes and the division.',
+          'Film på 1 minutt og 30 sekunder, med norsk fortellerstemme: skjermbilder fra Arvklart som viser gjenstandene i et bo, ønskene fra familien, fordelingen og protokollen.',
+          'A film of 1 minute 30 seconds, with music and no narration: screens from Arvklart showing the items in an estate, the family’s wishes, the division and the record.',
         )} />
     </SiteLayout>
   )

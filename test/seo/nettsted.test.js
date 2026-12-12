@@ -8,6 +8,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
+import { FORSIDEFILM, SLIK_FUNGERER_DET_FILM } from '../../src/nettsted/filmer.js'
 
 const root = new URL('../../', import.meta.url)
 const read = p => readFileSync(new URL(p, root), 'utf8')
@@ -157,6 +158,27 @@ test('hvert bilde sidene bruker finnes, og hver fil er i bruk', () => {
   for (const f of filer) assert.ok(brukt.has(f), `${f} ligger i ${DIR}, men brukes ikke`)
 })
 
+test('filmene: hver film har egne filer på norsk og engelsk, og riktig format på PC og mobil', () => {
+  const webpMaal = f => {
+    const b = bytes(`public${f}`)
+    assert.equal(b.subarray(12, 16).toString('latin1'), 'VP8 ', `${f}: ukjent WebP-variant`)
+    return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff]
+  }
+  const alle = []
+  for (const film of [FORSIDEFILM, SLIK_FUNGERER_DET_FILM]) {
+    for (const sp of ['no', 'en']) {
+      const f = film[sp]
+      for (const fil of Object.values(f)) assert.match(fil, new RegExp(`-${sp}[-.]`), `${fil} ligger under «${sp}»`)
+      assert.deepEqual(webpMaal(f.plakat), [1920, 1080])
+      assert.deepEqual(webpMaal(f.mobilplakat), [1080, 1350])
+      alle.push(...Object.values(f))
+    }
+  }
+  assert.equal(new Set(alle).size, 16, 'samme fil er brukt to steder')
+  // Filmene har lyd: ingen tekst på sidene skal si noe annet
+  assert.doesNotMatch(kildetekst, /uten lyd|without sound|has no sound/i)
+})
+
 test('skrifttypene: bare Bodoni Moda selvhostes, og lisensen ligger ved', () => {
   const fonter = readdirSync(new URL('public/fonter/', root)).sort()
   assert.ok(fonter.includes('OFL-bodoni-moda.txt'), 'lisensteksten (SIL OFL 1.1) mangler')
@@ -169,15 +191,15 @@ test('skrifttypene: bare Bodoni Moda selvhostes, og lisensen ligger ved', () => 
 test('hver tegnede produktvisning har en tekst og er merket «Fra demoen»', () => {
   // Produktvisningene er tegnet i sidens stil etter demoen (designdemo v4), ikke skjermbilder.
   // Hver av dem har role="img" med en tekst som sier hva den viser, og figurene har den synlige
-  // merkingen «Fra demoen». Filmplakaten på forsiden (Signature.jsx) har tekst, men ingen synlig
-  // merking: den er et stillbilde fra filmen, og knappen ved siden av sier at det er en video.
+  // merkingen «Fra demoen». Stillbildet til filmen på forsiden (Signature.jsx) har alt-tekst, men
+  // ingen synlig merking: knappen midt på bildet sier at det er en video.
   const how = read('src/pages/offentlig/HowItWorksPage.jsx')
   const land = read('src/pages/offentlig/LandingPage.jsx')
   assert.match(how, /<div className="mk" role="img" aria-label=\{alt\}>/)
   assert.match(how, /<span className="fig__over">\{L\('Fra demoen', 'From the demo'\)\}<\/span>/)
   assert.match(land, /<div className="tlf" role="img" aria-label=\{L\(/)
   assert.match(land, /<span className="fig__over">\{L\('Fra demoen', 'From the demo'\)\}<\/span>/)
-  assert.match(read('src/nettsted/Signature.jsx'), /<div className="plk" role="img" aria-label=\{L\(/)
+  assert.match(read('src/nettsted/Signature.jsx'), /<img className="film__plakat"[^>]*\salt=\{L\(/)
   // Hver figur på «Slik fungerer det» har både alt og bildetekst på begge språk
   for (const m of how.matchAll(/\{\s*k: '(\w+)'[\s\S]*?alt: L\(([\s\S]*?)\),\s*cap: L\(([\s\S]*?)\),\s*\}/g)) {
     assert.ok(m[2].split("', '").length === 2 || m[2].includes("',\n"), `${m[1]}: alt-teksten mangler engelsk`)
