@@ -42,7 +42,12 @@
 @font-face{
   font-family:'Bodoni reserve';
   src:local('Times New Roman'),local('Liberation Serif'),local('Nimbus Roman'),local('Tinos');
-  size-adjust:100%;
+  size-adjust:116%;
+}
+@font-face{
+  font-family:'Bodoni reserve';font-style:italic;
+  src:local('Times New Roman Italic'),local('TimesNewRomanPS-ItalicMT'),local('Liberation Serif Italic'),local('Nimbus Roman Italic'),local('Tinos Italic');
+  size-adjust:107.5%;
 }
 @font-face{
   font-family:'Karla reserve';
@@ -526,7 +531,8 @@
   .ak .brand{width:124px}
   .ak .hdr__in{height:68px}
   /* «pappas platesamling» er ca. 8,8 em bred: 9,6vw gjør at alle uttrykkene får plass i samme størrelse */
-  .ak .hero h1{font-size:clamp(1.875rem,9.6vw,3rem)}
+  /* Følger skjermbredden, så det lengste uttrykket («pappas platesamling») får plass også med «Ekstra stor» tekst */
+  .ak .hero h1{font-size:min(9.6vw,3rem)}
   .ak .hero__mikro > span{display:block;max-width:30ch}
   .ak .hero__mikro svg{display:inline-block;vertical-align:-4px;margin-right:8px}
   .ak .hero{padding:112px 0 calc(72px + var(--kurve))}
