@@ -175,7 +175,7 @@ export default function App({ prerendered = false }) {
           <Route path="/logg-inn" element={<LoginPage onToast={showToast} />} />
           <Route path={RESET_PATH} element={<ResetPasswordPage session={null} onToast={showToast} />} />
           <Route path="/join/:code" element={<JoinPage onToast={showToast} />} />
-          <Route path="/personvern" element={<PrivacyPage />} />
+          <Route path="/personvern" element={<PrivacyPage header />} />
           <Route path="/kontakt" element={<ContactPage />} />
           <Route path="/slik-fungerer-det" element={<HowItWorksPage />} />
           <Route path="/om-oss" element={<AboutPage />} />

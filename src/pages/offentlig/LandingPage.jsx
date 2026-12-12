@@ -110,7 +110,6 @@ export default function LandingPage({ loggedIn = false }) {
                   <p className="tlf__h">Arveveiviser: fra dødsfall til fordelt bo, steg for steg</p>
                   <p className="tlf__p">Se arveoppgjøret fase for fase, med begreper og offentlige ressurser. Spørsmålene under gir en veiledende oversikt over hvem som arver.</p>
                   <div className="tlf__kort">
-                    <p className="tlf__over">Arveveiviser</p>
                     <p className="tlf__h tlf__h--s">Hvem arver – og hvor mye?</p>
                     <p className="tlf__p">Svar på noen enkle spørsmål om familien og økonomien. Du får en oversikt over hvem som arver, omtrent hvor mye hver får, og hva dere bør gjøre nå.</p>
                     <p className="tlf__ok"><span>✓</span> Du trenger ikke kunne noe om arveregler</p>

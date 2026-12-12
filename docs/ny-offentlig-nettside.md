@@ -9,6 +9,19 @@ demodata.
 
 ## 0. Designdemo v4 (desember 2026) — gjeldende versjon
 
+**Gjennomgang 13.12.2026.** Rettelser etter at sidene var gjennomgått på PC og mobil:
+
+- **Forsiden:** med «reduser bevegelse» manglet ordet i overskriften («Fordel … med én felles oversikt»);
+  det første ordet vises nå alltid. Spørsmålslista har fått «Hva koster det?».
+- **«Slik fungerer det»:** kortere tekst i trinnene i del 3. På mobil står bildene før «Neste», så knappen
+  ikke fører forbi dem. Merket «2 vil ha» er lesbart igjen.
+- **Menyen** på mobil lukkes også med et trykk utenfor. `/personvern` har menyen for utloggede, innloggingen
+  har logoen og en lenke til forsiden, og 404-siden har de nye fargene.
+- **Veiviseren:** fasene kuttes ikke lenger på mobil, hele raden åpner forklaringen, ordforklaringene får
+  plass på skjermen, et dobbeltklikk svarer ikke på neste spørsmål, og spørsmålene og resultatet viser mindre
+  tekst om gangen. Det juridiske innholdet er uendret. Merket øverst og lenkelisten over fasene er tatt bort,
+  siden headeren og fasene rett under sier det samme.
+
 Sidene er bygget om etter «designdemo v4». Avsnittene fra 1 og utover beskriver versjonen fra
 integrasjonspakken av 19.11.2026; påstandskontrollen, avgrensningen av CSS-en, språket og
 forbeholdene der gjelder fortsatt. Det som er nytt:
