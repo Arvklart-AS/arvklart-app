@@ -2,12 +2,14 @@
 // reglene (test/db/rls.sql); her sjekkes at appen bruker de sikre databasefunksjonene og viser det riktige.
 // Kjøres av test/e2e/run.sh.
 import { createRequire } from 'node:module'
-import { BASE, EST, UID, ITEM, FIXTURES, now, category, launch, checker, assert, DEMO } from './fixtures.mjs'
+import { BASE, EST, UID, ITEM, FIXTURES, now, category, launch, checker, assert, DEMO, demoBanner } from './fixtures.mjs'
 const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js')
 const axe = async page => {
   await page.addScriptTag({ path: AXE })
   return page.evaluate(async () => {
-    await Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))) // mål fargene etter inn-animasjonen
+    // Øverst på siden: det som er rullet inn under det faste toppfeltet, regner axe som dekket
+    window.scrollTo(0, 0)
+    await Promise.all(document.getAnimations().filter(a => Number.isFinite(a.effect?.getComputedTiming().endTime)).map(a => a.finished.catch(() => {}))) // mål fargene etter inn-animasjonen (de langsomme bakgrunnene går i det uendelige)
     const r = await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })
     return r.violations.filter(v => ['serious', 'critical'].includes(v.impact)).map(v => `${v.id}: ${v.nodes.slice(0, 2).map(n => n.target.join(' ')).join(' | ')}`)
   })
@@ -57,7 +59,7 @@ await check('F1 Loddtrekning: databasen trekker (draw_lot), og «Bekreft og tild
   const v = await axe(page)
   assert(!v.length, v.join('; '))
   await page.getByRole('button', { name: 'Trekk vinner' }).first().click()
-  await page.getByText('Vinner').first().waitFor({ timeout: 10000 })
+  await page.getByText('Kari får den').first().waitFor({ timeout: 10000 })
   await page.getByRole('button', { name: /Bekreft og tildel \(1\)/ }).click()
   await page.waitForURL(`**/estate/${EST}`)
   const draw = rpc.find(c => c.name === 'draw_lot'), assign = rpc.find(c => c.name === 'assign_items')
@@ -106,7 +108,7 @@ await check('F2 Gjenstandssiden: «Flere ønsker denne» med begrunnelser, «Tre
   await page.goto(`${BASE}/estate/${EST}/item/${ITEM}`)
   await page.getByText(/^Flere ønsker denne \(2\)$/).waitFor()
   await page.getByText(/Snakk sammen først: se hvorfor hver enkelt ønsker den/).waitFor()
-  await page.getByText('"Mamma satt alltid i den"').waitFor()
+  await page.getByText('«Mamma satt alltid i den»').waitFor()
   await page.getByRole('button', { name: 'Trekk ønsket mitt' }).click()
   await page.getByText('Du har trukket ønsket ditt, så de andre kan få den.').waitFor()
   assert(seen.some(r => r.method === 'DELETE' && r.url.includes(`item_id=eq.${ITEM}`) && r.url.includes(`user_id=eq.${UID}`)), 'eget ønske ble ikke slettet')
@@ -121,7 +123,7 @@ await check('F2 Gjenstandssiden: «Flere ønsker denne» med begrunnelser, «Tre
 await check('F2 Løsningsmetoder for arving: begrunnelsene side om side, bare eget ønske kan trekkes', async page => {
   const seen = requests(page)
   await page.goto(`${BASE}/estate/${EST}/conflicts`)
-  await page.getByRole('heading', { name: 'Snakk sammen først' }).waitFor()
+  await page.getByText('Snakk sammen først', { exact: true }).waitFor()
   await page.getByText('«Mamma satt alltid i den»').first().waitFor()
   assert(await page.getByRole('button', { name: 'Trekk ønsket mitt' }).count() === 2, 'forventet én knapp per gjenstand jeg ønsker')
   await page.getByRole('button', { name: 'Trekk ønsket mitt' }).first().click()
@@ -145,10 +147,12 @@ await check('F2 «Anbefalt nå» viser hvor mange av mine ønsker andre også ha
 await check('F3 Gjenstandssiden: fordelingsverdi adskilt fra anslaget; «Bruk AI-anslaget» går til set_agreed_values', async page => {
   const { rpc, patches } = watch(page)
   await page.goto(`${BASE}/estate/${EST}/item/${ITEM}`)
-  await page.getByRole('heading', { name: 'Fordelingsverdi (foreslått)' }).waitFor()
-  await page.getByText(/Ingen fordelingsverdi ennå/).waitFor()
-  await page.getByText('Verdiestimat (veiledende)').waitFor()
-  await page.getByRole('button', { name: /^Bruk AI-anslaget/ }).click()
+  const val = page.getByRole('region', { name: 'Fordelingsverdi' })
+  await val.getByText('Ikke satt').waitFor()
+  await val.getByText('Regnes ikke som 0 kr.').waitFor()
+  await page.getByRole('heading', { name: 'Verdiestimat (veiledende)' }).waitFor()
+  await val.getByRole('button', { name: 'Endre fordelingsverdien' }).click()
+  await val.getByRole('button', { name: /^Bruk AI-anslaget/ }).click()
   await page.getByText('Fordelingsverdien er lagret').waitFor()
   const c = rpc.find(x => x.name === 'set_agreed_values')
   assert(c?.body.p_estate === EST && c.body.p_values[0].value === 1500 && c.body.p_values[0].source === 'ai', `feil kall: ${JSON.stringify(c?.body)}`)
@@ -159,14 +163,16 @@ await check('F3 Gjenstandssiden: fordelingsverdi adskilt fra anslaget; «Bruk AI
 
 await check('F3 Arving ser fordelingsverdien, men kan ikke sette den', async page => {
   await page.goto(`${BASE}/estate/${EST}/item/${ITEM}`)
-  await page.getByRole('heading', { name: 'Fordelingsverdi (foreslått)' }).waitFor()
-  assert(await page.getByRole('button', { name: /Bruk AI-anslaget|Sett fordelingsverdi|^Endre$/ }).count() === 0, 'arving fikk knapper for å sette verdien')
+  const val = page.getByRole('region', { name: 'Fordelingsverdi' })
+  await val.getByText(/1.200.kr/).waitFor()
+  await val.getByText(/^Foreslått/).waitFor()
+  assert(await page.getByRole('button', { name: /Bruk AI-anslaget|Sett fordelingsverdi|Endre fordelingsverdien/ }).count() === 0, 'arving fikk knapper for å sette verdien')
 }, { fixtures: asMember({ ...contested, items: contested.items.map(i => (i.id === ITEM ? { ...i, agreed_value: 1200, agreed_value_source: 'manual' } : i)) }) })
 
 await check('F3 Jevn fordeling: «Bruk AI-anslaget som fordelingsverdi» for gjenstandene som mangler', async page => {
   const { rpc } = watch(page)
   await page.goto(`${BASE}/estate/${EST}/conflicts`)
-  await page.getByRole('button', { name: /Jevn verdifordeling|Lik verdi/ }).first().click()
+  await page.getByRole('button', { name: 'Bruk jevn verdifordeling' }).click()
   await page.getByRole('button', { name: 'Bruk AI-anslaget som fordelingsverdi (2)' }).click()
   await page.getByText('AI-anslagene er brukt som foreslått fordelingsverdi').waitFor()
   const c = rpc.find(x => x.name === 'set_agreed_values')
@@ -229,13 +235,21 @@ const overview = {
 }
 await check('F5 Fordelingen: per arving med sum og avvik fra lik andel, det som ikke er avklart, og utkast som PDF', async page => {
   await page.goto(`${BASE}/estate/${EST}/fordeling`)
-  await page.getByRole('heading', { name: 'Fordelingen', exact: true }).waitFor()
-  await page.getByText('1 gjenstand er ikke avklart ennå').waitFor()
-  await page.getByRole('region', { name: 'Kari' }).getByText(/ca\. .*1.?000.* mindre enn en lik andel/).waitFor()
-  await page.getByRole('region', { name: 'Test' }).getByText(/mer enn en lik andel/).waitFor()
-  await page.getByText('Gis bort: 1').waitFor()
-  // Gjenstanden står med bilde og navn, og hvor mange som ønsker den, under
-  await page.getByRole('listitem').filter({ hasText: 'Maleri' }).getByText('Ønskes av 2').waitFor()
+  await page.getByRole('heading', { name: 'Protokoll og godkjenning', level: 1 }).waitFor()
+  // «Venter»: hver knapp åpner en forklaring med status og veien videre
+  const svar = page.getByRole('button', { name: 'Alle må svare på gjenstandene' })
+  await svar.click()
+  const info = page.locator('#p-info')
+  await info.getByRole('heading', { name: 'Alle må svare på gjenstandene' }).waitFor()
+  await info.getByText('1 av 2 besvart').first().waitFor()
+  await info.getByRole('link', { name: 'Svar på gjenstandene →' }).waitFor()
+  assert(await svar.getAttribute('aria-expanded') === 'true', '«Venter»-knappen sier ikke at forklaringen er åpen')
+  await info.getByRole('button', { name: 'Lukk' }).click()
+  await info.waitFor({ state: 'detached' })
+  // Hvem får hva (liste per arving på mobil): sum og forskjell mot lik andel (4 000 kr fordelt, 2 000 kr hver)
+  await page.locator('.a-ovr').filter({ hasText: 'Kari' }).getByText(/−\s1\s000\skr/).waitFor()
+  await page.locator('.a-ovr').filter({ hasText: 'Test' }).getByText(/\+\s1\s000\skr/).waitFor()
+  await page.getByText(/Kristallglass \(gis bort\)/).waitFor()
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Last ned utkast (PDF)' }).click()])
   assert(/^fordeling-utkast-\d{4}-\d{2}-\d{2}\.pdf$/.test(download.suggestedFilename()), `filnavn: ${download.suggestedFilename()}`)
   const v = await axe(page)
@@ -262,9 +276,9 @@ const f6 = (extra = {}) => ({ ...overview, heirs: heirsF6, ...extra })
 await check('F6 Admin legger frem forslag (propose_distribution) når ingen forslag finnes', async page => {
   const { rpc } = watch(page)
   await page.goto(`${BASE}/estate/${EST}/fordeling`)
-  await page.getByRole('heading', { name: 'Godkjenning' }).waitFor()
+  await page.getByRole('heading', { name: 'Godkjenning', exact: true }).waitFor()
   await page.getByText(/Arvklart verifiserer ikke identitet med BankID/).waitFor()
-  await page.getByRole('button', { name: 'Legg frem forslag' }).click()
+  await page.getByRole('button', { name: 'Legg frem forslaget' }).click()
   await page.getByText(/Forslaget er lagt frem/).waitFor()
   assert(rpc.some(c => c.name === 'propose_distribution' && c.body.p_estate === EST), 'propose_distribution ble ikke kalt')
 }, { fixtures: f6({ distribution_versions: [] }), rpc: { propose_distribution: { body: { id: 'v-1', version_no: 1 } } } })
@@ -405,8 +419,8 @@ await check('Tildeling: velgeren viser personene som kan få gjenstander – ogs
 
 await check('Fordelingen: tildelt person uten konto vises med navn; administrator utenfor listen vises ikke', async page => {
   await page.goto(`${BASE}/estate/${EST}/fordeling`)
-  await page.getByRole('region', { name: 'Gunn' }).getByText(/1 gjenstand/).first().waitFor()
-  assert(await page.getByRole('region', { name: 'Cato' }).count() === 0, 'administrator uten plass på listen vises')
+  await page.locator('.a-ovr').filter({ hasText: 'Gunn' }).getByText('1 gjenstand: Klokke').waitFor()
+  assert(await page.locator('.a-ovr').filter({ hasText: 'Cato' }).count() === 0, 'administrator uten plass på listen vises')
 }, { fixtures: { ...overview, heirs: [...heirsF6, gunn], estate_members: [...members, { estate_id: EST, user_id: cato.user_id, role: 'admin', joined_at: now, profiles: cato }], profiles: [me, kari, cato],
   items: overview.items.map(i => (i.id === 'it-3' ? { ...i, assigned_to: null, assigned_heir_id: 'heir-gunn' } : i)) } })
 
@@ -477,11 +491,11 @@ await check('Eldre tildeling der kontoen er slettet: forklares uten teknisk feil
 await check('Fordelingen: eldre tildeling vises under kontoen med vei til bekreftelse; forslag venter til den er bekreftet', async page => {
   const { rpc } = watch(page)
   await page.goto(`${BASE}/estate/${EST}/fordeling`)
-  const sec = page.getByRole('region', { name: 'Cato' })
-  await sec.getByText(/ikke bekreftet som en person på listen/).waitFor()
-  await sec.getByRole('button', { name: 'Kommode', exact: true }).waitFor() // ikke bildeknappen («Vis bilde av «Kommode» …»)
+  await page.locator('.a-ovr').filter({ hasText: 'Cato' }).getByText('(ikke bekreftet)').waitFor()
+  const box = page.locator('.a-box').filter({ hasText: 'Tildelt kontoen til Cato, men ikke bekreftet som en person på listen' })
+  await box.getByRole('link', { name: 'Kommode', exact: true }).waitFor()
   await page.getByText(/Før forslaget kan legges frem, må familien bekrefte hvem som skal ha denne gjenstanden/).waitFor()
-  assert(await page.getByRole('button', { name: 'Legg frem forslag' }).isDisabled(), 'forslag kunne legges frem')
+  assert(await page.getByRole('button', { name: 'Legg frem forslaget' }).isDisabled(), 'forslag kunne legges frem')
   assert(!rpc.some(x => x.name === 'propose_distribution'), 'propose ble kalt')
   const v = await axe(page)
   assert(!v.length, v.join('; '))
@@ -509,16 +523,18 @@ const settledFx = () => ({
 
 await check('Løsningsmetoder: bare avklarte gjenstander er med; de som venter på svar, vises med navn og regnes ikke som nei takk', async page => {
   await page.goto(`${BASE}/estate/${EST}/conflicts`)
-  await page.getByText(/1 gjenstand venter på svar og er ikke tatt med her/).waitFor()
-  await page.getByRole('listitem').filter({ hasText: 'Maleri' }).getByText(/Venter på Cia/).waitFor()
+  await page.getByText(/1 gjenstand venter på svar og fordeles ikke ennå/).waitFor()
+  await page.locator('article').filter({ hasText: 'Maleri' }).getByText(/Venter på Cia/).waitFor()
   assert(await page.getByText('At noen ikke har svart, regnes ikke som nei takk.').count() === 1, 'mangler forklaringen om at manglende svar ikke er nei takk')
   assert(await page.getByRole('button', { name: 'Trekk vinner' }).count() === 1, 'gjenstanden som venter på svar, kan trekkes lodd om')
 }, { fixtures: settledFx() })
 
 await check('Løsningsmetoder: arvingen ser ventesiden som før', async page => {
   await page.goto(`${BASE}/estate/${EST}/conflicts`)
-  await page.getByText(/Løsningsmetodene kan brukes når alle arvingene har tatt stilling/).waitFor()
-  assert(await page.getByRole('button', { name: 'Trekk vinner' }).count() === 0, 'arvingen ser metodene')
+  await page.getByText(/Fordelingen starter når alle har svart «Vil ha» eller «Nei takk» på hver gjenstand/).waitFor()
+  await page.getByText(/Cia\s*2 av 4/).waitFor()
+  await page.getByRole('heading', { name: 'Fordelingsmetoder' }).waitFor()
+  assert(await page.getByRole('button', { name: /Trekk vinner|^Bruk / }).count() === 0, 'arvingen kan bruke metodene')
 }, { fixtures: { ...settledFx(), estate_members: [{ ...members[0], role: 'member' }, members[1], { estate_id: EST, user_id: U3, role: 'admin', joined_at: now, profiles: cia }] } })
 
 const fxA = settledFx()
@@ -526,17 +542,17 @@ await check('Løsningsmetoder: ønskene endres før tildelingen – ingenting ti
   const { rpc } = watch(page)
   await page.goto(`${BASE}/estate/${EST}/conflicts`)
   await page.getByRole('button', { name: 'Trekk vinner' }).click()
-  await page.getByText('Vinner').first().waitFor({ timeout: 10000 })
+  await page.getByText('Kari får den').first().waitFor({ timeout: 10000 })
   fxA.interests.splice(fxA.interests.findIndex(x => x.item_id === ITEM && x.user_id === U2), 1) // Kari trekker ønsket
   await page.getByRole('button', { name: /Bekreft og tildel \(1\)/ }).click()
   await page.getByText(/Ønskene er endret mens dere fordelte – ingenting ble tildelt/).waitFor()
   assert(!rpc.some(c => c.name === 'assign_items'), 'tildelte selv om ønskene var endret')
 }, { fixtures: fxA, rpc: { draw_lot: { body: { winner: U2, winner_heir: H2, candidates: [UID, U2], candidate_heirs: [H1, H2], draw_no: 1 } } } })
 
-await check('Fordelingen: «Tildel alle som bare én ønsker» viser listen og sender metoden single', async page => {
+await check('Fordel: «Tildel alle som bare én ønsker» viser listen og sender metoden single', async page => {
   const { rpc } = watch(page)
-  await page.goto(`${BASE}/estate/${EST}/fordeling`)
-  await page.getByText(/1 gjenstand som bare én ønsker, venter på svar fra andre/).waitFor()
+  await page.goto(`${BASE}/estate/${EST}/conflicts`)
+  await page.getByText('1 gjenstand ønskes av bare én').waitFor()
   await page.getByRole('button', { name: 'Tildel 1 gjenstand som bare én ønsker' }).click()
   const dialog = page.getByRole('dialog', { name: 'Tildel det bare én ønsker' })
   // Hver gjenstand står med bilde og navn, og mottakeren under
@@ -552,8 +568,8 @@ await check('Fordelingen: «Tildel alle som bare én ønsker» viser listen og s
 
 await check('Demo: administrator kan prøve «Tildel alle som bare én ønsker» (nullstilles ved neste demoinnlogging)', async page => {
   const { rpc } = watch(page)
-  await page.goto(`${BASE}/estate/${EST}/fordeling`)
-  await page.getByText(/Du ser på en/).waitFor()
+  await page.goto(`${BASE}/estate/${EST}/conflicts`)
+  await demoBanner(page).waitFor()
   await page.getByRole('button', { name: 'Tildel 1 gjenstand som bare én ønsker' }).click()
   const dialog = page.getByRole('dialog', { name: 'Tildel det bare én ønsker' })
   await dialog.getByRole('listitem').filter({ hasText: 'Klokke' }).getByText(/Til\s+Kari/).waitFor()
@@ -563,24 +579,24 @@ await check('Demo: administrator kan prøve «Tildel alle som bare én ønsker»
   assert(a?.body.p_method === 'single' && a.body.p_assignments.length === 1, `feil kall: ${JSON.stringify(a?.body)}`)
 }, { fixtures: settledFx(), rpc: { assign_items: { body: { assigned: 1, skipped: [] } } }, ...DEMO })
 
-await check('Fordelingen: samlet tildeling som hoppes over, eller feiler, sies tydelig', async page => {
-  await page.goto(`${BASE}/estate/${EST}/fordeling`)
+await check('Fordel: samlet tildeling som hoppes over, eller feiler, sies tydelig', async page => {
+  await page.goto(`${BASE}/estate/${EST}/conflicts`)
   await page.getByRole('button', { name: 'Tildel 1 gjenstand som bare én ønsker' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Tildel 1' }).click()
   await page.getByText(/0 tildelt\. 1 ble hoppet over fordi ønskene eller tildelingen var endret/).waitFor()
 }, { fixtures: settledFx(), rpc: { assign_items: { body: { assigned: 0, skipped: ['it-3'] } } } })
 
-await check('Fordelingen: feil fra databasen gir «Ingenting ble tildelt»', async page => {
-  await page.goto(`${BASE}/estate/${EST}/fordeling`)
+await check('Fordel: feil fra databasen gir «Ingenting ble tildelt»', async page => {
+  await page.goto(`${BASE}/estate/${EST}/conflicts`)
   await page.getByRole('button', { name: 'Tildel 1 gjenstand som bare én ønsker' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Tildel 1' }).click()
   await page.getByText('Ingenting ble tildelt. Prøv igjen.').waitFor()
 }, { fixtures: settledFx(), rpc: { assign_items: { status: 400, body: { message: 'Ukjent metode' } } } })
 
 const fxB = settledFx()
-await check('Fordelingen: ønskene endres mens dialogen er åpen – ingenting tildeles', async page => {
+await check('Fordel: ønskene endres mens dialogen er åpen – ingenting tildeles', async page => {
   const { rpc } = watch(page)
-  await page.goto(`${BASE}/estate/${EST}/fordeling`)
+  await page.goto(`${BASE}/estate/${EST}/conflicts`)
   await page.getByRole('button', { name: 'Tildel 1 gjenstand som bare én ønsker' }).click()
   fxB.interests.push(...want3('it-3', UID)) // Test vil også ha Klokke nå
   fxB.item_passes.splice(fxB.item_passes.findIndex(p => p.item_id === 'it-3' && p.user_id === UID), 1)

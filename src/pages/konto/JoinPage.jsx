@@ -6,8 +6,8 @@ import { signOut } from '../../lib/supabase'
 import { L } from '../../lib/oversettelse/lang'
 import { APP_HOME } from '../../lib/navigasjon/routes'
 
-const btn = { minHeight:'44px', padding:'10px 20px', background:'#2F4A43', color:'#F5F2EB', border:'none', borderRadius: '999px', cursor:'pointer', fontSize:'0.875rem', fontFamily:'Karla, sans-serif' }
-const h2 = { fontFamily:"'Fraunces', serif", fontSize:'1.375rem', fontWeight:'400', color:'#1F2326' }
+const btn = { minHeight:'44px', padding:'10px 20px', background:'#24392A', color:'#F4F2EB', border:'none', borderRadius: '999px', cursor:'pointer', fontSize:'0.875rem', fontFamily:'Karla, sans-serif' }
+const h2 = { fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'1.375rem', fontWeight:'400', color:'#2A1D14' }
 
 export default function JoinPage({ session, onToast }) {
   const { code } = useParams()
@@ -45,7 +45,7 @@ export default function JoinPage({ session, onToast }) {
   const texts = { invalid: L('Lenken kan ha blitt fornyet. Be den som administrerer boet om en ny.', 'The link may have been renewed. Ask the estate administrator for a new one.') }
 
   return (
-    <div style={{ minHeight:'70vh', display:'flex', alignItems:'center', justifyContent:'center', background:'#F5F2EB', fontFamily:'Karla, sans-serif' }}>
+    <div style={{ minHeight:'70vh', display:'flex', alignItems:'center', justifyContent:'center', background:'#F7F6EF', fontFamily:'Karla, sans-serif' }}>
       <div style={{ textAlign:'center', padding:'40px 20px', maxWidth:'460px' }}>
         {status === 'joining' ? (
           <h2 style={h2}>{L('Blir med i boet…', 'Joining the estate…')}</h2>
@@ -53,19 +53,19 @@ export default function JoinPage({ session, onToast }) {
           <>
             <h2 style={h2}>{titles[status]}</h2>
             {status === 'denied' ? (
-              <div style={{ textAlign:'left', marginTop:'12px', color:'#1F2326', lineHeight:1.6 }}>
+              <div style={{ textAlign:'left', marginTop:'12px', color:'#2A1D14', lineHeight:1.6 }}>
                 <p>{L('Du er logget inn som', 'You are logged in as')} <strong style={{ overflowWrap:'anywhere' }}>{email}</strong>.</p>
                 <p style={{ marginTop:'8px' }}>{L('Den som administrerer boet, må legge til akkurat denne e-postadressen under «Arvinger». Send den gjerne til dem, og trykk «Prøv igjen» etterpå.', 'The estate administrator must add exactly this email address under «Heirs». You can send it to them, then tap «Try again».')}</p>
                 <div style={{ display:'flex', flexDirection:'column', gap:'8px', marginTop:'16px' }}>
-                  <button onClick={copyEmail} style={{ ...btn, background:'#fff', color:'#1F2326', border:'1px solid #575B5E' }}>{copied ? L('E-postadressen er kopiert ✓', 'Email address copied ✓') : L('Kopier e-postadressen min', 'Copy my email address')}</button>
+                  <button onClick={copyEmail} style={{ ...btn, background:'#fff', color:'#2A1D14', border:'1px solid #4F463A' }}>{copied ? L('E-postadressen er kopiert ✓', 'Email address copied ✓') : L('Kopier e-postadressen min', 'Copy my email address')}</button>
                   <button onClick={() => { setStatus('joining'); setAttempt(a => a + 1) }} style={btn}>{L('Prøv igjen', 'Try again')}</button>
-                  <button onClick={switchAccount} style={{ ...btn, background:'none', color:'#8A5A34', textDecoration:'underline' }}>{L('Logg inn med en annen e-post', 'Log in with another email')}</button>
+                  <button onClick={switchAccount} style={{ ...btn, background:'none', color:'#654527', textDecoration:'underline' }}>{L('Logg inn med en annen e-post', 'Log in with another email')}</button>
                 </div>
               </div>
             ) : (
-              <p style={{ color:'#575B5E', marginTop:'8px', lineHeight:'1.5' }}>{texts[status] || errorMsg}</p>
+              <p style={{ color:'#4F463A', marginTop:'8px', lineHeight:'1.5' }}>{texts[status] || errorMsg}</p>
             )}
-            <button onClick={() => navigate(APP_HOME)} style={{ ...btn, marginTop:'20px', background:'none', color:'#1F2326', border:'1px solid #575B5E' }}>{L('Til mine bo', 'To my estates')}</button>
+            <button onClick={() => navigate(APP_HOME)} style={{ ...btn, marginTop:'20px', background:'none', color:'#2A1D14', border:'1px solid #4F463A' }}>{L('Til mine bo', 'To my estates')}</button>
           </>
         )}
       </div>

@@ -1,6 +1,6 @@
 // Akseptansetester for valgfri begrunnelse etter «Vil ha» (D2), i Chromium med simulert Supabase.
 // Databasen sørger for at bare egen begrunnelse kan endres (test/db/rls.sql); her sjekkes flyten:
-// «+ Si hvorfor» i sveipingen uten dialog, at sveipingen fortsetter, at påbegynt tekst ikke går tapt,
+// «Si hvorfor» i «Én og én» uten dialog, at man kommer videre, at påbegynt tekst ikke går tapt,
 // og at begrunnelsen kan endres og fjernes fra gjenstanden og fra «Mine». Kjøres av test/e2e/run.sh.
 import { BASE, EST, UID, ITEM, now, category, launch, checker, assert } from './fixtures.mjs'
 import { createRequire } from 'node:module'
@@ -48,60 +48,64 @@ async function interestsTable(page, { rows = [], failPatch = false } = {}) {
   return state
 }
 
-await check('Sveip: «Vil ha» gir «+ Si hvorfor», som åpner et felt på stedet (ingen dialog) og lagrer bare begrunnelsen', async page => {
+// «Én og én» (/swipe sender dit): etter «Vil ha» kommer «Si hvorfor» på samme flate, før neste gjenstand
+const ASK = 'Si hvorfor den betyr noe for deg (valgfritt)'
+const drafts = page => page.evaluate(() => Object.keys(sessionStorage).filter(k => k.startsWith('arvklart:reasonDraft:')).length)
+
+await check('Én og én: «Vil ha» gir «Si hvorfor» på stedet (ingen dialog), med fokus i feltet, og lagrer bare begrunnelsen', async page => {
   const db = await interestsTable(page)
   await page.goto(`${BASE}/estate/${EST}/swipe`)
-  await page.getByRole('button', { name: 'Vil ha' }).click()
-  await page.getByText('Du vil ha «Gyngestol»').waitFor()
-  await page.getByRole('button', { name: '+ Si hvorfor' }).click()
+  await page.getByRole('button', { name: 'Vil ha', exact: true }).click()
+  const field = page.getByLabel(ASK)
+  await field.waitFor()
   assert(await page.getByRole('dialog').count() === 0, 'begrunnelsen åpnet en dialog')
-  const field = page.getByLabel('Hvorfor vil du ha «Gyngestol»? (valgfritt)')
   assert(await field.evaluate(el => el === document.activeElement), 'fokus er ikke i feltet')
-  await page.getByText('De andre i boet kan se dette.').waitFor()
-  // Sveipingen virker fortsatt mens feltet er åpent
-  assert(await page.getByRole('button', { name: 'Nei takk' }).isEnabled(), '«Nei takk» er ikke tilgjengelig mens feltet er åpent')
+  await page.getByText('De andre ser begrunnelsen inne på gjenstanden og når dere fordeler.').waitFor()
   await field.fill('Husker den fra hytta')
-  await page.getByRole('button', { name: 'Lagre' }).click()
-  await page.getByText('Din begrunnelse:').waitFor()
+  await page.getByRole('button', { name: 'Lagre og gå videre' }).click()
+  // Videre til neste gjenstand
+  await page.getByRole('heading', { name: 'Lampe', level: 2 }).waitFor()
   assert(db.patches.length === 1, `forventet én lagring, fikk ${db.patches.length}`)
   assert(JSON.stringify(db.patches[0]) === JSON.stringify({ reason: 'Husker den fra hytta' }), `sendte mer enn begrunnelsen: ${JSON.stringify(db.patches[0])}`)
   assert(db.rows[0].reason === 'Husker den fra hytta', 'begrunnelsen ble ikke lagret')
-  // Fokus tilbake til knappen som endrer begrunnelsen, ikke tapt på siden
-  assert(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')) === 'Endre begrunnelsen', 'fokus kom ikke tilbake')
+  assert(await drafts(page) === 0, 'utkastet ble liggende etter lagring')
 }, twoItems)
 
-await check('Sveip: helt valgfritt; man kan sveipe videre uten å svare, og «Vil ha» lagrer ingen tom begrunnelse', async page => {
+await check('Én og én: helt valgfritt; «Hopp over» går videre, og «Vil ha» lagrer ingen tom begrunnelse', async page => {
   const db = await interestsTable(page)
   await page.goto(`${BASE}/estate/${EST}/swipe`)
-  await page.getByRole('button', { name: 'Vil ha' }).click()
-  await page.getByText('Du vil ha «Gyngestol»').waitFor()
-  await page.getByRole('button', { name: 'Nei takk' }).click()
-  await page.getByText('Nei takk til «Lampe»').waitFor()
+  await page.getByRole('button', { name: 'Vil ha', exact: true }).click()
+  await page.getByRole('button', { name: 'Hopp over' }).click()
+  await page.getByRole('heading', { name: 'Lampe', level: 2 }).waitFor()
+  await page.getByRole('button', { name: 'Nei takk', exact: true }).click()
+  await page.getByText('Du har tatt stilling til alt').waitFor()
   assert(db.patches.length === 0, 'en begrunnelse ble lagret uten at noe var skrevet')
-  assert(db.rows[0].reason === null, `ønsket fikk begrunnelse ${JSON.stringify(db.rows[0].reason)}, ventet null`)
+  assert(!db.rows[0].reason, `ønsket fikk begrunnelse ${JSON.stringify(db.rows[0].reason)}, ventet ingen`)
 }, twoItems)
 
-await check('Sveip: påbegynt begrunnelse lagres når man sveiper videre', async page => {
+await check('Én og én: påbegynt begrunnelse tas vare på ved «Hopp over», publiseres ikke, og kan fullføres fra gjenstanden', async page => {
   const db = await interestsTable(page)
   await page.goto(`${BASE}/estate/${EST}/swipe`)
-  await page.getByRole('button', { name: 'Vil ha' }).click()
-  await page.getByRole('button', { name: '+ Si hvorfor' }).click()
-  await page.getByLabel(/Hvorfor vil du ha «Gyngestol»/).fill('Til barnebarna')
-  await page.getByRole('button', { name: 'Nei takk' }).click()
-  await page.getByText('Begrunnelse lagret for «Gyngestol»').waitFor()
-  assert(db.patches.length === 1 && db.patches[0].reason === 'Til barnebarna', 'begrunnelsen ble ikke lagret ved sveip videre')
+  await page.getByRole('button', { name: 'Vil ha', exact: true }).click()
+  await page.getByLabel(ASK).fill('Til barnebarna')
+  await page.getByRole('button', { name: 'Hopp over' }).click()
+  await page.getByRole('heading', { name: 'Lampe', level: 2 }).waitFor()
+  assert(db.patches.length === 0, 'teksten ble lagret uten «Lagre»')
+  await page.goto(`${BASE}/estate/${EST}/item/${ITEM}`)
+  await page.getByText('Du har en begrunnelse som ikke er lagret.').waitFor()
+  await page.getByRole('button', { name: 'Fortsett' }).click()
+  assert(await page.getByLabel(/Hvorfor vil du ha den/).inputValue() === 'Til barnebarna', 'utkastet ble ikke hentet fram')
 }, twoItems)
 
-await check('Sveip: feiler lagringen, tas teksten vare på og kan fullføres fra gjenstanden', async page => {
+await check('Én og én: feiler lagringen, tas teksten vare på og kan fullføres fra gjenstanden', async page => {
   const db = await interestsTable(page, { failPatch: true })
   await page.goto(`${BASE}/estate/${EST}/swipe`)
-  await page.getByRole('button', { name: 'Vil ha' }).click()
-  await page.getByRole('button', { name: '+ Si hvorfor' }).click()
-  await page.getByLabel(/Hvorfor vil du ha «Gyngestol»/).fill('Mormors favoritt')
-  await page.getByRole('button', { name: 'Lagre' }).click()
+  await page.getByRole('button', { name: 'Vil ha', exact: true }).click()
+  await page.getByLabel(ASK).fill('Mormors favoritt')
+  await page.getByRole('button', { name: 'Lagre og gå videre' }).click()
   await page.getByText('Kunne ikke lagre begrunnelsen. Teksten er tatt vare på, prøv igjen.').waitFor()
   // Teksten står fortsatt i feltet
-  assert(await page.getByLabel(/Hvorfor vil du ha «Gyngestol»/).inputValue() === 'Mormors favoritt', 'teksten forsvant etter feil')
+  assert(await page.getByLabel(ASK).inputValue() === 'Mormors favoritt', 'teksten forsvant etter feil')
   // Gå til gjenstanden (samme fane): utkastet tilbys
   db.failPatch = false
   await page.goto(`${BASE}/estate/${EST}/item/${ITEM}`)
@@ -111,20 +115,23 @@ await check('Sveip: feiler lagringen, tas teksten vare på og kan fullføres fra
   await page.getByRole('button', { name: 'Lagre' }).click()
   await page.getByText('Din begrunnelse:').waitFor()
   assert(db.rows[0].reason === 'Mormors favoritt', 'utkastet ble ikke lagret')
-  assert(await page.evaluate(() => Object.keys(sessionStorage).filter(k => k.startsWith('arvklart:reasonDraft:')).length) === 0, 'utkastet ble liggende etter lagring')
+  assert(await drafts(page) === 0, 'utkastet ble liggende etter lagring')
 }, twoItems)
 
-await check('Sveip: «Angre» fjerner ønsket og en påbegynt begrunnelse', async page => {
+await check('Én og én: «Endre svar» fjerner ønsket og en påbegynt begrunnelse', async page => {
   const db = await interestsTable(page)
   await page.goto(`${BASE}/estate/${EST}/swipe`)
-  await page.getByRole('button', { name: 'Vil ha' }).click()
-  await page.getByRole('button', { name: '+ Si hvorfor' }).click()
-  await page.getByLabel(/Hvorfor vil du ha «Gyngestol»/).fill('Ombestemt meg')
-  await page.getByRole('button', { name: 'Angre' }).click()
-  // «Vil ha» finnes også på neste kort, så vent til angrelinjen er borte
-  await page.getByText('Du vil ha «Gyngestol»').waitFor({ state: 'detached' })
+  await page.getByRole('button', { name: 'Vil ha', exact: true }).click()
+  await page.getByLabel(ASK).fill('Ombestemt meg')
+  await page.getByRole('button', { name: 'Hopp over' }).click()
+  await page.getByRole('heading', { name: 'Lampe', level: 2 }).waitFor()
+  await page.getByRole('button', { name: '← Forrige' }).click()
+  await page.getByText('Du vil ha denne').waitFor()
+  await page.getByRole('button', { name: 'Endre svar' }).click()
+  await page.getByRole('button', { name: 'Vil ha', exact: true }).waitFor()
+  for (let n = 0; n < 20 && db.rows.length; n++) await page.waitForTimeout(100)
   assert(db.rows.length === 0, 'ønsket ble ikke fjernet')
-  assert(await page.evaluate(() => Object.keys(sessionStorage).filter(k => k.startsWith('arvklart:reasonDraft:')).length) === 0, 'utkastet ble liggende etter angre')
+  assert(await drafts(page) === 0, 'utkastet ble liggende etter «Endre svar»')
 }, twoItems)
 
 const withMyInterest = reason => ({ rows: [{ id: 'int-1', item_id: ITEM, user_id: UID, reason, created_at: now }] })
@@ -133,7 +140,8 @@ await check('Gjenstand: egen begrunnelse kan endres og fjernes, og «Trekk» er 
   const db = await interestsTable(page, withMyInterest('Gammel tekst'))
   await page.goto(`${BASE}/estate/${EST}/item/${ITEM}`)
   await page.getByText('Din begrunnelse:').waitFor()
-  await page.getByRole('button', { name: 'Du er interessert — klikk for å angre' }).waitFor()
+  await page.getByText('Du vil ha denne').waitFor()
+  await page.getByRole('button', { name: 'Endre svar' }).waitFor()
   await page.getByRole('button', { name: 'Endre begrunnelsen' }).click()
   const field = page.getByLabel(/Hvorfor vil du ha den/)
   assert(await field.inputValue() === 'Gammel tekst', 'feltet viser ikke lagret begrunnelse')
@@ -171,23 +179,27 @@ await check('Mine ønsker: begrunnelse kan legges til fra kortet uten å åpne g
   assert(db.patches.length === 1 && db.patches[0].reason === 'Til hytta', 'begrunnelsen ble ikke lagret')
 })
 
-await check('Engelsk: «+ Say why» og hjelpeteksten er oversatt', async page => {
+await check('Engelsk: «Say why» og hjelpeteksten er oversatt, både i «Én og én» og på gjenstanden', async page => {
   await interestsTable(page)
   await page.addInitScript(() => localStorage.setItem('hs_lang', 'en'))
   await page.goto(`${BASE}/estate/${EST}/swipe`)
-  await page.getByRole('button', { name: 'Want' }).click()
+  await page.getByRole('button', { name: 'Want', exact: true }).click()
+  await page.getByLabel('Say why it means something to you (optional)').waitFor()
+  await page.getByText('The others see the reason on the item and when you distribute.').waitFor()
+  await page.getByRole('button', { name: 'Skip' }).waitFor()
+  await page.goto(`${BASE}/estate/${EST}/item/${ITEM}`)
   await page.getByRole('button', { name: '+ Say why' }).click()
   await page.getByText('Others in the estate can see this.').waitFor()
 }, twoItems)
 
-await check('Tilgjengelighet (axe): sveipesiden med åpent begrunnelsesfelt', async page => {
+await check('Tilgjengelighet (axe): «Én og én» med «Si hvorfor» åpent', async page => {
   await interestsTable(page)
   await page.goto(`${BASE}/estate/${EST}/swipe`)
-  await page.getByRole('button', { name: 'Vil ha' }).click()
-  await page.getByRole('button', { name: '+ Si hvorfor' }).click()
+  await page.getByRole('button', { name: 'Vil ha', exact: true }).click()
+  await page.getByLabel(ASK).waitFor()
   await page.addScriptTag({ path: AXE })
   const v = await page.evaluate(async () => {
-    await Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))) // mål fargene etter inn-animasjonen
+    await Promise.all(document.getAnimations().filter(a => Number.isFinite(a.effect?.getComputedTiming().endTime)).map(a => a.finished.catch(() => {}))) // mål fargene etter inn-animasjonen (de langsomme bakgrunnene går i det uendelige)
     const r = await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })
     return r.violations.filter(v => ['serious', 'critical'].includes(v.impact)).map(v => `${v.id}: ${v.nodes.slice(0, 2).map(n => n.target.join(' ')).join(' | ')}`)
   })

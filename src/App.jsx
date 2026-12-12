@@ -1,10 +1,11 @@
 // Rotkomponenten: alle rutene (ett tre for utloggede og ett for innloggede), innloggingen og profilen,
 // språket fra kontoen og toppmenyen. Tabellen over sider og ruter står i CLAUDE.md.
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { supabase, upsertProfile } from './lib/supabase'
 import { PlanProvider } from './hooks/usePlan'
 import { isDemoSession } from './lib/demo/demo'
+import { clearOrderIntent } from './lib/betaling/checkoutFlow'
 import LoginPage from './pages/konto/LoginPage'
 import ResetPasswordPage from './pages/konto/ResetPasswordPage'
 import LandingPage from './pages/offentlig/LandingPage'
@@ -21,19 +22,18 @@ import ArticlePage from './pages/offentlig/ArticlePage'
 import { getPendingSave, clearPendingSave } from './lib/bo/wizardEstate'
 import { clearAllReasonDrafts } from './lib/bo/reasonDraft'
 import { adoptProfileLang, initialProfileLang } from './lib/oversettelse/lang'
-import TopBar from './components/felles/TopBar'
 import Toasts from './components/felles/Toast'
 import FeedbackWidget from './components/felles/FeedbackWidget'
 import { L } from './lib/oversettelse/lang'
 import RouteMeta from './seo/RouteMeta'
 import { APP_HOME, HOME, LANDING_STATE } from './lib/navigasjon/routes'
 import AnalyticsConsent from './components/felles/AnalyticsConsent'
-import { isLightAppPath, appDarkCss } from './lib/utseende/estateTheme'
+import { isLightAppPath, hasSiteHeader, appBaseCss } from './lib/utseende/estateTheme'
 // Den innloggede appen lastes ved behov; offentlige sider over er i hovedfilen (forhåndsrendres og hydreres)
 import {
-  ProfileSetupPage, EstatesPage, EstatePage, EstateItemsPage, ItemDetailPage, AddItemPage, AddItemsPage, SwipePage, EditItemPage, AdminPage,
+  ProfileSetupPage, EstatesPage, EstatePage, EstateItemsPage, ItemDetailPage, AddItemPage, AddItemsPage, EditItemPage, AdminPage,
   FounderPage, TasksPage, DocumentVaultPage, HeirsPage, GoodwillPage, ConflictPage, UnwantedPage, DistributionPage, StatusPage,
-  preloadAppPages,
+  PracticalPage, AddChoicePage, TopBar, DemoBanner, AppFooter, preloadAppPages,
 } from './appPages'
 import PageErrorBoundary, { PageLoading } from './components/felles/PageErrorBoundary'
 
@@ -81,8 +81,9 @@ export default function App({ prerendered = false }) {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, s) => {
       setSession(s)
       if (event === 'SIGNED_OUT') {
-        // Neste person på samme maskin skal ikke arve invitasjoner, veiviser-lagring eller påbegynte begrunnelser
+        // Neste person på samme maskin skal ikke arve invitasjoner, bestillinger, veiviser-lagring eller påbegynte begrunnelser
         pendingJoin.clear()
+        clearOrderIntent()
         clearPendingSave()
         clearAllReasonDrafts()
       }
@@ -188,6 +189,8 @@ export default function App({ prerendered = false }) {
   }
 
   const p = { session, profile, onToast: showToast, isDemo }
+  const lightPage = isLightAppPath(pathname)
+  const siteHeader = hasSiteHeader(pathname)
   // Demokontoen skal bare se og prøve fordelingen, ikke endre boet eller kontoen
   const notForDemo = (element) => (isDemo ? <Navigate to={APP_HOME} replace /> : element)
   const demoHome = demoEstateId ? <Navigate to={`/estate/${demoEstateId}`} replace /> : <EstatesPage {...p} />
@@ -195,22 +198,24 @@ export default function App({ prerendered = false }) {
   return (
     <PlanProvider session={session}>
       {/* app-shell: på /veiviser står veiviseren under appen i siden, og høyden følger da innholdet (veiviserHost.js).
-          Appen er mørk (estateTheme.js), unntatt sidene som også vises for utloggede og har et lyst oppsett. */}
-      <style>{appDarkCss}</style>
-      <div className={isLightAppPath(pathname) ? 'app-shell' : 'app-shell app-mork'} style={{ minHeight: '100vh', background: isLightAppPath(pathname) ? '#F5F2EB' : undefined }}>
+          Appen er lys (estateTheme.js, appCss.js). Sidene som også vises for utloggede, har sitt eget oppsett og
+          ingen bunntekst fra appen. Toppfeltet lastes ved behov (bare innloggede), så det står en flate i
+          samme farge og høyde til det er klart. */}
+      <style>{appBaseCss}</style>
+      <div className={lightPage ? 'app-shell' : 'app-shell app-lys'} style={{ minHeight: '100vh', background: lightPage ? '#ECF0E2' : undefined }}>
         <RouteMeta />
         <VeiviserHostGuard />
         {/* Innlogget: aldri statistikk; lastet fra en offentlig side, lastes siden på nytt uten */}
         <AnalyticsConsent loggedIn />
-        <TopBar profile={profile} session={session} onToast={showToast} />
-        {isDemo && (
-          <div style={{ background: '#2F4A43', padding: '8px 20px', textAlign: 'center', fontSize: '0.8125rem', color: '#F2EEE6', fontFamily: 'Karla, sans-serif' }}>
-            {/* Alle besøkende deler demoen (samme konto og bo), og den nullstilles når noen åpner den */}
-            {L('Du ser på en', 'You are viewing a')} <strong>demo</strong> {L('av Fam. Hansen sitt bo. Du er Mona, en av tre arvinger og administrator; Kari og Lars har allerede svart. Dette er et offentlig eksempelbo. Ikke skriv personopplysninger. Endringer kan bli nullstilt når andre prøver demoen.', 'of the Hansen family estate. You are Mona, one of three heirs and the administrator; Kari and Lars have already answered. This is a public example estate. Do not enter personal information. Changes may be reset when others try the demo.')}
-          </div>
+        {!siteHeader && (
+          <Suspense fallback={<div style={{ height: '52px', background: '#1B3527' }} />}>
+            <TopBar profile={profile} session={session} />
+            {isDemo && <DemoBanner />}
+          </Suspense>
         )}
         <Toasts success={toast} errors={errors} onDismiss={dismissError} />
         {!isDemo && <FeedbackWidget session={session} onToast={showToast} />}
+        <div className={lightPage ? undefined : 'a-innhold'}>
         <PageErrorBoundary resetKey={pathname}>
         <Suspense fallback={<PageLoading />}>
         <Routes>
@@ -219,8 +224,8 @@ export default function App({ prerendered = false }) {
           <Route path={HOME} element={<LoggedInRoot onToast={showToast} />} />
           <Route path={APP_HOME} element={isDemo ? demoHome : <EstatesPage {...p} />} />
           <Route path="/home" element={<Navigate to={HOME} replace state={LANDING_STATE} />} />
-          {/* Offentlige sider er åpne også for innloggede. Da ligger menyen i TopBar, så sidens
-              egen header er skjult (loggedIn) og demoknappen går til «Mine bo». */}
+          {/* Offentlige sider er åpne også for innloggede, med sidens egen meny øverst i stedet for TopBar
+              (hasSiteHeader). «Mine bo» der fører tilbake til appen. */}
           <Route path="/kontakt" element={<ContactPage loggedIn />} />
           <Route path="/slik-fungerer-det" element={<HowItWorksPage loggedIn />} />
           <Route path="/om-oss" element={<AboutPage loggedIn />} />
@@ -234,9 +239,11 @@ export default function App({ prerendered = false }) {
           <Route path="/estate/:id" element={<EstatePage {...p} />} />
           <Route path="/estate/:id/gjenstander" element={<EstateItemsPage {...p} />} />
           <Route path="/estate/:id/item/:itemId" element={<ItemDetailPage {...p} />} />
-          <Route path="/estate/:id/swipe" element={<SwipePage {...p} />} />
+          {/* «Én og én» er en visning i gjenstandslisten; den gamle adressen for sveiping går dit */}
+          <Route path="/estate/:id/swipe" element={<OneByOne />} />
           <Route path="/estate/:id/item/:itemId/edit" element={notForDemo(<EditItemPage {...p} />)} />
           {/* Demoen kan prøve AI-funksjonene her (5 forsøk), men ikke lagre */}
+          <Route path="/estate/:id/legg-til" element={<AddChoicePage {...p} />} />
           <Route path="/estate/:id/add" element={<AddItemPage {...p} />} />
           <Route path="/estate/:id/add-many" element={<AddItemsPage {...p} />} />
           <Route path="/estate/:id/admin" element={notForDemo(<AdminPage {...p} />)} />
@@ -249,6 +256,7 @@ export default function App({ prerendered = false }) {
           <Route path="/estate/:id/ingen-vil-ha" element={<UnwantedPage {...p} />} />
           <Route path="/estate/:id/fordeling" element={<DistributionPage {...p} />} />
           <Route path="/estate/:id/status" element={<StatusPage {...p} />} />
+          <Route path="/estate/:id/praktisk" element={<PracticalPage {...p} />} />
           <Route path="/join/:code" element={<JoinPage session={session} onToast={showToast} />} />
           <Route path="/founder" element={<FounderGate><FounderPage session={session} onToast={showToast} /></FounderGate>} />
           <Route path="/estate/:id/guide" element={<GuidePage session={session} onToast={showToast} />} />
@@ -260,9 +268,17 @@ export default function App({ prerendered = false }) {
         </Routes>
         </Suspense>
         </PageErrorBoundary>
+        </div>
+        {!lightPage && <Suspense fallback={null}><AppFooter /></Suspense>}
       </div>
     </PlanProvider>
   )
+}
+
+// /estate/:id/swipe: «Én og én» i gjenstandslisten, med det som venter på deg
+function OneByOne() {
+  const { id } = useParams()
+  return <Navigate to={`/estate/${id}/gjenstander?vis=venter&visning=en`} replace />
 }
 
 // «/» for innloggede: forsiden når appen ba om den (LANDING_STATE), ellers videre til appen
@@ -273,7 +289,7 @@ function LoggedInRoot({ onToast }) {
 
 function Splash() {
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#F5F2EB', fontFamily: "'Fraunces', serif", color: '#575B5E', fontSize: '1.25rem', gap: '12px' }}>
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#F7F6EF', fontFamily: "'Bodoni Moda', 'Times New Roman', serif", color: '#4F463A', fontSize: '1.25rem', gap: '12px' }}>
       Arvklart
     </div>
   )

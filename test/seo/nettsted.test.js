@@ -166,19 +166,22 @@ test('skrifttypene: bare Bodoni Moda selvhostes, og lisensen ligger ved', () => 
   assert.doesNotMatch(css, /@font-face\{[^}]*font-family:'Karla'[^}]*\}/s, 'Karla skal ikke selvhostes her, se docs/ny-offentlig-nettside.md')
 })
 
-test('hvert produktutsnitt er merket som skjermbilde', () => {
-  const shot = read('src/nettsted/Shot.jsx')
-  assert.match(shot, /Skjermbilde fra Arvklart/)
-  assert.match(shot, /Skjermbilde fra demoen/)
-  // ingen <img> fra /nettsted/ utenom portretter og logoen uten en bildetekst i nærheten.
-  //
-  // src/nettsted/Signature.jsx står ikke her lenger: seksjonen viser ikke et statisk skjermbilde,
-  // men produktfilmen med plakat, og bildeteksten er tatt bort etter avtale. Plakaten har ekte
-  // alt-tekst, og filmen har aria-label og en skjult beskrivelse (aria-describedby), men ingen
-  // SYNLIG merking av at innholdet er fra eksempelboet. Det er en bevisst avveining, ikke noe
-  // testen har oversett. Regexen under ville dessuten gitt falsk pass på «aria-label».
-  const sider = ['src/pages/offentlig/LandingPage.jsx', 'src/pages/offentlig/HowItWorksPage.jsx', 'src/nettsted/Journey.jsx']
-  for (const p of sider) assert.match(read(p), /Cap|cap--c/, `${p}: mangler etiketter på skjermbildene`)
+test('hver tegnede produktvisning har en tekst og er merket «Fra demoen»', () => {
+  // Produktvisningene er tegnet i sidens stil etter demoen (designdemo v4), ikke skjermbilder.
+  // Hver av dem har role="img" med en tekst som sier hva den viser, og figurene har den synlige
+  // merkingen «Fra demoen». Filmplakaten på forsiden (Signature.jsx) har tekst, men ingen synlig
+  // merking: den er et stillbilde fra filmen, og knappen ved siden av sier at det er en video.
+  const how = read('src/pages/offentlig/HowItWorksPage.jsx')
+  const land = read('src/pages/offentlig/LandingPage.jsx')
+  assert.match(how, /<div className="mk" role="img" aria-label=\{alt\}>/)
+  assert.match(how, /<span className="fig__over">\{L\('Fra demoen', 'From the demo'\)\}<\/span>/)
+  assert.match(land, /<div className="tlf" role="img" aria-label=\{L\(/)
+  assert.match(land, /<span className="fig__over">\{L\('Fra demoen', 'From the demo'\)\}<\/span>/)
+  assert.match(read('src/nettsted/Signature.jsx'), /<div className="plk" role="img" aria-label=\{L\(/)
+  // Hver figur på «Slik fungerer det» har både alt og bildetekst på begge språk
+  for (const m of how.matchAll(/\{\s*k: '(\w+)'[\s\S]*?alt: L\(([\s\S]*?)\),\s*cap: L\(([\s\S]*?)\),\s*\}/g)) {
+    assert.ok(m[2].split("', '").length === 2 || m[2].includes("',\n"), `${m[1]}: alt-teksten mangler engelsk`)
+  }
 })
 
 // ── Selskapsopplysninger og produktpåstander ────────────────────────────────────────────────────
@@ -198,7 +201,7 @@ test('behandlingsansvarlig: personvernerklæringen og bunnteksten oppgir det sam
 // Formuleringer som ikke stemte med produktkoden, og som ikke skal krype inn igjen.
 // Se docs/ny-offentlig-nettside.md for hva koden faktisk gjør.
 const SIDER = ['src/pages/offentlig/LandingPage.jsx', 'src/pages/offentlig/HowItWorksPage.jsx', 'src/pages/offentlig/AboutPage.jsx',
-  'src/pages/offentlig/ContactPage.jsx', 'src/nettsted/Journey.jsx', 'src/nettsted/Faq.jsx']
+  'src/pages/offentlig/ContactPage.jsx', 'src/nettsted/Signature.jsx', 'src/nettsted/Faq.jsx']
 
 test('produktpåstander: ingen av de uriktige formuleringene står igjen', () => {
   const tekst = SIDER.map(read).join('\n')
@@ -237,16 +240,31 @@ test('alle fire sidene er oversatt: ingen av dem mangler L()', () => {
   assert.match(read('src/nettsted/SiteLayout.jsx'), /lang=\{isEn\(\) \? 'en' : 'nb'\}/)
 })
 
-test('ordskiftet kan stanses (WCAG 2.2.2), og knappen skjules ved redusert bevegelse', () => {
+test('ordskiftet er ferdig innen fem sekunder (WCAG 2.2.2), så det trengs ingen pauseknapp', () => {
   const rot = read('src/nettsted/Rotator.jsx')
-  assert.match(rot, /export function RotatorPause/)
-  assert.match(rot, /aria-pressed=\{paused\}/)
-  assert.match(rot, /Pause ordskiftet/)
-  assert.match(rot, /Pause the word animation/)
-  assert.match(read('src/pages/offentlig/LandingPage.jsx'), /<RotatorPause paused=\{paused\} onToggle=/)
+  const bytter = rot.match(/const BYTTER = \[([\d, ]+)\]/)[1].split(',').map(Number)
   const css = read('src/nettsted/site.css')
-  assert.match(css, /\.ak \.ordpause\{/)
-  assert.match(css, /@media \(prefers-reduced-motion: reduce\)\{\n\s*\.ak \.ordpause\{display:none\}/)
+  const toning = css.match(/\.ordslot__i\.aktiv\{transition:opacity ([\d.]+)s ease ([\d.]+)s,transform ([\d.]+)s var\(--myk\) ([\d.]+)s\}/).slice(1).map(Number)
+  const ferdig = Math.max(...bytter) + 1000 * Math.max(toning[0] + toning[1], toning[2] + toning[3])
+  assert.ok(ferdig < 5000, `ordskiftet varer i ${ferdig} ms`)
+  // Ingen løkke, og ingen annen bevegelse på forsiden som går av seg selv
+  assert.doesNotMatch(rot, /setInterval/)
+  assert.doesNotMatch(css, /animation:[^;}]*infinite/)
+  // Slutter på uttrykket som er overskriftens tilgjengelige tekst
+  assert.equal(bytter.length, 3)
+  assert.match(rot, /prefers-reduced-motion: reduce/)
+  assert.doesNotMatch(rot + read('src/pages/offentlig/LandingPage.jsx'), /(Start|Pause) ordskiftet/)
+})
+
+test('portrettene på «Om oss» finnes i full oppløsning, og største bredde stemmer med filen', () => {
+  const om = read('src/pages/offentlig/AboutPage.jsx')
+  const filer = [...om.matchAll(/\['\/nettsted\/(t-[a-z]+)-(\d+)\.webp', (\d+)\]/g)]
+  assert.equal(new Set(filer.map(m => m[1])).size, 4)
+  for (const [, navn, iNavnet, bredde] of filer) assert.equal(iNavnet, bredde, navn)
+  for (const navn of new Set(filer.map(m => m[1]))) {
+    const storst = Math.max(...filer.filter(m => m[1] === navn).map(m => +m[3]))
+    assert.ok(storst >= 900, `${navn}: største bilde er bare ${storst} px bredt`)
+  }
 })
 
 test('color-mix har statisk fallback, og margene settes uttrykkelig', () => {

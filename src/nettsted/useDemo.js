@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { startDemoSession } from '../lib/demo/demo'
+import { supabase } from '../lib/supabase'
+import { isDemoSession, startDemoSession } from '../lib/demo/demo'
 import { L } from '../lib/oversettelse/lang'
 import { APP_HOME, HOME } from '../lib/navigasjon/routes'
 
@@ -11,6 +12,9 @@ import { APP_HOME, HOME } from '../lib/navigasjon/routes'
 // Med JavaScript stopper vi navigeringen og åpner demoen med én gang. Elementtypen er den samme før
 // og etter hydrering, så forhåndsrendret HTML og appen har nøyaktig samme DOM.
 //
+// Er man innlogget med egen konto, tar demoen over for den i nettleseren. Derfor spør vi først. Den som
+// allerede er i demoen, går rett tilbake til demo-boet.
+//
 // Demoen og appen er på engelsk når brukeren har valgt engelsk; demo-boets eget innhold
 // (gjenstander og begrunnelser) er norsk, slik det står i databasen.
 export default function useDemo({ loggedIn = false } = {}) {
@@ -20,8 +24,15 @@ export default function useDemo({ loggedIn = false } = {}) {
 
   const onClick = async (e) => {
     e.preventDefault()
-    if (loggedIn) { navigate(APP_HOME); return }
     if (busy) return
+    if (loggedIn) {
+      const { data } = await supabase.auth.getSession()
+      if (isDemoSession(data?.session)) { navigate(APP_HOME); return }
+      if (!window.confirm(L(
+        'Du er innlogget. Åpner du demoen, blir du logget ut av kontoen din i denne nettleseren. Boene dine endres ikke. Vil du åpne demoen?',
+        'You are logged in. Opening the demo logs you out of your account in this browser. Your estates are not changed. Open the demo?',
+      ))) return
+    }
     setBusy(true)
     setError('')
     const { error: err } = await startDemoSession()
@@ -36,9 +47,8 @@ export default function useDemo({ loggedIn = false } = {}) {
 
   const label = (idle) => {
     if (busy) return L('Åpner demo …', 'Opening the demo …')
-    if (loggedIn) return L('Gå til mine bo', 'Go to my estates')
     return idle || L('Prøv demo', 'Try the demo')
   }
 
-  return { busy, error, onClick, label, href: loggedIn ? APP_HOME : `${HOME}#demo` }
+  return { busy, error, onClick, label, href: `${HOME}#demo` }
 }

@@ -1,5 +1,5 @@
 // Akseptansetester for kundereisen (bølge 1B), i Chromium med simulert Supabase. Kjøres av test/e2e/run.sh.
-import { BASE, EST, UID, ITEM, FIXTURES, now, category, launch, checker, assert, DEMO } from './fixtures.mjs'
+import { BASE, EST, UID, ITEM, FIXTURES, now, category, launch, checker, assert, DEMO, demoBanner } from './fixtures.mjs'
 
 const browser = await launch()
 const results = []
@@ -34,6 +34,15 @@ await check('Nytt bo: pris og vilkår, betaling med Stripe, og boet åpnes når 
   assert(!calls.some(c => c.method === 'POST' && c.table === 'estates'), 'boet ble opprettet direkte i databasen')
 })
 
+await check('«Bestill her», innlogget: /app?nytt=1 åpner «Nytt bo» med fokus i navnefeltet, og adressen ryddes', async (page, calls) => {
+  await page.goto(`${BASE}/app?nytt=1`)
+  const navn = page.getByLabel('Navn på boet *')
+  await navn.waitFor()
+  assert(await navn.evaluate(e => e === document.activeElement), 'navnefeltet har ikke fokus')
+  assert(new URL(page.url()).search === '', `adressen er ikke ryddet: ${page.url()}`)
+  assert(!calls.some(c => c.path.includes('estate-checkout')), 'gikk til betaling uten å bli bedt om det')
+})
+
 await check('Nytt bo: avbrutt betaling oppretter ingenting, og adressen ryddes', async (page, calls) => {
   await page.goto(`${BASE}/app?betaling=avbrutt&ordre=${ORDER}`)
   await page.getByText('Betalingen ble avbrutt. Ingen bo er opprettet', { exact: false }).waitFor()
@@ -49,14 +58,18 @@ await check('Nytt bo: betalingen er ikke bekreftet ennå – sier fra, uten å l
   assert(page.url().endsWith('/app'), page.url())
 })
 
-await check('«Legg til gjenstander» går til «Legg til flere», både fra oversikten og fra gjenstandslisten', async page => {
+await check('«+ Legg til gjenstander» gir valget «Et helt rom» («Legg til flere») eller «Én gjenstand»', async page => {
+  // Oversikten: steg 2 «Gjenstander» fører til gjenstandslisten
   await page.goto(`${BASE}/estate/${EST}`)
-  // «Gjenstander» er åpen første gang oversikten vises
-  await page.getByRole('link', { name: /^Legg til gjenstander/ }).click()
-  await page.waitForURL(`**/estate/${EST}/add-many`)
-  await page.goto(`${BASE}/estate/${EST}/gjenstander`)
+  await page.getByRole('navigation', { name: 'Stegene i boet' }).getByRole('link', { name: /^02 Gjenstander/ }).click()
+  await page.waitForURL(`**/estate/${EST}/gjenstander`)
   await page.getByRole('link', { name: '+ Legg til gjenstander' }).click()
+  await page.waitForURL(`**/estate/${EST}/legg-til`)
+  await page.getByRole('link', { name: /^Et helt rom/ }).click()
   await page.waitForURL(`**/estate/${EST}/add-many`)
+  await page.goBack()
+  await page.getByRole('link', { name: /^Én gjenstand/ }).click()
+  await page.waitForURL(`**/estate/${EST}/add`)
 })
 
 await check('Søk i boet finner gjenstanden, og sier fra når ingenting passer', async page => {
@@ -76,10 +89,11 @@ await check('Søk i boet finner gjenstanden, og sier fra når ingenting passer',
 
 await check('Gjenstandslisten: kortet åpner gjenstanden, og «Tilbake» går til samme utvalg', async page => {
   await page.goto(`${BASE}/estate/${EST}/gjenstander?vis=ingen-vil-ha`)
-  await page.getByRole('heading', { name: 'Ingen vil ha', level: 1 }).waitFor()
+  await page.getByRole('heading', { name: 'Gjenstander', level: 1 }).waitFor()
+  assert(await page.getByRole('combobox', { name: 'Vis' }).inputValue() === 'ingen-vil-ha', '«Vis» er ikke «Ingen vil ha» før gjenstanden åpnes')
   await page.getByRole('link', { name: /^Gyngestol/ }).click()
   await page.waitForURL(`**/estate/${EST}/item/${ITEM}`)
-  await page.getByRole('button', { name: '← Tilbake' }).click()
+  await page.getByRole('link', { name: '← Gjenstander' }).first().click()
   await page.waitForURL(`**/estate/${EST}/gjenstander?vis=ingen-vil-ha`)
   assert(await page.getByRole('combobox', { name: 'Vis' }).inputValue() === 'ingen-vil-ha', '«Vis» er ikke «Ingen vil ha»')
 })
@@ -92,16 +106,23 @@ await check('Gjenstandslisten: «Analyse» viser fordelingen per kategori og sta
   assert(page.url().includes('visning=analyse'), 'visningen står ikke i adressen')
 })
 
-await check('Sveip: «Nei takk» kan angres uten tidsfrist', async (page, calls) => {
+await check('Én og én: «Nei takk» kan angres uten tidsfrist (gjenstanden blir stående, med «← Forrige» og «Endre svar»)', async page => {
+  // Den gamle sveipeadressen åpner «Én og én» med det som venter på deg
   await page.goto(`${BASE}/estate/${EST}/swipe`)
-  await page.getByRole('button', { name: 'Nei takk' }).click()
-  await page.getByText('Nei takk til «Gyngestol»').waitFor()
+  await page.waitForURL(`**/estate/${EST}/gjenstander?vis=venter&visning=en`)
+  await page.getByRole('heading', { name: 'Gyngestol', level: 2 }).waitFor()
+  const saved = page.waitForRequest(r => r.method() === 'POST' && r.url().includes('/rest/v1/item_passes'), { timeout: 5000 }).catch(() => null)
+  await page.getByRole('button', { name: 'Nei takk', exact: true }).click()
+  assert(await saved, '«nei takk» ble ikke lagret')
+  // Den eneste gjenstanden er besvart: ferdig, med vei tilbake
+  await page.getByText('Du har tatt stilling til alt').waitFor()
   await page.waitForTimeout(3000)
-  await page.getByRole('button', { name: 'Angre' }).click()
-  // Vent på at kortet faktisk er tilbake (teksten «Gyngestol» står også i angrelinjen, så den beviser ingenting)
-  await page.getByRole('button', { name: 'Nei takk' }).waitFor({ timeout: 5000 }).catch(() => {})
-  assert(calls.some(c => c.method === 'DELETE' && c.table === 'item_passes'), '«nei takk» ble ikke fjernet')
-  await page.getByRole('button', { name: 'Nei takk' }).waitFor({ timeout: 5000 }).catch(() => { throw new Error('kortet vises ikke igjen') })
+  await page.getByRole('button', { name: '← Forrige gjenstand' }).click()
+  await page.getByText('Du har sagt nei takk').waitFor()
+  const removed = page.waitForRequest(r => r.method() === 'DELETE' && r.url().includes('/rest/v1/item_passes'), { timeout: 5000 }).catch(() => null)
+  await page.getByRole('button', { name: 'Endre svar' }).click()
+  assert(await removed, '«nei takk» ble ikke fjernet')
+  await page.getByRole('button', { name: 'Nei takk', exact: true }).waitFor({ timeout: 5000 }).catch(() => { throw new Error('knappene vises ikke igjen') })
 })
 
 await check('Arvinger: fjerning krever bekreftelse', async (page, calls) => {
@@ -144,9 +165,9 @@ const contested = {
 
 await check('Jevn verdifordeling: ukjent fordelingsverdi teller ikke som 0 og sperrer ikke de andre (F3)', async page => {
   await page.goto(`${BASE}/estate/${EST}/conflicts`)
-  await page.getByRole('button', { name: /Jevn verdifordeling|Lik verdi/ }).first().click()
+  await page.getByRole('button', { name: 'Bruk jevn verdifordeling' }).click()
   await page.getByText('1 gjenstand mangler fordelingsverdi og er ikke med i den jevne fordelingen').waitFor()
-  await page.getByRole('button', { name: 'Sett fordelingsverdi på Maleri' }).waitFor()
+  await page.getByRole('link', { name: 'Sett fordelingsverdi på Maleri' }).waitFor()
   await page.getByRole('button', { name: /Bekreft og tildel \(1\)/ }).waitFor()
 }, { fixtures: { ...contested, items: contested.items.map(i => (i.id === ITEM ? { ...i, agreed_value: 1500, agreed_value_source: 'ai' } : i)) } })
 
@@ -201,20 +222,24 @@ await check('Invitasjon som ikke stemmer: viser innlogget e-post, kopier, prøv 
   await page.getByRole('button', { name: 'Logg inn med en annen e-post' }).waitFor()
 }, { rpc: { join_estate: { status: 400, body: { code: 'P0001', message: 'not_invited' } } } })
 
-await check('Arving: ser egne ønsker ett trykk unna, ikke admin-verktøyene', async page => {
+await check('Arving: ser neste steg og egne ønsker, ikke admin-verktøyene', async page => {
   await page.goto(`${BASE}/estate/${EST}`)
-  // Begge ønskene deles med Kari: «Anbefalt nå» ber om å snakke sammen
+  // Begge ønskene deles med Kari: «Ditt neste steg» ber om å snakke sammen
   await page.getByRole('heading', { name: '2 av ønskene dine ønskes også av andre' }).waitFor()
-  await page.getByRole('link', { name: /^Mine ønsker.*2$/ }).click()
-  await page.waitForURL(`**/estate/${EST}/gjenstander?vis=mine`)
-  await page.getByRole('heading', { name: 'Mine ønsker', level: 1 }).waitFor()
-  assert(await page.getByRole('combobox', { name: 'Vis' }).inputValue() === 'mine', '«Mine ønsker» er ikke valgt')
-  await page.goto(`${BASE}/estate/${EST}`)
-  await page.getByText('Arvinger', { exact: true }).click()
-  await page.getByRole('link', { name: /^Arvingene/ }).waitFor()
-  assert(await page.getByRole('link', { name: /fordelingskalkulator/i }).count() === 0, 'arvingen ser fordelingskalkulatoren')
   assert(await page.getByRole('link', { name: 'Administrer boet' }).count() === 0, 'arvingen ser «Administrer boet»')
-  assert(await page.getByRole('link', { name: /^Inviter arvinger/ }).count() === 0, 'arvingen ser «Inviter arvinger»')
+  // Navneknappen gir den private statusen, med samme neste oppgave
+  await page.getByRole('button', { name: /^Meny for/ }).click()
+  await page.locator('#a-hvp').getByText('2 av ønskene dine ønskes også av andre').waitFor()
+  await page.keyboard.press('Escape')
+  await page.goto(`${BASE}/estate/${EST}/gjenstander?vis=mine`)
+  assert(await page.getByRole('combobox', { name: 'Vis' }).inputValue() === 'mine', '«Mine ønsker» er ikke valgt')
+  await page.getByRole('option', { name: /^Mine ønsker/ }).first().waitFor({ state: 'attached' })
+  assert(/\(2\)/.test(await page.getByRole('option', { name: /^Mine ønsker/ }).first().textContent()), '«Mine ønsker» teller ikke 2')
+  // «Bo og familie»: kalkulatoren kan leses, men bare administrator legger til arvinger og lagrer
+  await page.goto(`${BASE}/estate/${EST}/heirs`)
+  await page.getByRole('heading', { name: 'Fordelingskalkulator' }).waitFor()
+  assert(await page.getByRole('button', { name: '+ Legg til arving' }).count() === 0, 'arvingen kan legge til arvinger')
+  assert(await page.getByRole('button', { name: 'Lagre innstillinger' }).count() === 0, 'arvingen kan lagre fordelingsmåten')
 }, { fixtures: { ...contested, estate_members: [
   { estate_id: EST, user_id: UID, role: 'member', joined_at: now, profiles: FIXTURES.profiles[0] },
   { estate_id: EST, user_id: U2, role: 'admin', joined_at: now, profiles: kari },
@@ -278,46 +303,51 @@ await check('Slett konto: feil gir en fast melding, ikke råtekst fra serveren',
   assert(await page.getByText(/foreign key|secret_stuff/).count() === 0, 'råtekst fra serveren vises')
 })
 
-await check('Oversikten: «Praktisk» leder til dokumentarkivet og sjekklisten', async page => {
+await check('Oversikten: fire nummererte steg, og «Praktisk» i toppfeltet leder til dokumentarkivet og sjekklisten', async page => {
   await page.goto(`${BASE}/estate/${EST}`)
-  // Stegene er nummerert 01–03; «Praktisk» står for seg under, uten nummer (venter på siden før numrene leses)
-  await page.locator('.bo-ekstra').getByText('Praktisk', { exact: true }).waitFor()
+  const steps = page.getByRole('navigation', { name: 'Stegene i boet' })
+  await steps.waitFor()
+  const nrs = await steps.locator('.a-n').allTextContents()
+  assert(JSON.stringify(nrs) === JSON.stringify(['01', '02', '03', '04']), `numrene er ${JSON.stringify(nrs)}`)
+  // «Praktisk» er ikke et steg: den står i toppfeltet
+  await page.getByRole('link', { name: 'Praktisk', exact: true }).click()
+  await page.waitForURL(`**/estate/${EST}/praktisk`)
   await page.getByText('Ikke et steg dere må gjennom', { exact: false }).waitFor()
-  const nrs = await page.locator('.bo-nr').evaluateAll(els => els.map(e => e.textContent))
-  assert(JSON.stringify(nrs) === JSON.stringify(['01', '02', '03', '']), `numrene er ${JSON.stringify(nrs)}`)
-  await page.getByText('Praktisk', { exact: true }).click()
   await page.getByRole('link', { name: /^Dokumenter/ }).click()
   await page.waitForURL(`**/estate/${EST}/documents`)
-  await page.goto(`${BASE}/estate/${EST}`)
-  // Gruppen huskes som åpen i fanen
+  await page.goto(`${BASE}/estate/${EST}/praktisk`)
   await page.getByRole('link', { name: /^Sjekkliste/ }).click()
   await page.waitForURL(`**/estate/${EST}/tasks`)
 })
 
-await check('Oversikten for administrator: «Administrer boet», «Inviter arvinger» og fordelingskalkulatoren', async page => {
+await check('Administrator: «Administrer boet» på oversikten, og arvinger og fordelingskalkulatoren i «Bo og familie»', async page => {
   await page.goto(`${BASE}/estate/${EST}`)
-  await page.getByRole('link', { name: 'Administrer boet' }).waitFor()
-  await page.getByText('Arvinger', { exact: true }).click()
-  await page.getByRole('link', { name: /^Arvinger og fordelingskalkulator/ }).waitFor()
-  await page.getByRole('link', { name: /^Inviter arvinger/ }).click()
+  await page.getByRole('link', { name: 'Administrer boet' }).click()
   await page.waitForURL(`**/estate/${EST}/admin`)
+  await page.goto(`${BASE}/estate/${EST}`)
+  await page.getByRole('navigation', { name: 'Stegene i boet' }).getByRole('link', { name: /^01 Bo og familie/ }).click()
+  await page.waitForURL(`**/estate/${EST}/heirs`)
+  await page.getByRole('heading', { name: 'Fordelingskalkulator' }).waitFor()
+  await page.getByRole('button', { name: '+ Legg til arving' }).waitFor()
+  await page.getByRole('button', { name: 'Lagre innstillinger' }).waitFor()
 })
 
 await check('Demoen viser bare det demokontoen kan bruke', async page => {
   await page.goto(`${BASE}/estate/${EST}`)
-  await page.getByText(/Du ser på en/).waitFor() // demobanneret: økten er en demoøkt
-  await page.getByRole('link', { name: /^Prøv AI-verdivurdering/ }).waitFor()
-  await page.getByText('Praktisk', { exact: true }).click()
+  await demoBanner(page).waitFor() // demobanneret: økten er en demoøkt
+  await page.getByRole('navigation', { name: 'Stegene i boet' }).waitFor()
+  for (const name of ['Administrer boet', '← Alle bo']) assert(await page.getByRole('link', { name }).count() === 0, `demoen viser ${name}`)
+  await page.getByRole('link', { name: 'Praktisk', exact: true }).click()
   await page.getByRole('link', { name: /^Sjekkliste/ }).waitFor()
-  await page.getByText('Arvinger', { exact: true }).click()
-  await page.getByRole('link', { name: /^Arvinger og fordelingskalkulator/ }).waitFor()
-  for (const name of [/^Dokumenter/, /^Oppgaver og bidrag/, /^Inviter arvinger/, /^Legg til gjenstander/, /^Legg til én gjenstand/, 'Administrer boet', '← Alle bo']) {
-    assert(await page.getByRole('link', { name }).count() === 0, `demoen viser ${name}`)
-  }
+  for (const name of [/^Dokumenter/, /^Oppgaver og bidrag/]) assert(await page.getByRole('link', { name }).count() === 0, `demoen viser ${name}`)
   await page.goto(`${BASE}/estate/${EST}/gjenstander`)
   await page.getByRole('link', { name: /^Gyngestol/ }).waitFor()
   assert(await page.getByRole('button', { name: 'Slett «Gyngestol»' }).count() === 0, 'demoen kan slette gjenstander')
+  assert(await page.getByRole('link', { name: '+ Legg til gjenstander' }).count() === 0, 'demoen kan legge til gjenstander')
   await page.getByRole('link', { name: 'Prøv AI-verdivurdering' }).waitFor()
+  await page.goto(`${BASE}/estate/${EST}/heirs`)
+  await page.getByRole('heading', { name: 'Fordelingskalkulator' }).waitFor()
+  assert(await page.getByRole('button', { name: '+ Legg til arving' }).count() === 0, 'demoen kan legge til arvinger')
 }, { ...DEMO })
 
 await check('Innloggingen lover ikke kunder eller partnere som ikke finnes', async page => {

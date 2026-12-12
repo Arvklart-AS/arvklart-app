@@ -44,6 +44,14 @@ describe('filterItems', () => {
 })
 
 test('filterCounts gir antallet til hvert valg i nedtrekkslisten', () => {
-  assert.deepEqual(filterCounts(items, 'a'), { 'alle': 4, 'mine': 2, 'ettertraktede': 1, 'noen-vil-ha': 3, 'ingen-vil-ha': 1, 'tildelt': 1 })
-  assert.equal(ITEM_FILTERS.length, 6)
+  assert.deepEqual(filterCounts(items, 'a'), { 'alle': 4, 'venter': 2, 'mine': 2, 'ettertraktede': 1, 'noen-vil-ha': 3, 'ingen-vil-ha': 1, 'tildelt': 1 })
+  assert.deepEqual(filterCounts(items, 'a', [{ item_id: 'en', user_id: 'a' }]).venter, 1)
+  assert.equal(ITEM_FILTERS.length, 7)
+})
+
+test('«Venter på deg»: ikke tildelt, og verken «vil ha» eller «nei takk» fra deg', () => {
+  // a vil ha «flere»; «tildelt» er tildelt; a har sagt nei takk til «en»; b sitt nei takk teller ikke for a
+  const passes = [{ item_id: 'en', user_id: 'a' }, { item_id: 'ingen', user_id: 'b' }]
+  assert.deepEqual(ids(filterItems(items, { vis: 'venter' }, 'a', passes)), ['ingen'])
+  assert.deepEqual(ids(filterItems(items, { vis: 'venter' }, 'b', passes)), [])
 })

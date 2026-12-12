@@ -1,17 +1,15 @@
 # Designsystemet for markedssidene
 
-Layout, seksjoner og CSS for de fire offentlige markedssidene (`/`, `/slik-fungerer-det`, `/om-oss`, `/kontakt`).
-Sidene selv ligger i `src/pages/offentlig/`. All CSS står i `site.css` og gjelder bare inne i rotklassen `.ak`.
-Bakgrunnen står i `docs/ny-offentlig-nettside.md`.
+Layout, seksjoner og CSS for de fire offentlige markedssidene (`/`, `/slik-fungerer-det`, `/om-oss`, `/kontakt`),
+etter «designdemo v4» (desember 2026). Sidene selv ligger i `src/pages/offentlig/`. All CSS står i `site.css` og
+gjelder bare inne i rotklassen `.ak`. Bakgrunnen står i `docs/ny-offentlig-nettside.md`.
 
-- `SiteLayout.jsx` – rammen: header (`SiteHeader`, brukes også av veiviseren) og bunntekst
-- `PageHero.jsx` – sidetoppen på undersidene
-- `Signature.jsx` – overgangen fra mørkt til lyst, med produktfilmen
-- `Journey.jsx` – produktreisen i fire steg (uten JavaScript)
-- `Rotator.jsx` – ordskiftet i overskriften
+- `SiteLayout.jsx` – rammen: header (`SiteHeader`, brukes også av veiviseren) med «Bestill her» og «Prøv demo», og bunntekst. Innloggede får samme meny, med «Mine bo» i stedet for «Logg inn»
+- `PageHero.jsx` – den mørke sidetoppen på undersidene, med brødsmule
+- `Signature.jsx` – filmen på forsiden: tegnet stillbilde og «Se video»
+- `FilmDialog.jsx` – dialogen filmene spilles i (forsiden og «Slik fungerer det»)
+- `Rotator.jsx` – ordskiftet i overskriften (én runde, ferdig innen fem sekunder)
 - `Faq.jsx` – spørsmål og svar
-- `MobileDock.jsx` – den faste demoknappen på mobil
-- `Shot.jsx` – skjermbilder med etikett (`Img`, `Cap`)
-- `icons.jsx` – ikonene og pil-lenken
-- `useDemo.js` – «Prøv demo»; `useHydrated.js` – sant når React har tatt over
+- `icons.jsx` – ikonene
+- `useDemo.js` – «Prøv demo»; `useBestill.js` – «Bestill her» (innlogging, så «Nytt bo» og betaling); `useHydrated.js` – sant når React har tatt over
 - `site.css` – all CSS for markedssidene

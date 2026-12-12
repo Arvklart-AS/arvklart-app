@@ -40,6 +40,24 @@ export function heirStatusText(h, nameOf) {
 }
 
 // Venter siste forslag på svar fra meg (selv eller som bekreftet representant)? Til «Hva gjenstår».
+// Kort status for steg 4 (src/lib/bo/estateSteps.js): { state, needsMyResponse, approved, total, isDecider }.
+// state er 'none' (ingen forslag), 'approved', 'outdated' eller tilstanden fra distribution_status.
+export async function approvalSummary(estateId, userId) {
+  const { data: v } = await latestVersion(estateId)
+  if (!v) return { state: 'none', needsMyResponse: false, approved: 0, total: 0, isDecider: false }
+  const { data: s } = await versionStatus(v.id)
+  const heirs = s?.heirs || []
+  const mine = heirs.filter(h => h.user_id === userId || h.representative?.user_id === userId)
+  const state = v.approved_at || s?.state === 'approved' ? 'approved' : s?.outdated ? 'outdated' : s?.state || 'pending'
+  return {
+    state,
+    needsMyResponse: !['approved', 'outdated'].includes(state) && mine.some(h => h.decision !== 'approve'),
+    approved: heirs.filter(h => h.decision === 'approve').length,
+    total: heirs.length,
+    isDecider: mine.length > 0,
+  }
+}
+
 export async function proposalForMe(estateId, userId) {
   const { data: v } = await latestVersion(estateId)
   if (!v || v.approved_at) return null

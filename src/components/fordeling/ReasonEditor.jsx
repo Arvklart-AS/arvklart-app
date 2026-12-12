@@ -4,19 +4,20 @@ import { setInterestReason } from '../../lib/bo/decisions'
 import { readReasonDraft, writeReasonDraft, clearReasonDraft } from '../../lib/bo/reasonDraft'
 import { L } from '../../lib/oversettelse/lang'
 
-// Fargene i det mørke uttrykket som alle sidene i boet har (se src/lib/utseende/estateTheme.js)
-const t = { text: '#B9B4A8', strong: '#F2EEE6', muted: '#B9B4A8', link: '#9DAA8C', danger: '#E08A7A', field: '#1F221E', fieldBorder: 'rgba(242, 238, 230, 0.4)', primaryBg: '#F2EEE6', primaryText: '#1F221E', secondaryBg: 'transparent' }
+// Fargene i appens lyse uttrykk (se src/lib/utseende/appCss.js)
+const t = { text: '#4F463A', strong: '#2A1D14', muted: '#4F463A', link: '#2F573E', danger: '#9A3B2E', field: '#FBFAF6', fieldBorder: 'rgba(42, 29, 20, 0.55)', primaryBg: '#24392A', primaryText: '#F4F2EB', secondaryBg: 'transparent' }
 
 // Valgfri begrunnelse på eget ønske: legges til, endres eller fjernes på stedet, uten dialog.
 // Det som skrives speiles som utkast i fanen (reasonDraft), så teksten ikke går tapt hvis feltet lukkes,
 // siden lastes på nytt eller lagringen feiler. Utkastet slettes når begrunnelsen er lagret eller forkastet.
-export default function ReasonEditor({ itemId, itemTitle, userId, savedReason, onSaved, onToast, compact = false }) {
+export default function ReasonEditor({ itemId, itemTitle, userId, savedReason, onSaved, onToast, compact = false, startOpen = false }) {
   const uid = useId()
   const fieldId = `reason-${uid}`, hintId = `reason-hint-${uid}`
   const saved = savedReason || ''
   // Et utkast fra tidligere i fanen som ikke ble lagret (foreldrene gir komponenten key={itemId})
   const [draft] = useState(() => { const d = readReasonDraft(userId, itemId); return d !== null && d !== saved ? d : null })
-  const [open, setOpen] = useState(false)
+  // startOpen: feltet åpnes med en gang (rett etter «Vil ha» på gjenstandssiden), men ikke over et utkast
+  const [open, setOpen] = useState(() => startOpen && draft === null && !saved)
   const [text, setText] = useState(draft ?? saved)
   const [unsaved, setUnsaved] = useState(draft !== null)
   const [saving, setSaving] = useState(false)

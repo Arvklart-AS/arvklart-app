@@ -44,15 +44,15 @@ export default function MetalQuestion({ metal, onAnswer, disabled = false, idPre
 
   const title = metal.kind === 'precious' ? L('Er det sølv eller gull?', 'Is it silver or gold?') : gold ? L('Er det ekte gull?', 'Is it real gold?') : L('Er det ekte sølv?', 'Is it real silver?')
   // Det mørke uttrykket i appen (src/lib/utseende/estateTheme.js): pilleknapper, mørke felt, kant i messing som «få det vurdert»
-  const btn = { minHeight: '44px', padding: '10px 16px', borderRadius: '999px', fontSize: '0.875rem', fontFamily: 'Karla, sans-serif', cursor: 'pointer', background: 'none', color: C.lin, border: `1px solid ${C.linje}` }
-  const input = { width: '100%', boxSizing: 'border-box', padding: '10px 12px', border: `1px solid ${C.linje}`, borderRadius: '8px', background: C.flate, fontSize: '0.9375rem', fontFamily: 'Karla, sans-serif', color: C.lin, minHeight: '44px' }
+  const btn = { minHeight: '44px', padding: '10px 16px', borderRadius: '999px', fontSize: '0.875rem', fontFamily: 'Karla, sans-serif', cursor: 'pointer', background: 'none', color: C.blekk, border: `1px solid ${C.linje}` }
+  const input = { width: '100%', boxSizing: 'border-box', padding: '10px 12px', border: `1px solid ${C.linje}`, borderRadius: '8px', background: C.felt, fontSize: '0.9375rem', fontFamily: 'Karla, sans-serif', color: C.blekk, minHeight: '44px' }
   const off = disabled || saving
 
   return (
-    <section aria-labelledby={`${idPrefix}-title`} style={{ background: C.flateHoy, border: `2px solid ${C.messing}`, borderRadius: '10px', padding: '12px 14px', margin: '8px 0 0', fontFamily: 'Karla, sans-serif', display: 'grid', gap: '8px' }}>
-      <h4 id={`${idPrefix}-title`} style={{ margin: 0, fontFamily: "'Bodoni Moda', 'Times New Roman', serif", fontWeight: 400, fontSize: '1.25rem', color: C.lin }}>{title}</h4>
+    <section aria-labelledby={`${idPrefix}-title`} style={{ background: C.flateHoy, border: `2px solid ${C.teak}`, borderRadius: '10px', padding: '12px 14px', margin: '8px 0 0', fontFamily: 'Karla, sans-serif', display: 'grid', gap: '8px' }}>
+      <h4 id={`${idPrefix}-title`} style={{ margin: 0, fontFamily: "'Bodoni Moda', 'Times New Roman', serif", fontWeight: 400, fontSize: '1.25rem', color: C.blekk }}>{title}</h4>
       {explain && (
-        <p style={{ margin: 0, fontSize: '0.8125rem', color: C.linDempet, lineHeight: 1.6 }}>
+        <p style={{ margin: 0, fontSize: '0.8125rem', color: C.dempet, lineHeight: 1.6 }}>
           {L('Se etter et stempel, gjerne på baksiden eller undersiden: 830S, 925S eller «Sterling» for sølv, 14K, 18K, 585 eller 750 for gull. AI-en kan ikke se forskjell på ekte og forsølvet eller forgylt på bilder, og svaret ditt gjør verdianslaget sikrere.',
             'Look for a stamp, often on the back or underside: 830S, 925S or «Sterling» for silver, 14K, 18K, 585 or 750 for gold. The AI cannot tell real from plated in photos, and your answer makes the value estimate more reliable.')}
         </p>
@@ -60,32 +60,32 @@ export default function MetalQuestion({ metal, onAnswer, disabled = false, idPre
       {stamped ? (
         <form onSubmit={saveStamped} style={{ display: 'grid', gap: '8px' }}>
           <fieldset style={{ border: 0, padding: 0, margin: 0, display: 'grid', gap: '6px' }}>
-            <legend style={{ padding: 0, fontSize: '0.8125rem', fontWeight: 600, color: C.lin }}>{L('Hva står det i stempelet?', 'What does the stamp say?')}</legend>
+            <legend style={{ padding: 0, fontSize: '0.8125rem', fontWeight: 600, color: C.blekk }}>{L('Hva står det i stempelet?', 'What does the stamp say?')}</legend>
             <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
               {STAMP_CHOICES[stamped].map(c => (
                 <button key={c.stamp} type="button" disabled={off} aria-pressed={stamp === c.stamp}
                   onClick={() => { setStamp(stamp === c.stamp ? '' : c.stamp); setOther('') }}
-                  style={stamp === c.stamp ? { ...btn, background: C.mose, color: C.natt, border: 'none', fontWeight: 600 } : btn}>
+                  style={stamp === c.stamp ? { ...btn, background: C.skog, color: C.lys, border: 'none', fontWeight: 600 } : btn}>
                   {c.stamp}
                 </button>
               ))}
             </div>
-            <label htmlFor={`${idPrefix}-stamp`} style={{ display: 'grid', gap: '4px', fontSize: '0.8125rem', color: C.linDempet }}>
+            <label htmlFor={`${idPrefix}-stamp`} style={{ display: 'grid', gap: '4px', fontSize: '0.8125rem', color: C.dempet }}>
               {L('Står det noe annet? Skriv det her', 'Does it say something else? Write it here')}
               <input id={`${idPrefix}-stamp`} value={other} maxLength={30} autoComplete="off" disabled={off}
                 onChange={e => { setOther(e.target.value); if (e.target.value.trim()) setStamp('') }}
                 placeholder={stamped === 'gold' ? L('f.eks. 22K', 'e.g. 22K') : L('f.eks. 813S', 'e.g. 813S')} style={input} />
             </label>
           </fieldset>
-          <label htmlFor={`${idPrefix}-grams`} style={{ display: 'grid', gap: '4px', fontSize: '0.8125rem', fontWeight: 600, color: C.lin }}>
+          <label htmlFor={`${idPrefix}-grams`} style={{ display: 'grid', gap: '4px', fontSize: '0.8125rem', fontWeight: 600, color: C.blekk }}>
             {L('Vekt i gram', 'Weight in grams')}
             <input id={`${idPrefix}-grams`} value={grams} inputMode="decimal" maxLength={10} autoComplete="off" disabled={off} onChange={e => setGrams(e.target.value)} style={input} />
-            <span style={{ fontSize: '0.75rem', color: C.linDempet, fontWeight: 400, lineHeight: 1.5 }}>
+            <span style={{ fontSize: '0.75rem', color: C.dempet, fontWeight: 400, lineHeight: 1.5 }}>
               {L('En kjøkkenvekt holder. Stempel og vekt sammen gir dere hva metallet alene er verdt.', 'A kitchen scale will do. The stamp and the weight together give you what the metal alone is worth.')}
             </span>
           </label>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            <button type="submit" disabled={off} style={{ ...btn, background: C.lin, color: C.natt, border: 'none', fontWeight: 600 }}>{saving ? L('Lagrer …', 'Saving …') : L('Lagre', 'Save')}</button>
+            <button type="submit" disabled={off} style={{ ...btn, background: C.skog, color: C.lys, border: 'none', fontWeight: 600 }}>{saving ? L('Lagrer …', 'Saving …') : L('Lagre', 'Save')}</button>
             <button type="button" disabled={off} onClick={() => setStamped(null)} style={btn}>{L('Tilbake', 'Back')}</button>
           </div>
         </form>

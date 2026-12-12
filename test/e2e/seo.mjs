@@ -2,7 +2,7 @@
 // (test/e2e/staticServer.mjs): forhåndsrendret HTML uten JavaScript, robots.txt og sitemap.xml som filer,
 // noindex på alt som ikke er offentlige sider, én canonical, og at hydreringen ikke endrer noe for brukerne
 // (norsk/engelsk, innlogget/ikke innlogget, demo, innlogging og direkte lenker). Kjøres av test/e2e/run.sh.
-import { BASE, EST, launch, checker, assert, sessionFor, DEMO } from './fixtures.mjs'
+import { BASE, EST, launch, checker, assert, sessionFor, DEMO, demoBanner } from './fixtures.mjs'
 import { PUBLIC_PAGES, SITE_URL } from '../../src/seo/pages.js'
 import { runHttpChecks, H1_NAME } from '../seo/httpChecks.mjs'
 
@@ -16,7 +16,8 @@ const H1_EN = 'Divide the belongings with one shared overview'
 // De fire offentlige sidene finnes bare på norsk (src/seo/pages.js). Et engelsk språkvalg gjelder
 // appen, veiviseren og innloggingen; disse sidene vises på norsk uansett.
 const h1Name = async page => (await page.locator('h1').ariaSnapshot()).match(/heading "([^"]+)"/)?.[1]
-const demoKnapp = page => page.locator('.hdr a.btn')
+// «Bestill her» står ved siden av som konturknapp (btn--linje); demoknappen er den fylte
+const demoKnapp = page => page.locator('.hdr a.btn:not(.btn--linje)')
 // På smale skjermer (testenes standard er 390 px) ligger menylenkene i <details class="menu">
 const loggInn = async page => {
   const nav = page.locator('.hdr .nav a[href="/logg-inn"]')
@@ -67,7 +68,7 @@ await check('Uten JavaScript: forsiden viser overskrift, tekst og lenker', async
   const page = await ctx.newPage()
   await page.goto(`${BASE}/`)
   assert(await h1Name(page) === H1_NO, `overskriften vises ikke: ${await h1Name(page)}`)
-  assert(await page.getByText('Se tingene og hvem som ønsker dem').isVisible(), 'teksten vises ikke')
+  assert(await page.getByText('Fra første bilde til dokumentert fordeling').isVisible(), 'teksten vises ikke')
   // «Kontakt» står både i hovedmenyen og i bunnmenyen
   assert(await page.getByRole('link', { name: 'Kontakt', exact: true }).count() === 2, 'lenken til Kontakt mangler i hovedmenyen eller bunnmenyen')
   for (const [path, h1] of [['/kontakt', 'Hva kan vi hjelpe deg med?'], ['/slik-fungerer-det', 'Slik fordeler dere innbo med Arvklart'], ['/om-oss', 'Teamet bak Arvklart']]) {
@@ -164,7 +165,7 @@ for (const lang of ['no', 'en']) {
   })
 }
 
-await check('Innlogget: «Tilbake til hjemmesiden» viser forsiden, og «Gå til mine bo» går til /app', async page => {
+await check('Innlogget: «Tilbake til hjemmesiden» viser forsiden med menyen øverst, og «Mine bo» går til /app', async page => {
   const state = await observe(page)
   await page.goto(`${BASE}/estate/${EST}`)
   await page.getByText('Testbo').first().waitFor()
@@ -172,7 +173,24 @@ await check('Innlogget: «Tilbake til hjemmesiden» viser forsiden, og «Gå til
   await page.getByRole('menuitem', { name: /Tilbake til hjemmesiden/ }).click()
   await page.waitForURL(`${BASE}/`)
   await page.locator('.ak.ak--innlogget').waitFor()
-  await page.getByRole('link', { name: 'Gå til mine bo' }).first().click()
+  // Menyen er den samme som for utloggede, med «Mine bo» i stedet for «Logg inn»
+  assert(await page.locator('.tb-logo').count() === 0, 'appens toppfelt står over forsiden')
+  const meny = async () => page.locator('.hdr .menu__panel a').evaluateAll(a => a.map(e => e.getAttribute('href')))
+  assert(JSON.stringify(await meny()) === JSON.stringify(['/slik-fungerer-det', '/veiviser', '/om-oss', '/kontakt', '/app', '/app?nytt=1']), `menyen: ${await meny()}`)
+  // «Prøv demo» finnes, og spør før kontoen logges ut; «Avbryt» lar alt stå
+  let sporsmal = ''
+  page.once('dialog', d => { sporsmal = d.message(); d.dismiss() })
+  await page.locator('.hdr').getByRole('link', { name: 'Prøv demo' }).click()
+  await page.waitForTimeout(300)
+  assert(/logget ut av kontoen din/.test(sporsmal), `spørsmålet før demoen: «${sporsmal}»`)
+  assert(new URL(page.url()).pathname === '/', 'avbrutt demo navigerte bort')
+  // Fra en underside fører logoen til forsiden, ikke til appen
+  await page.goto(`${BASE}/om-oss`)
+  await page.locator('.ak.ak--innlogget .hdr .brand').click()
+  await page.waitForURL(`${BASE}/`)
+  await page.getByRole('heading', { level: 1, name: /Fordel arvegjenstandene/ }).waitFor()
+  await page.locator('.hdr .menu > summary').click()
+  await page.locator('.hdr .menu__panel').getByRole('link', { name: 'Mine bo' }).click()
   await page.waitForURL(`${BASE}/app`)
   await page.getByText('Testbo').first().waitFor()
   await page.locator('.tb-logo').click()
@@ -237,6 +255,24 @@ await check('Innlogging fra forsiden: etter innlogging til appen på /app', asyn
   await page.getByText('Testbo').first().waitFor()
 }, { loggedIn: false })
 
+// «Bestill her» (src/nettsted/useBestill.js): innloggingen husker bestillingen, og «Mine bo» åpner «Nytt bo» etterpå
+await check('«Bestill her» fra forsiden: innloggingen sier hva som bestilles, og etter innlogging åpnes «Nytt bo» på /app', async page => {
+  const { session } = await import('./fixtures.mjs')
+  await page.route('https://test.supabase.co/auth/v1/token**', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(session) }))
+  await page.goto(`${BASE}/`)
+  await page.locator('.hero a.btn--linje', { hasText: 'Bestill her' }).click()
+  await page.waitForURL(`${BASE}/logg-inn?bestill=1`)
+  await page.getByText(/Du bestiller et nytt bo til 1\s990\skr/).waitFor()
+  assert(await page.getByText('Ditt navn *').isVisible(), 'registreringen står ikke først')
+  await page.getByRole('button', { name: 'Logg inn', exact: true }).first().click()
+  await page.locator('input[type=email]').fill('test@test.no')
+  await page.locator('input[type=password]').fill('hemmelig')
+  await page.locator('input[type=password]').press('Enter')
+  await page.waitForURL(`${BASE}/app`)
+  await page.getByLabel('Navn på boet *').waitFor()
+  assert(await page.evaluate(() => localStorage.getItem('arvklart_bestill')) === null, 'bestillingen ble ikke brukt opp')
+}, { loggedIn: false })
+
 await check('Demo: «Prøv demo» fra forsiden «/» åpner demo-boet', async page => {
   const demo = sessionFor(DEMO.email, DEMO.meta)
   await page.route('https://test.supabase.co/functions/v1/demo-login', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: demo.access_token, refresh_token: 'r' }) }))
@@ -245,7 +281,7 @@ await check('Demo: «Prøv demo» fra forsiden «/» åpner demo-boet', async pa
   await page.goto(`${BASE}/`)
   await demoKnapp(page).click()
   await page.waitForURL(`${BASE}/estate/${EST}`)
-  await page.getByText(/Du ser på en/).waitFor()
+  await demoBanner(page).waitFor()
   noErrors(await state())
 }, { loggedIn: false })
 
