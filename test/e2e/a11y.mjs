@@ -21,7 +21,7 @@ const PAGES = [
   { path: '/logg-inn', ready: /Logg inn/, loggedIn: false },
   { path: '/', ready: /Fra første bilde til dokumentert/, loggedIn: false }, // forsiden
   { path: '/slik-fungerer-det', ready: /Finn en fordeling/, loggedIn: false },
-  { path: '/om-oss', ready: /Brukeropplevelse og piloter/, loggedIn: false },
+  { path: '/om-oss', ready: /Brukeropplevelse og design/, loggedIn: false },
   { path: '/kontakt', ready: /Send oss en melding/, loggedIn: false },
   { path: '/', ready: 'Testbo' },
   { path: `/estate/${EST}`, ready: 'Ditt neste steg' }, // oversikten
