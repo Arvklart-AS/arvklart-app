@@ -168,9 +168,6 @@
           mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 100' preserveAspectRatio='none'%3E%3Cpath d='M0 100V64C150 80 300 92 440 92C760 92 1100 40 1440 12V100Z'/%3E%3C/svg%3E") top/100% var(--kurve) no-repeat,
     linear-gradient(#000 0 0) center/100% calc(100% - 2 * var(--kurve) + 4px) no-repeat,
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 100' preserveAspectRatio='none'%3E%3Cpath d='M0 0H1440V56C1180 80 900 92 700 90C440 88 220 50 0 24Z'/%3E%3C/svg%3E") bottom/100% var(--kurve) no-repeat}
-.ak .kurve-topp{z-index:2;margin-top:calc(-1 * var(--kurve));
-  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 100' preserveAspectRatio='none'%3E%3Cpath d='M0 100V64C150 80 300 92 440 92C760 92 1100 40 1440 12V100Z'/%3E%3C/svg%3E") top/100% var(--kurve) no-repeat,linear-gradient(#000 0 0) bottom/100% calc(100% - var(--kurve) + 2px) no-repeat;
-          mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 100' preserveAspectRatio='none'%3E%3Cpath d='M0 100V64C150 80 300 92 440 92C760 92 1100 40 1440 12V100Z'/%3E%3C/svg%3E") top/100% var(--kurve) no-repeat,linear-gradient(#000 0 0) bottom/100% calc(100% - var(--kurve) + 2px) no-repeat}
 
 /* ============================================================
    HEADER
@@ -210,7 +207,6 @@
 .ak .menu__panel a:hover::after,.ak .menu__panel a:focus-visible::after{opacity:1}
 .ak .menu__panel a[aria-current="page"]{color:#D2DEBA}
 .ak .menu__panel a[aria-current="page"]::after{opacity:1}
-.ak .menu__panel a.menu__sist{border-bottom:0;font:500 .9375rem var(--sans);letter-spacing:.02em;color:rgba(244,242,235,.75);padding-top:18px}
 /* Når menyen er åpen, er headeren mørk, uansett seksjon */
 .ak .hdr:has(.menu[open]){--ink:#F4F2EB;--muted:#E2DED2;--rule:rgba(244,242,235,.26);--fokus:#EDE4C9;--btn-bg:#F2EEE6;--btn-fg:#1F221E;--btn-hover:#FFFFFF;--btn-kant:rgba(255,255,255,.35);
   background:#1B3527;box-shadow:none;color:#F4F2EB}
@@ -244,7 +240,6 @@
 .ak .over::before{content:"";flex:none;width:44px;height:1px;background:currentColor}
 .ak .over--sentrert{justify-content:center}
 .ak .ingress{font-size:1.3125rem;line-height:1.6;color:var(--muted);max-width:60ch;margin:0}
-.ak .tekst-dempet{color:var(--muted)}
 .ak .demofeil{margin-top:14px;font-size:.9375rem;color:#F3C9C2;background:rgba(0,0,0,.3);border:1px solid rgba(243,201,194,.45);border-radius:4px;padding:10px 14px;max-width:44ch}
 .ak [data-tema=lys] .demofeil{color:#7E2E23;background:#FBEDEA;border-color:#E3B7AE}
 .ak .demofeil--sentrert{margin-inline:auto}
@@ -293,7 +288,6 @@
 .ak .filmdialog__in{position:relative;padding:16px}
 .ak .filmdialog video{display:block;width:100%;max-height:calc(100svh - 140px);background:#000;border-radius:10px}
 .ak .filmdialog__lukk{position:absolute;right:-12px;top:-12px;z-index:2;width:44px;height:44px;border-radius:50%;border:1px solid rgba(42,29,20,.12);background:#F7F6EF;font-size:1.625rem;line-height:1;cursor:pointer;color:#2A1D14}
-.ak .filmdialog__t{margin:12px 4px 2px;font-size:.9375rem;color:#E2DED2}
 
 /* ---- seksjoner ---- */
 .ak .sek{padding:var(--sek-pad) 0}
@@ -335,20 +329,15 @@
 .ak .tlf__banner{background:#D2DEBA;color:#1B3527;font-size:.75rem;line-height:1.45;text-align:center;padding:10px 16px}
 .ak .tlf__tilbake{font-size:.8125rem;color:#55645A;padding:10px 16px;border-bottom:1px solid rgba(27,53,39,.12)}
 .ak .tlf__inn{padding:18px 16px 22px}
-.ak .tlf__app{display:flex;align-items:center;gap:8px;margin:0 0 18px;font-size:.8125rem;color:#55645A}
-.ak .tlf__app b{font:400 1.0625rem var(--serif);font-optical-sizing:none;color:#2A1D14}
-.ak .tlf__ik{display:grid;place-items:center;width:28px;height:28px;background:#2F573E;color:#F4F2EB;font-size:.875rem}
 .ak .tlf__over{font:600 .65625rem var(--sans);letter-spacing:.16em;text-transform:uppercase;color:#654527;margin:0 0 8px}
 .ak .tlf__h{font:400 1.5rem/1.12 var(--serif);font-optical-sizing:none;letter-spacing:-.01em;margin:0 0 10px}
 .ak .tlf__h--s{font-size:1.25rem}
 .ak .tlf__p{font-size:.84375rem;line-height:1.5;color:#4F463A;margin:0 0 10px}
-.ak .tlf__meta{font-size:.71875rem;color:#55645A;margin:0 0 18px}
 .ak .tlf__kort{border-top:2px solid #1B3527;background:#ECF0E2;padding:16px 14px}
 .ak .tlf__ok{font-size:.8125rem;margin:4px 0 0}.ak .tlf__ok span{color:#2F573E;font-weight:600}
 
 /* Prøv det selv */
 .ak .cta{text-align:center;padding-top:calc(var(--sek-pad) + var(--kurve));padding-bottom:clamp(120px,14vw,200px)}
-.ak .cta--uten-kurve{padding-top:var(--sek-pad)}
 .ak .cta__in{display:flex;flex-direction:column;align-items:center}
 .ak .cta h2{max-width:14ch;margin-inline:auto}
 .ak .cta p{color:var(--muted);max-width:44ch;margin:0 0 38px;font-size:1.1875rem}
@@ -442,7 +431,7 @@
 /* Figurene: tegnet etter demoen, i sidens stil */
 .ak .sf-figs{display:grid;gap:30px;justify-items:start}
 .ak .sf-fig{margin:0;width:100%}
-.ak .sf-fig--hoy{max-width:320px}.ak .sf-fig--bred{max-width:560px}.ak .sf-fig--mid{max-width:460px}
+.ak .sf-fig--bred{max-width:560px}.ak .sf-fig--mid{max-width:460px}
 .ak .mk{background:#1B3527;color:#F4F2EB;padding:26px 28px;box-shadow:0 30px 50px -36px rgba(16,37,26,.6);font:400 .9375rem/1.5 var(--sans)}
 .ak .mk p{margin:0}
 .ak .mk__over{font:600 .6875rem var(--sans);letter-spacing:.18em;text-transform:uppercase;color:#D2DEBA;margin:0 0 10px!important}

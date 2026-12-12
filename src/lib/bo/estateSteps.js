@@ -110,6 +110,3 @@ export function currentStep(steps) {
   const i = steps.findIndex(s => s.fill < 100)
   return i < 0 ? steps.length : i + 1
 }
-
-// Navnet på et steg brukt alene, til hjelpetekster: «Steg 2 av 4»
-export const stepLabel = n => L(`Steg ${n}`, `Step ${n}`)
