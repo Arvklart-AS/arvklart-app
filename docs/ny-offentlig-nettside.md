@@ -483,7 +483,7 @@ Titlene er bekreftet av eier: stillingstittel og arbeidsområde. De står på «
 | Bård Jakobsen Rinnan | `CEO \| Produkt og marked` | `CEO \| Product and Marketing` |
 | Andrea Hufthammer Vik | `COO \| Drift og fremdrift` | `COO \| Operations and Delivery` |
 | Ørjan Westre | `CTO \| Teknologi og økonomi` | `CTO \| Technology and Finance` |
-| Julie Tvedt | `CPO \| Brukeropplevelse og piloter` | `CPO \| User Experience and Pilots` |
+| Julie Tvedt | `CPO \| Brukeropplevelse og design` | `CPO \| User Experience and Design` |
 
 `TEAM` på forsiden var en konstant som kalte `L()` ved import, så rollene ville stått i det språket
 siden ble lastet i, også etter språkbytte. Den er nå en funksjon, som `FOLK()` på «Om oss».
