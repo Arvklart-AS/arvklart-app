@@ -54,7 +54,7 @@ describe('recommendation («Anbefalt nå»)', () => {
     const { next } = overview({ items: [{ id: '1', interests: [] }, { id: '2', interests: [] }] })
     assert.equal(next.key, 'decide')
     assert.equal(next.title, 'Du har 2 gjenstander du ikke har tatt stilling til')
-    assert.equal(next.path, '/estate/e/swipe')
+    assert.equal(next.path, '/estate/e/gjenstander?vis=venter&visning=en')
   })
 
   test('entall: «1 gjenstand»', () => {
@@ -105,7 +105,7 @@ describe('recommendation («Anbefalt nå»)', () => {
   })
 
   test('tomt bo: legg til gjenstander; demoen får ingen anbefaling', () => {
-    assert.equal(overview({ items: [] }).next.path, '/estate/e/add-many')
+    assert.equal(overview({ items: [] }).next.path, '/estate/e/legg-til')
     assert.equal(overview({ items: [], isDemo: true }).next, null)
   })
 

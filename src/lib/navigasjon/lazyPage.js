@@ -20,9 +20,11 @@ export function reloadOnce() {
 const loaded = () => { try { sessionStorage.removeItem(RELOAD_KEY) } catch { /* privat modus */ } }
 
 // lazyPage(() => import('./pages/X')) eller med navngitt eksport: lazyPage(() => import('./pages/Y'), m => m.Y)
-export function lazyPage(load, pick = (m) => m.default) {
+// shell: toppfeltet og bunnteksten, som lastes ved siden av siden. De nullstiller ikke sperren: ellers ville et
+// toppfelt som lastes, slette sperren for en side som ikke kan lastes, og siden ville lastes på nytt i en løkke.
+export function lazyPage(load, pick = (m) => m.default, { shell = false } = {}) {
   const Page = lazy(() => load().then(
-    (m) => { loaded(); return { default: pick(m) } },
+    (m) => { if (!shell) loaded(); return { default: pick(m) } },
     (err) => { if (reloadOnce()) return new Promise(() => {}); throw err },
   ))
   // Forhåndslasting i bakgrunnen etter innlogging: feil her er ufarlige (siden lastes igjen når den åpnes)

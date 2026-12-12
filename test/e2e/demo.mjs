@@ -2,7 +2,7 @@
 // banneret, og at utlogging fra demoen bare gjelder denne nettleseren. Alle besøkende deler demokontoen, så global
 // utlogging ville kastet ut alle andre. Vanlige brukere logges ut globalt som før. Kjøres av test/e2e/run.sh.
 import { readFileSync } from 'node:fs'
-import { BASE, EST, UID, FIXTURES, launch, checker, assert, DEMO } from './fixtures.mjs'
+import { BASE, EST, UID, FIXTURES, launch, checker, assert, sessionFor, DEMO, demoBanner } from './fixtures.mjs'
 
 const browser = await launch()
 const results = []
@@ -10,6 +10,9 @@ const check = checker(browser, results)
 
 const MONA = DEMO
 const BANNER = /Dette er et offentlig eksempelbo\. Ikke skriv personopplysninger\. Endringer kan bli nullstilt når andre prøver demoen\./
+// På mobil er stripen kortere, men sier fortsatt hvem den besøkende er og at boet er offentlig
+const SHORT = /Du er Mona \(admin\)\. Offentlig eksempelbo: ikke skriv personopplysninger\./
+const PC = { width: 1280, height: 800 }
 
 // Fanger utloggingskallet til Supabase Auth (POST /auth/v1/logout?scope=…)
 const logoutScopes = page => {
@@ -20,30 +23,48 @@ const logoutScopes = page => {
 
 await check('Merket demokonto (ny e-post): demobanneret med teksten om offentlig eksempelbo, ingen tilbakemeldingsknapp', async page => {
   await page.goto(`${BASE}/estate/${EST}`)
-  await page.getByText(/Du ser på en/).waitFor()
-  await page.getByText(BANNER).waitFor()
-  assert(await page.getByText(/Fam\. Hansen sitt bo/).count() > 0, 'banneret nevner ikke Fam. Hansen sitt bo')
+  await demoBanner(page).waitFor()
+  await demoBanner(page).getByText(BANNER).waitFor()
+  await demoBanner(page).getByText(/Du er Mona, en av tre arvinger og administrator; Kari og Lars har allerede svart\./).waitFor()
+  assert(await demoBanner(page).getByText(/Fam\. Hansen sitt bo/).count() > 0, 'banneret nevner ikke Fam. Hansen sitt bo')
   assert(await page.getByRole('button', { name: /tilbakemelding/i }).count() === 0, 'tilbakemeldingsknappen vises i demoen')
-}, MONA)
+}, { ...MONA, viewport: PC })
 
 await check('Den gamle demoe-posten uten merke er ikke demo (ingen demobanner)', async page => {
   await page.goto(`${BASE}/estate/${EST}`)
   await page.getByRole('heading', { level: 1 }).first().waitFor()
   await page.waitForTimeout(300)
-  assert(await page.getByText(/Du ser på en/).count() === 0, 'demobanneret vises for en konto uten merke')
+  assert(await demoBanner(page).count() === 0, 'demobanneret vises for en konto uten merke')
 }, { email: 'mona.demo@heirsplit.no' })
 
 await check('Vanlig bruker med «merke» i user_metadata er ikke demo (ingen demobanner)', async page => {
   await page.goto(`${BASE}/estate/${EST}`)
   await page.getByRole('heading', { level: 1 }).first().waitFor()
   await page.waitForTimeout(300)
-  assert(await page.getByText(/Du ser på en/).count() === 0, 'demobanneret vises for en vanlig bruker')
+  assert(await demoBanner(page).count() === 0, 'demobanneret vises for en vanlig bruker')
 }, { email: 'eva@test.no', meta: { user_metadata: { arvklart_demo: 'mona' } } })
+
+// Demokontoen har sin egen id, så appen ser at det er en annen bruker enn den som var innlogget
+const MONA_ID = '11111111-0000-0000-0000-0000000000d1'
+await check('Innlogget med egen konto: «Prøv demo» øverst på siden åpner demo-boet etter bekreftelse', async page => {
+  const demo = sessionFor(DEMO.email, DEMO.meta, MONA_ID)
+  await page.route('https://test.supabase.co/functions/v1/demo-login', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: demo.access_token, refresh_token: 'r' }) }))
+  await page.route('https://test.supabase.co/auth/v1/user', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(demo.user) }))
+  await page.goto(`${BASE}/om-oss`)
+  await page.locator('.ak.ak--innlogget').waitFor()
+  page.once('dialog', d => d.accept())
+  await page.locator('.hdr').getByRole('link', { name: 'Prøv demo' }).click()
+  await page.waitForURL(`${BASE}/estate/${EST}`, { timeout: 15000 })
+  await demoBanner(page).waitFor()
+}, { fixtures: {
+  profiles: [...FIXTURES.profiles, { ...FIXTURES.profiles[0], user_id: MONA_ID, display_name: 'Mona Hansen-Dahl' }],
+  estate_members: [...FIXTURES.estate_members, { ...FIXTURES.estate_members[0], user_id: MONA_ID }],
+} })
 
 await check('Demo: «Avslutt demo og gå til hjemmesiden» logger bare ut denne nettleseren (scope=local)', async page => {
   const scopes = logoutScopes(page)
   await page.goto(`${BASE}/estate/${EST}`)
-  await page.getByText(BANNER).waitFor()
+  await demoBanner(page).waitFor()
   await page.getByRole('button', { name: 'Arvklart-meny' }).click()
   await page.getByRole('menuitem', { name: 'Avslutt demo og gå til hjemmesiden' }).click()
   await page.waitForURL(`${BASE}/`)
@@ -53,7 +74,7 @@ await check('Demo: «Avslutt demo og gå til hjemmesiden» logger bare ut denne 
 await check('Demo: «Avslutt demo» i kontomenyen logger bare ut denne nettleseren (scope=local)', async page => {
   const scopes = logoutScopes(page)
   await page.goto(`${BASE}/estate/${EST}`)
-  await page.getByText(BANNER).waitFor()
+  await demoBanner(page).waitFor()
   await page.getByRole('button', { name: /^Meny for/ }).click()
   await page.getByRole('button', { name: 'Avslutt demo', exact: true }).click()
   await page.waitForURL(`${BASE}/`)
@@ -101,8 +122,8 @@ const noSideScroll = page => page.evaluate(() => document.documentElement.scroll
 
 await check('Mobil (390×664): oversikt over boet, gjenstandslisten, gjenstanden alle ønsker med begrunnelsene, og «Snakk sammen først»', async page => {
   await page.goto(`${BASE}/estate/${EST}`)
-  await page.getByText(BANNER).waitFor()
-  await page.getByText(/Du er Mona, en av tre arvinger og administrator; Kari og Lars har allerede svart\./).waitFor()
+  await demoBanner(page).getByText(SHORT).waitFor()
+  assert(await demoBanner(page).evaluate(el => el.getBoundingClientRect().height) <= 64, 'demostripen er høyere enn to linjer på mobil')
   await page.getByRole('heading', { name: 'Fam. Hansen sitt bo' }).first().waitFor()
   await page.getByRole('heading', { name: /^Du har \d+ gjenstander? du ikke har tatt stilling til$/ }).waitFor()
   assert(await noSideScroll(page), 'oversikten kan rulles sidelengs på mobil')
@@ -114,13 +135,13 @@ await check('Mobil (390×664): oversikt over boet, gjenstandslisten, gjenstanden
   await page.goto(`${BASE}/estate/${EST}/item/f4`)
   await page.getByText(/^Flere ønsker denne \(3\)$/).waitFor()
   await page.getByText(/Snakk sammen først: se hvorfor hver enkelt ønsker den/).waitFor()
-  for (const w of ['kari', 'lars']) await page.getByText(`"${wish('face0004', w)}"`).waitFor()
+  for (const w of ['kari', 'lars']) await page.getByText(`«${wish('face0004', w)}»`).waitFor()
   assert(await noSideScroll(page), 'gjenstandssiden kan rulles sidelengs på mobil')
 
   await page.goto(`${BASE}/estate/${EST}/conflicts`)
-  await page.getByRole('heading', { name: 'Snakk sammen først' }).waitFor()
+  await page.getByText('Snakk sammen først', { exact: true }).waitFor()
   await page.getByText(`«${wish('face0001', 'kari')}»`).first().waitFor()
-  assert(await noSideScroll(page), '«Løsningsmetoder» kan rulles sidelengs på mobil')
+  assert(await noSideScroll(page), '«Fordel» kan rulles sidelengs på mobil')
 }, { ...MONA, viewport: { width: 390, height: 664 }, fixtures: demoFixtures })
 
 await browser.close()

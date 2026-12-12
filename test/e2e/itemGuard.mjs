@@ -36,25 +36,28 @@ const patches = page => {
   return bodies
 }
 
-// Sveipingen er bare for ønsker. Hva som skjer med det ingen vil ha, bestemmes etter at alle har tatt stilling.
-const noDiscardInSwipe = async page => {
+// «Én og én» (som erstatter sveipingen) er bare for ønsker. Hva som skjer med det ingen vil ha, bestemmes på
+// «Ingen vil ha» etter at alle har tatt stilling.
+const noDiscardInOneByOne = async page => {
   const sent = patches(page)
   await page.goto(`${BASE}/estate/${EST}/swipe`)
-  await page.getByRole('button', { name: 'Nei takk' }).waitFor()
+  await page.getByRole('button', { name: 'Nei takk', exact: true }).waitFor()
   await page.waitForTimeout(500)
-  assert(await page.getByRole('button', { name: 'Kast' }).count() === 0, '«Kast» vises i sveipingen')
-  assert(!/kast/i.test(await page.getByText('Du kan også sveipe').textContent()), 'hintet nevner kast')
-  // Sveip opp med mus: skal ikke merke noe for kast
-  const box = await page.getByRole('button', { name: 'Nei takk' }).boundingBox()
+  for (const name of [/^Kast/, /^Selg/, /^Gi bort/]) assert(await page.getByRole('button', { name }).count() === 0, `${name} vises i «Én og én»`)
+  // Dra opp med mus (som sveip opp før): skal ikke merke noe for kast
+  const box = await page.getByRole('button', { name: 'Nei takk', exact: true }).boundingBox()
   const x = box.x + 120, y = box.y - 200
   await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x, y - 60); await page.mouse.move(x, y - 160); await page.mouse.up()
   await page.waitForTimeout(800)
-  assert(!sent.some(b => 'marked_for_disposal' in b), 'sveip opp sendte kastmerking')
-  await page.getByRole('button', { name: 'Nei takk' }).click()
-  await page.getByRole('button', { name: 'Angre' }).waitFor()
+  assert(!sent.some(b => 'marked_for_disposal' in b || 'disposition' in b), 'dra opp sendte kastmerking')
+  await page.getByRole('button', { name: 'Nei takk', exact: true }).click()
+  // Svaret kan endres (står i utvalget til «Én og én» lukkes)
+  await page.getByRole('button', { name: /← Forrige/ }).first().click()
+  await page.getByRole('button', { name: 'Endre svar' }).waitFor()
+  assert(!sent.some(b => 'marked_for_disposal' in b || 'disposition' in b), '«Nei takk» sendte kastmerking')
 }
-await check('Sveip, arving: ingen «Kast» (knapp, sveip opp eller hint), men «Nei takk» og «Angre» finnes', noDiscardInSwipe, asMember)
-await check('Sveip, administrator: heller ingen «Kast» underveis', noDiscardInSwipe, asAdmin)
+await check('Én og én, arving: ingen «Kast» (knapp eller dra opp), men «Nei takk» og «Endre svar» finnes', noDiscardInOneByOne, asMember)
+await check('Én og én, administrator: heller ingen «Kast» underveis', noDiscardInOneByOne, asAdmin)
 
 await check('Rediger, arving: verdien på andres gjenstand er låst, forklart og sendes ikke ved lagring', async page => {
   const sent = patches(page)

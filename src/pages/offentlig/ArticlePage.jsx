@@ -31,8 +31,8 @@ export default function ArticlePage() {
   return (
     <>
       <style>{`
-        .ga { --snow:#FBF9F5; --sand:#E8DFD0; --sandgray:#D9CFC0; --espresso:#3A2F26; --bark:#2A211A; --walnut:#5C4530; --latte-d:#75604B; --sage-d:#5F6E52;
-          font-family: 'Karla', sans-serif; color: var(--espresso); background: var(--snow); min-height: 100vh; display: flex; flex-direction: column; }
+        .ga { --snow:#F4F2EB; --sand:#E2EACD; --sandgray:rgba(42,29,20,.16); --espresso:#2A1D14; --bark:#24392A; --walnut:#4F463A; --latte-d:#654527; --sage-d:#2F573E;
+          font-family: 'Karla', sans-serif; color: var(--espresso); background: #ECF0E2; min-height: 100vh; display: flex; flex-direction: column; }
         .ga a { color: var(--sage-d); }
         .ga header { background: var(--bark); padding: 20px 56px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
         .ga header img { display: block; height: 26px; }
@@ -41,21 +41,21 @@ export default function ArticlePage() {
         .ga main { flex: 1; width: 100%; max-width: 720px; margin: 0 auto; padding: 48px 24px 80px; }
         .ga .crumbs ol { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.875rem; color: var(--latte-d); margin-bottom: 28px; }
         .ga .crumbs li + li::before { content: '›'; margin-right: 6px; }
-        .ga h1 { font-family: 'Fraunces', serif; font-weight: 400; font-size: clamp(1.875rem, 4vw, 2.5rem); line-height: 1.2; margin-bottom: 14px; }
+        .ga h1 { font-family: 'Bodoni Moda', 'Times New Roman', serif; font-optical-sizing: none; font-weight: 400; font-size: clamp(1.875rem, 4vw, 2.5rem); line-height: 1.2; margin-bottom: 14px; }
         .ga .meta { font-size: 0.875rem; color: var(--latte-d); margin-bottom: 36px; }
         .ga .lead { font-size: 1.0625rem; line-height: 1.7; color: var(--walnut); margin-bottom: 28px; }
         .ga .body { font-size: 1.0625rem; line-height: 1.75; color: var(--walnut); }
-        .ga .body h2 { font-family: 'Fraunces', serif; font-weight: 400; font-size: 1.5rem; color: var(--espresso); margin: 40px 0 12px; line-height: 1.3; }
-        .ga .body h3 { font-family: 'Fraunces', serif; font-weight: 400; font-size: 1.1875rem; color: var(--espresso); margin: 28px 0 10px; }
+        .ga .body h2 { font-family: 'Bodoni Moda', 'Times New Roman', serif; font-optical-sizing: none; font-weight: 400; font-size: 1.5rem; color: var(--espresso); margin: 40px 0 12px; line-height: 1.3; }
+        .ga .body h3 { font-family: 'Bodoni Moda', 'Times New Roman', serif; font-optical-sizing: none; font-weight: 400; font-size: 1.1875rem; color: var(--espresso); margin: 28px 0 10px; }
         .ga .body p, .ga .body ul, .ga .body ol, .ga .body blockquote { margin-bottom: 18px; }
         .ga .body ul, .ga .body ol { padding-left: 24px; }
         .ga .body li { margin-bottom: 6px; }
         .ga .body blockquote { border-left: 3px solid var(--sandgray); padding: 4px 0 4px 16px; color: var(--latte-d); }
         .ga aside { margin-top: 44px; padding-top: 24px; border-top: 1px solid var(--sandgray); }
-        .ga aside h2 { font-family: 'Fraunces', serif; font-weight: 400; font-size: 1.1875rem; margin-bottom: 10px; }
+        .ga aside h2 { font-family: 'Bodoni Moda', 'Times New Roman', serif; font-optical-sizing: none; font-weight: 400; font-size: 1.1875rem; margin-bottom: 10px; }
         .ga aside ul { padding-left: 20px; font-size: 0.9375rem; line-height: 1.7; color: var(--walnut); }
         .ga footer { background: var(--bark); padding: 28px 56px; display: flex; gap: 24px; flex-wrap: wrap; }
-        .ga footer a { color: #B7A995; font-size: 0.875rem; text-decoration: none; }
+        .ga footer a { color: #C9D2C4; font-size: 0.875rem; text-decoration: none; }
         @media (max-width: 860px) { .ga header, .ga footer { padding-left: 20px; padding-right: 20px; } .ga main { padding-top: 32px; } }
       `}</style>
       <div className="ga">

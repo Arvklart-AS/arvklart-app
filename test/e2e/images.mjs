@@ -30,27 +30,28 @@ const srcs = page => page.locator('img').evaluateAll(els => els.map(e => e.getAt
 await check('Gjenstandslisten: bildet på kortet vises med signert URL, ikke den offentlige', async page => {
   const asked = await signing(page)
   await page.goto(`${BASE}/estate/${EST}/gjenstander`)
-  // Bildet på kortet har tom alt-tekst: navnet står rett under, i samme lenke
-  await page.locator('.bo-kort img').first().waitFor()
+  // Bildet på kortet har tom alt-tekst: navnet står rett under, med lenke til gjenstanden
+  await page.locator('.a-card img').first().waitFor()
   const all = await srcs(page)
   assert(all.some(s => s.includes('/object/sign/item-images/') && s.includes('token=')), `ingen signert URL: ${all.join(', ')}`)
   assert(!all.some(s => s.includes('/object/public/item-images/')), 'en offentlig bilde-URL vises fortsatt')
   assert(asked.includes(`${EST}/stol.jpg`), 'stien ble ikke signert')
 }, withImages)
 
-// Et stående bilde (600×800, som et mobilbilde) skal vises helt i 4:3-boksen på kortet, ikke kuttes nederst
+// Et stående bilde (600×800, som et mobilbilde) skal vises helt i den kvadratiske boksen på kortet, ikke kuttes
 const PORTRAIT = readFileSync(new URL('../../supabase/seed/demo-images/face0001_gyngestol.jpg', import.meta.url))
 for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
   await check(`Gjenstandslisten (${viewport.width} px): et stående bilde vises helt, ikke kuttet nederst`, async page => {
     await signing(page)
     await page.route('https://test.supabase.co/storage/v1/object/sign/item-images/**', route => route.fulfill({ status: 200, contentType: 'image/jpeg', body: PORTRAIT }))
     await page.goto(`${BASE}/estate/${EST}/gjenstander`)
-    const img = page.locator('.bo-kort .bo-bilde img').first()
+    const img = page.locator('.a-card img').first()
     await img.waitFor()
-    await page.waitForFunction(() => { const i = document.querySelector('.bo-kort .bo-bilde img'); return i && i.complete && i.naturalWidth > 0 })
-    const m = await img.evaluate(i => { const b = i.parentElement.getBoundingClientRect(), r = i.getBoundingClientRect(); return { bw: b.width, bh: b.height, it: r.top - b.top, ib: r.bottom - b.bottom, ih: r.height, fit: getComputedStyle(i).objectFit } })
-    assert(Math.abs(m.bw / m.bh - 4 / 3) < 0.02, `boksen er ikke 4:3: ${m.bw}×${m.bh}`)
-    assert(Math.abs(m.it) < 1 && Math.abs(m.ib) < 1, `bildet går utenfor boksen (topp ${m.it}, bunn ${m.ib}, høyde ${m.ih} mot ${m.bh})`)
+    await page.waitForFunction(() => { const i = document.querySelector('.a-card img'); return i && i.complete && i.naturalWidth > 0 })
+    // Bildet er selve boksen; med contain får hele bildet plass i den (skalert til den lengste siden)
+    const m = await img.evaluate(i => { const b = i.getBoundingClientRect(); const k = Math.min(b.width / i.naturalWidth, b.height / i.naturalHeight); return { bw: b.width, bh: b.height, shown: i.naturalHeight * k, fit: getComputedStyle(i).objectFit } })
+    assert(Math.abs(m.bw / m.bh - 1) < 0.02, `boksen er ikke kvadratisk: ${m.bw}×${m.bh}`)
+    assert(m.shown <= m.bh + 0.5, `bildet er høyere enn boksen (${m.shown} mot ${m.bh})`)
     assert(m.fit === 'contain', `object-fit er ${m.fit}`)
   }, { ...withImages, viewport })
 }
@@ -63,11 +64,11 @@ await check('Gjenstandssiden: alle bildene i karusellen signeres', async page =>
   assert(asked.includes(`${EST}/stol.jpg`), 'hovedbildet ble ikke signert')
 }, withImages)
 
-await check('Sveiping: bildet signeres', async page => {
+await check('Én og én: bildet signeres', async page => {
   await signing(page)
   await page.goto(`${BASE}/estate/${EST}/swipe`)
-  await page.locator(`img[alt="Gyngestol"]`).first().waitFor()
-  assert(!(await srcs(page)).some(s => s.includes('/object/public/item-images/')), 'offentlig URL i sveipingen')
+  await page.locator('.a-one img').first().waitFor()
+  assert(!(await srcs(page)).some(s => s.includes('/object/public/item-images/')), 'offentlig URL i «Én og én»')
 }, withImages)
 
 await browser.close()

@@ -5,8 +5,8 @@ import { getTextSize, setTextSize } from '../../lib/utseende/textSize'
 
 // Fargene i den mørke appen, og på de lyse sidene for utloggede (innloggingen)
 const TONES = {
-  dark: { label: '#B9B4A8', on: '#F2EEE6', onText: '#1F221E', onBorder: '#9DAA8C', off: '#272A25', offText: '#F2EEE6', offBorder: 'rgba(242, 238, 230, 0.4)' },
-  light: { label: '#575B5E', on: '#2F4A43', onText: '#F5F2EB', onBorder: '#2F4A43', off: '#fff', offText: '#1F2326', offBorder: '#575B5E' },
+  dark: { label: '#4F463A', on: '#24392A', onText: '#F4F2EB', onBorder: '#2F573E', off: '#F7F6EF', offText: '#2A1D14', offBorder: 'rgba(42, 29, 20, 0.55)' },
+  light: { label: '#4F463A', on: '#24392A', onText: '#F4F2EB', onBorder: '#24392A', off: '#fff', offText: '#2A1D14', offBorder: '#4F463A' },
 }
 
 // Valg av tekststørrelse (Normal / Stor / Ekstra stor). Samme design for alle, bare større tekst.
@@ -26,7 +26,7 @@ export default function TextSizeControl({ compact = false, light = false }) {
       <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
         {options.map(o => (
           <button key={o.key} type="button" onClick={() => choose(o.key)} aria-pressed={size === o.key} style={{
-            flex: '1 1 auto', minHeight: '44px', padding: '6px 10px', borderRadius: '8px', cursor: 'pointer',
+            flex: '1 1 auto', minHeight: '44px', padding: '6px 10px', borderRadius: '0', cursor: 'pointer',
             fontFamily: 'Karla, sans-serif', fontSize: o.fs, fontWeight: size === o.key ? '600' : '400',
             border: `2px solid ${size === o.key ? t.onBorder : t.offBorder}`,
             background: size === o.key ? t.on : t.off, color: size === o.key ? t.onText : t.offText,

@@ -1,17 +1,21 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { L } from '../../lib/oversettelse/lang'
 import { removeInterest } from '../../lib/supabase'
 import { addInterestClearingPass } from '../../lib/bo/decisions'
-import { ItemHead } from '../felles/ItemThumb'
+import ItemThumb from '../felles/ItemThumb'
+import { Ini } from '../felles/Steps'
 
-// «Snakk sammen først» (K4): gjenstandene flere ønsker, med begrunnelsene side om side. Hver arving kan trekke
-// sitt eget ønske så de andre kan få den, og angre. Ingen kan trekke andres ønske. Alt logges av databasen.
+const firstName = n => (n || '').trim().split(/\s+/)[0] || n
+
+// «Snakk sammen først» (K4) på «Fordel»: gjenstandene flere ønsker, med begrunnelsene side om side. Hver arving kan
+// trekke sitt eget ønske så de andre kan få den, og angre. Ingen kan trekke andres ønske. Alt logges av databasen.
 // allItems: alle gjenstander i boet, så en gjenstand man nettopp har trukket ønsket fra (og som ikke lenger
 // er omstridt) fortsatt vises med «Angre».
 // withdrawn/setWithdrawn kan styres av siden, så angringen overlever at lista blir tom.
-export default function TalkFirstList({ items, allItems = [], nameOf, myUserId, estateId, onChanged, onToast, withdrawn: w0, setWithdrawn: sw0 }) {
-  const navigate = useNavigate()
+// res(item): det administrator gjør med gjenstanden (trekk vinner, velg i runden …), til høyre i raden.
+// meta(item): teksten under tittelen, for eksempel verdien. indexOf(userId): plassen som gir fargen på initialen.
+export default function TalkFirstList({ items, allItems = [], nameOf, myUserId, estateId, onChanged, onToast, withdrawn: w0, setWithdrawn: sw0, res, meta, indexOf = () => 0 }) {
   const [busy, setBusy] = useState(false)
   const [own, setOwn] = useState({}) // itemId → begrunnelse, til angring
   const withdrawn = w0 ?? own
@@ -35,36 +39,39 @@ export default function TalkFirstList({ items, allItems = [], nameOf, myUserId, 
     onChanged()
   }
 
-  const small = { fontSize: '0.8125rem', color: '#F2EEE6', lineHeight: 1.6, margin: 0 }
-  const btn = { padding: '8px 14px', minHeight: '40px', background: '#272A25', border: '1px solid rgba(242, 238, 230, 0.14)', borderRadius: '999px', cursor: 'pointer', fontSize: '0.8125rem', fontFamily: 'Karla, sans-serif', color: '#F2EEE6' }
+  const list = [...items, ...allItems.filter(i => withdrawn[i.id] !== undefined && !items.some(x => x.id === i.id))]
+  if (!list.length) return null
 
   return (
-    <section aria-labelledby="talk-first" style={{ fontFamily: 'Karla, sans-serif', marginBottom: '24px' }}>
-      <h2 id="talk-first" style={{ fontFamily: "'Bodoni Moda', 'Times New Roman', serif", fontSize: '1.25rem', fontWeight: 400, color: '#F2EEE6', margin: '0 0 6px' }}>{L('Snakk sammen først', 'Talk first')}</h2>
-      <p style={{ ...small, marginBottom: '14px' }}>
-        {L('Se hvorfor hver enkelt ønsker gjenstandene. Kanskje noen vil la en annen få en av dem. Det som fortsatt ønskes av flere, fordeles etterpå med en metode alle kan godta.',
-          'See why each of you wants the items. Perhaps someone will let another have one. What several still want is divided afterwards with a method everyone can accept.')}
+    <section aria-labelledby="talk-first" className="a-sec">
+      <p className="a-talk">
+        <b id="talk-first">{L('Snakk sammen først', 'Talk first')}</b>
+        <span>{L('Se hvorfor hver enkelt ønsker gjenstandene. Kanskje noen vil la en annen få en av dem. Det som fortsatt ønskes av flere, fordeles etterpå med en metode alle kan godta.',
+          'See why each of you wants the items. Perhaps someone will let another have one. What several still want is divided afterwards with a method everyone can accept.')}</span>
       </p>
-      <div style={{ display: 'grid', gap: '12px' }}>
-        {[...items, ...allItems.filter(i => withdrawn[i.id] !== undefined && !items.some(x => x.id === i.id))].map(item => {
+      <div className="a-ctds">
+        {list.map(item => {
           const mine = item.interests?.find(x => x.user_id === myUserId)
+          const n = item.interests?.length || 0
           return (
-            <article key={item.id} style={{ background: '#272A25', border: '1px solid rgba(242, 238, 230, 0.14)', borderRadius: '12px', padding: '14px 16px' }}>
-              <div style={{ display: 'flex', marginBottom: '12px' }}><ItemHead item={item} size={150} titleAs="h3" /></div>
-              <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: '8px' }}>
+            <article key={item.id} className="a-ctd" aria-labelledby={`ctd-${item.id}`}>
+              <ItemThumb item={item} size={72} square />
+              <div>
+                <h3 id={`ctd-${item.id}`}><Link to={`/estate/${estateId}/item/${item.id}`}>{item.title}</Link></h3>
+                <p className="a-ctdm">{[meta?.(item), L(`ønskes av ${n}`, `wanted by ${n}`)].filter(Boolean).join(' · ')}</p>
                 {(item.interests || []).map(x => (
-                  <li key={x.user_id} style={{ background: '#1F221E', border: '1px solid rgba(242, 238, 230, 0.14)', borderRadius: '8px', padding: '10px 12px' }}>
-                    <div style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#F2EEE6' }}>{x.user_id === myUserId ? L('Du', 'You') : nameOf(x.user_id)}</div>
-                    <p style={{ ...small, fontStyle: x.reason ? 'italic' : 'normal', color: x.reason ? '#F2EEE6' : '#B9B4A8' }}>
-                      {x.reason ? `«${x.reason}»` : L('Ingen begrunnelse ennå', 'No reason yet')}
-                    </p>
-                  </li>
+                  <p key={x.user_id} className="a-quote">
+                    <Ini name={nameOf(x.user_id)} index={indexOf(x.user_id)} />
+                    <b>{x.user_id === myUserId ? L('Du', 'You') : firstName(nameOf(x.user_id))}</b>{' '}
+                    {x.reason ? `«${x.reason}»` : <i>{L('Ingen begrunnelse ennå', 'No reason yet')}</i>}
+                  </p>
                 ))}
-              </ul>
-              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '10px' }}>
-                {mine && <button onClick={() => withdraw(item, mine.reason)} disabled={busy} style={btn}>{L('Trekk ønsket mitt', 'Withdraw my wish')}</button>}
-                {withdrawn[item.id] !== undefined && !mine && <button onClick={() => undo(item.id)} disabled={busy} style={btn}>{L('Angre: legg inn ønsket igjen', 'Undo: add my wish again')}</button>}
-                <button onClick={() => navigate(`/estate/${estateId}/item/${item.id}#kommentarer`)} style={{ ...btn, border: 'none', textDecoration: 'underline' }}>{L('Kommenter', 'Comment')}</button>
+              </div>
+              <div className="a-res">
+                {res?.(item)}
+                {mine && <button type="button" className="a-linkbtn" onClick={() => withdraw(item, mine.reason)} disabled={busy}>{L('Trekk ønsket mitt', 'Withdraw my wish')}</button>}
+                {withdrawn[item.id] !== undefined && !mine && <button type="button" className="a-linkbtn" onClick={() => undo(item.id)} disabled={busy}>{L('Angre: legg inn ønsket igjen', 'Undo: add my wish again')}</button>}
+                <Link className="a-linkbtn" to={`/estate/${estateId}/item/${item.id}#kommentarer`}>{L('Skriv til de andre', 'Write to the others')}</Link>
               </div>
             </article>
           )

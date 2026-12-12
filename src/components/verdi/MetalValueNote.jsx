@@ -11,12 +11,12 @@ export default function MetalValueNote({ record, idPrefix = 'metal-value' }) {
   const metal = mv.kind === 'gold' ? L(`${mv.fineness}-gull`, `${mv.fineness} gold`) : L(`${mv.fineness}-sølv`, `${mv.fineness} silver`)
   const grams = String(mv.grams).replace('.', L(',', '.'))
   const date = formatDateOnly(mv.date, { day: 'numeric', month: 'long', year: 'numeric' })
-  const small = { margin: 0, fontSize: '0.8125rem', color: C.linDempet, lineHeight: 1.6 }
+  const small = { margin: 0, fontSize: '0.8125rem', color: C.dempet, lineHeight: 1.6 }
 
   return (
     <section aria-labelledby={`${idPrefix}-title`} style={{ background: C.flateHoy, border: `1px solid ${C.kant}`, borderRadius: '10px', padding: '12px 14px', margin: '8px 0 0', fontFamily: 'Karla, sans-serif', display: 'grid', gap: '6px' }}>
-      <p style={{ ...small, color: C.messing, fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase', fontSize: '0.75rem' }}>{L('Metallverdi', 'Metal value')}</p>
-      <h4 id={`${idPrefix}-title`} style={{ margin: 0, fontFamily: "'Bodoni Moda', 'Times New Roman', serif", fontWeight: 400, fontSize: '1.25rem', color: C.lin }}>
+      <p style={{ ...small, color: C.teak, fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase', fontSize: '0.75rem' }}>{L('Metallverdi', 'Metal value')}</p>
+      <h4 id={`${idPrefix}-title`} style={{ margin: 0, fontFamily: "'Bodoni Moda', 'Times New Roman', serif", fontWeight: 400, fontSize: '1.25rem', color: C.blekk }}>
         {mv.bound === 'ceiling'
           ? L(`Høyst ca. ${formatNOK(mv.value)} i metall`, `At most about ${formatNOK(mv.value)} in metal`)
           : L(`Ca. ${formatNOK(mv.value)} i metall`, `About ${formatNOK(mv.value)} in metal`)}
@@ -29,7 +29,7 @@ export default function MetalValueNote({ record, idPrefix = 'metal-value' }) {
               `${grams} g of ${metal}, at the spot price on ${date}. This is the value of the metal alone, and a floor for the price: the item may be worth more, but a jeweller buying for melting often pays less.`)}
       </p>
       <p style={small}>
-        <a href="https://metalcharts.org" target="_blank" rel="noopener" style={{ color: C.lin }}>
+        <a href="https://metalcharts.org" target="_blank" rel="noopener" style={{ color: C.blekk }}>
           {L('Metallpriser fra MetalCharts', 'Metal prices by MetalCharts')}<span className="sr-only"> {L('(åpnes i ny fane)', '(opens in a new tab)')}</span>
         </a>
       </p>

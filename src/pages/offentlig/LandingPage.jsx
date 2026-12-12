@@ -1,211 +1,160 @@
-import { useState } from 'react'
-import SiteLayout, { DemoCta, DemoError } from '../../nettsted/SiteLayout'
+import SiteLayout, { BestillCta, DemoCta, DemoError } from '../../nettsted/SiteLayout'
 import useDemo from '../../nettsted/useDemo'
-import Rotator, { RotatorPause } from '../../nettsted/Rotator'
+import useBestill from '../../nettsted/useBestill'
+import Rotator from '../../nettsted/Rotator'
 import Signature from '../../nettsted/Signature'
-import Journey from '../../nettsted/Journey'
 import Faq from '../../nettsted/Faq'
-import MobileDock from '../../nettsted/MobileDock'
-import { ArrowLink, Check } from '../../nettsted/icons'
-import { Cap, Img } from '../../nettsted/Shot'
+import { Check } from '../../nettsted/icons'
 import { L } from '../../lib/oversettelse/lang'
 import { HOME } from '../../lib/navigasjon/routes'
+import { estatePrice } from '../../lib/betaling/checkoutFlow'
 
 // Den offentlige forsiden (/). Forhåndsrendres av src/seo/vitePlugin.js og hydreres i nettleseren.
-// Designfasit: integrasjonspakken av 19.11.2026. All CSS ligger i src/nettsted/site.css under «.ak».
+// Designfasit: «designdemo v4» (desember 2026). All CSS ligger i src/nettsted/site.css under «.ak».
+//
+// Rekkefølgen: mørk hero med ordskiftet, filmen (stillbilde, åpnes i en dialog), «Slik fungerer det»
+// i kort form, spørsmål og svar, veiviseren (mørk) og «Prøv det selv». Hver seksjon har data-tema,
+// som headeren følger når siden rulles.
 //
 // Innlogget vises forsiden bare når appen ber om den («Tilbake til hjemmesiden», LANDING_STATE).
-// Da ligger menyen i TopBar, så sidens egen header er skjult, og demoknappen går til «Mine bo».
-
-// Kalles ved visning, ikke ved import, så L() leser språket som gjelder nå.
-// Titlene beskriver arbeidsområder, ikke formelle ansvarsområder.
-const TEAM = () => [
-  { bilde: 't-bard.webp', navn: 'Bård Jakobsen Rinnan', rolle: L('CEO | Produkt og marked', 'CEO | Product and Marketing') },
-  { bilde: 't-andrea.webp', navn: 'Andrea Hufthammer Vik', rolle: L('COO | Drift og fremdrift', 'COO | Operations and Delivery') },
-  { bilde: 't-orjan.webp', navn: 'Ørjan Westre', rolle: L('Teknologi og økonomi', 'Technology and Finance') },
-  { bilde: 't-julie.webp', navn: 'Julie Tvedt', rolle: L('Brukeropplevelse og piloter', 'User Experience and Pilots') },
-]
+// Menyen øverst er den samme som for utloggede, med «Mine bo» i stedet for «Logg inn» (SiteLayout.jsx).
 
 export default function LandingPage({ loggedIn = false }) {
   const demo = useDemo({ loggedIn })
-  // WCAG 2.2.2: ordskiftet i overskriften kan stanses. Se src/nettsted/Rotator.jsx.
-  const [paused, setPaused] = useState(false)
+  const bestill = useBestill({ loggedIn })
 
   return (
-    <SiteLayout current={HOME} demo={demo} loggedIn={loggedIn}
-      after={<MobileDock demo={demo} />}>
+    <SiteLayout current={HOME} demo={demo} loggedIn={loggedIn}>
 
-      {/* ====================== §1 FØRSTE SKJERMBILDE ====================== */}
-      <section className="ground g-natt hero" id="top" aria-labelledby="h1">
-        <div className="rules" aria-hidden="true"><i /></div>
-        <div className="hero__glow" aria-hidden="true" />
-        <div className="wrap">
-          <div className="hero__in">
-            <p className="overline overline--c">{L(
-              'Digitalt verktøy for fordeling av innbo og arvegjenstander',
-              'A digital tool for sharing out household contents and inherited belongings',
-            )}</p>
-            {/* Mellomrommene er med vilje: uten dem blir ren tekst «Fordelarvegjenstandene…».
-                Det tilgjengelige navnet er riktig uansett, men teksten leses også av søkemotorer. */}
-            <h1 id="h1">
-              <span className="h1__r1">{L('Fordel', 'Divide')}</span>{' '}
-              <Rotator paused={paused} />{' '}
-              <span className="h1__r2">{L(<>med <em>én felles</em> oversikt</>, <>with <em>one shared</em> overview</>)}</span>
-            </h1>
-            <p className="lead">{L(
-              'Legg inn bilder av eiendelene, se hvem som ønsker hva, og dokumenter fordelingen dere blir enige om.',
-              'Add photos of the belongings, see who wants what, and document the division you agree on.',
-            )}</p>
-            <div className="hero__cta">
-              <DemoCta demo={demo} />
-              <a className="ul ul--sub" href="/kontakt">{L('Kontakt oss', 'Contact us')}</a>
-            </div>
-            <p className="hero__micro">
-              <Check />
-              <span>{L('Ingen registrering. Du utforsker et eksempelbo.', 'No sign-up. You explore an example estate.')}</span>
-              <RotatorPause paused={paused} onToggle={() => setPaused(p => !p)} />
-            </p>
-            <DemoError demo={demo} />
+      {/* ====================== FØRSTE SKJERMBILDE ====================== */}
+      <section className="hero mork-mat kurve-bunn" id="top" data-tema="mork" aria-labelledby="h1">
+        <div className="wrap hero__in">
+          <p className="over over--sentrert">{L(
+            'Digitalt verktøy for fordeling av innbo og arvegjenstander',
+            'A digital tool for sharing out household contents and inherited belongings',
+          )}</p>
+          {/* Mellomrommene er med vilje: uten dem blir ren tekst «Fordelarvegjenstandene…».
+              Det tilgjengelige navnet er riktig uansett, men teksten leses også av søkemotorer. */}
+          <h1 id="h1">
+            <span className="ln">{L('Fordel', 'Divide')}</span>{' '}
+            <span className="ln ord"><Rotator /></span>{' '}
+            <span className="ln">{L('med én felles oversikt', 'with one shared overview')}</span>
+          </h1>
+          <p className="hero__p">{L(
+            'Legg inn bilder av eiendelene, se hvem som ønsker hva, og dokumenter fordelingen dere blir enige om.',
+            'Add photos of the belongings, see who wants what, and document the division you agree on.',
+          )}</p>
+          <div className="hero__knapper">
+            <DemoCta demo={demo} className="btn btn--stor" />
+            <BestillCta bestill={bestill} className="btn btn--stor btn--linje" />
+            <a className="lenke" href="/kontakt">{L('Kontakt oss', 'Contact us')}</a>
+          </div>
+          <DemoError demo={demo} center />
+          <div className="hero__mikro">
+            <span><Check />{L('Ingen registrering. Du utforsker et eksempelbo.', 'No sign-up. You explore an example estate.')}</span>
+            <span><Check />{L(`Eget bo: ${estatePrice()}, engangsbeløp`, `Your own estate: ${estatePrice()}, one-off payment`)}</span>
           </div>
         </div>
       </section>
 
-      {/* ============ SIGNATUR: produktet løftes fra mørke til lys ============ */}
+      {/* ============ FILMEN ============ */}
       <Signature />
 
-      {/* ============ PRODUKTREISEN ============ */}
-      <section className="ground g-papir sec sec--tight" aria-labelledby="h2-reise">
-        <div className="rules" aria-hidden="true" />
-        <div className="wrap">
-          <div className="s2__head">
-            <p className="overline">{L('Fra første bilde til dokumentert fordeling', 'From the first photo to a documented division')}</p>
-            <h2 id="h2-reise">{L(<>Se tingene og hvem som <em>ønsker</em> dem</>, <>See the things, and who <em>wants</em> them</>)}</h2>
-            <p className="lead">{L(
-              'Møbler, servise, smykker og andre eiendeler kan samles med bilder og beskrivelser. Familien får et felles sted å se gjennom innboet og legge inn ønsker.',
-              'Furniture, china, jewellery and other belongings can be gathered with photos and descriptions. The family gets one place to go through the contents and register wishes.',
-            )}</p>
+      {/* ============ SLIK FUNGERER DET, I KORT FORM ============ */}
+      <section className="sek slik-kort" data-tema="lys" aria-labelledby="h2-slik">
+        <div className="wrap slik-kort__in">
+          <div>
+            <p className="over">{L('Slik fungerer det', 'How it works')}</p>
+            <h2 id="h2-slik">{L('Fra første bilde til dokumentert fordeling', 'From the first photo to a documented division')}</h2>
           </div>
-
-          <Journey />
-
-          {/* KI og verdi: valgfri støtte, ikke et eget hovedsteg */}
-          <aside className="valgfri" aria-labelledby="h3-valgfri">
-            <div className="valgfri__grid">
-              <div>
-                <p className="label">{L('Valgfri hjelp', 'Optional help')}</p>
-                <h3 id="h3-valgfri">{L('KI foreslår. Dere bestemmer.', 'AI suggests. You decide.')}</h3>
-              </div>
-              <div className="valgfri__t">
-                <p>{L(
-                  'Tar dere et bilde, kan KI foreslå navn, kategori og tilstand, og gi et verdianslag. Dere ser over forslagene og bestemmer hva dere vil bruke.',
-                  'If you take a photo, AI can suggest a name, a category and a condition, and give an estimated value. You look over the suggestions and decide what to use.',
-                )}</p>
-                <p><a className="ul ul--sub" href="/slik-fungerer-det">{L(
-                  'Les om KI-hjelp og de tre verditallene',
-                  'Read about the AI help and the three different figures',
-                )}</a></p>
-              </div>
-            </div>
-          </aside>
+          <div>
+            <p>{L(
+              'Møbler, servise, smykker og andre eiendeler samles med bilder og beskrivelser. Familien legger inn ønsker, og dere finner en fordeling sammen.',
+              'Furniture, china, jewellery and other belongings are gathered with photos and descriptions. The family registers wishes, and you find a division together.',
+            )}</p>
+            <a className="lenke" href="/slik-fungerer-det">
+              {L('Se hvordan det fungerer, i fire deler', 'See how it works, in four parts')} <span className="pil" aria-hidden="true">→</span>
+            </a>
+          </div>
         </div>
       </section>
 
-      {/* ============ §5 TEAMET ============ */}
-      <section className="ground g-natt sec" aria-labelledby="h2-5">
-        <div className="rules" aria-hidden="true"><i /></div>
-        <div className="wrap">
-          <p className="overline">{L('Om oss', 'About us')}</p>
-          <h2 id="h2-5" style={{ margin: 'clamp(14px,1.6vw,22px) 0 clamp(16px,2vw,26px)', maxWidth: '14ch' }}>
-            {L(<>Teamet bak <em>Arvklart</em></>, <>The team behind <em>Arvklart</em></>)}</h2>
-          <p className="body">{L(
-            'Ideen til Arvklart kom fra et behov i egen familie. Gjennom Venture Creation ved NHH ble vi et team som ville utvikle løsningen sammen. Nå tar vi Arvklart videre for å gjøre fordelingen av innbo enklere for flere familier.',
-            'The idea for Arvklart came from a need in our own family. Through Venture Creation at NHH we became a team that wanted to build it together. Now we are taking Arvklart further, to make sharing out a home’s contents easier for more families.',
-          )}</p>
-
-          <ul className="team">
-            {TEAM().map(p => (
-              <li key={p.navn}>
-                <div className="portrait portrait--foto">
-                  <Img src={p.bilde} w={460} h={575}
-                    alt={L(`Portrett av ${p.navn}, en av de fire bak Arvklart.`, `Portrait of ${p.navn}, one of the four behind Arvklart.`)} />
-                </div>
-                <p className="team__n">{p.navn}</p>
-                <p className="team__r">{p.rolle}</p>
-              </li>
-            ))}
-          </ul>
-
-          <p className="team__links">
-            <a className="ul" href="/om-oss">{L('Les om oss', 'Read about us')}</a>
-            <a className="ul" href="/kontakt">{L('Kontakt oss', 'Contact us')}</a>
-          </p>
-        </div>
-      </section>
-
-      {/* ============ §6 SPØRSMÅL OG SVAR ============ */}
-      <section className="ground g-papir sec" aria-labelledby="h2-6">
-        <div className="rules" aria-hidden="true" />
-        <div className="wrap">
-          <p className="overline">{L('Spørsmål og svar', 'Questions and answers')}</p>
-          <h2 id="h2-6" style={{ margin: 'clamp(14px,1.6vw,22px) 0 0', maxWidth: '14ch' }}>
-            {L(<>Før dere <em>begynner</em></>, <>Before you <em>begin</em></>)}</h2>
+      {/* ============ SPØRSMÅL OG SVAR ============ */}
+      <section className="sek faq" data-tema="lys" aria-labelledby="h2-faq">
+        <div className="wrap faq__in">
+          <div>
+            <p className="over">{L('Spørsmål og svar', 'Questions and answers')}</p>
+            <h2 id="h2-faq">{L('Før dere begynner', 'Before you begin')}</h2>
+          </div>
           <Faq />
         </div>
       </section>
 
-      {/* ============ §7 VEIVISER ============ */}
-      <section className="ground g-natt sec" aria-labelledby="h2-7">
-        <div className="rules" aria-hidden="true"><i /></div>
-        <div className="wrap">
-          <div className="split split--rev">
-            <div className="split__txt">
-              <p className="overline">{L('Veiviser', 'Guide')}</p>
-              <h2 id="h2-7" style={{ maxWidth: '17ch' }}>{L(
-                <>Trenger du oversikt over <em>arveprosessen</em>?</>,
-                <>Need an overview of the <em>inheritance process</em>?</>,
-              )}</h2>
-              <p className="body">{L(
-                'Veiviseren samler prosessen i faser, forklarer begreper og lenker til offentlige ressurser. Den kan hjelpe deg å finne informasjon om det som kommer før og etter fordelingen av innboet.',
-                'The guide gathers the process into phases, explains the terms and links to official Norwegian resources. It can help you find information about what comes before and after the contents are shared out.',
-              )}</p>
-              {/* Veiviseren finnes foreløpig bare på norsk; det sies der det er relevant */}
-              <p>{L(
-                <ArrowLink href="/veiviser">Åpne veiviseren</ArrowLink>,
-                <ArrowLink href="/veiviser">Open the guide (in Norwegian)</ArrowLink>,
-              )}</p>
-            </div>
-            <figure className="split__fig">
-              <div className="phoneframe">
-                <Img src="m-veiviser.webp" w={620} h={1272}
-                  alt={L('Skjermbilde fra demoen: veiviseren «Arveveiviser: fra dødsfall til fordelt bo, steg for steg» med kortet «Hvem arver – og hvor mye?».',
-                    'Screenshot from the demo: the guide «Arveveiviser: fra dødsfall til fordelt bo, steg for steg» (Inheritance guide: from death to a settled estate, step by step) with the card «Hvem arver – og hvor mye?» (Who inherits, and how much?).')} />
+      {/* ============ VEIVISEREN ============
+          Ikke id="veiviser": det er veiviseren selv (main#veiviser), som blir liggende skjult i siden når man går
+          fra /veiviser hit, og CSS-en dens gjelder alt med den id-en (src/seo/veiviserHost.js) */}
+      <section className="sek vei mork-mat kurve-begge" id="om-veiviseren" data-tema="mork" aria-labelledby="h2-vei">
+        <div className="wrap vei__in">
+          <figure className="vei__fig">
+            {/* Telefonen er tegnet etter veiviserens inngang i demoen, ikke et skjermbilde */}
+            <div className="telefon"><div className="skjerm">
+              <div className="tlf" role="img" aria-label={L(
+                'Fra demoen: veiviseren «Arveveiviser: fra dødsfall til fordelt bo, steg for steg» med kortet «Hvem arver – og hvor mye?».',
+                'From the demo: the guide «Arveveiviser: fra dødsfall til fordelt bo, steg for steg» (Inheritance guide: from death to a settled estate, step by step) with the card «Hvem arver – og hvor mye?» (Who inherits, and how much?).',
+              )}>
+                <div className="tlf__topp"><span className="tlf__logo" /><span className="tlf__av">M</span></div>
+                <div className="tlf__banner">{L('Du ser på en demo av Fam. Hansen sitt bo.', 'You are looking at a demo of the Hansen family’s estate.')}</div>
+                <div className="tlf__tilbake">{L('← Tilbake til boet', '← Back to the estate')}</div>
+                <div className="tlf__inn">
+                  <p className="tlf__over">Om arveprosessen</p>
+                  <p className="tlf__h">Arveveiviser: fra dødsfall til fordelt bo, steg for steg</p>
+                  <p className="tlf__p">Se arveoppgjøret fase for fase, med begreper og offentlige ressurser. Spørsmålene under gir en veiledende oversikt over hvem som arver.</p>
+                  <div className="tlf__kort">
+                    <p className="tlf__over">Arveveiviser</p>
+                    <p className="tlf__h tlf__h--s">Hvem arver – og hvor mye?</p>
+                    <p className="tlf__p">Svar på noen enkle spørsmål om familien og økonomien. Du får en oversikt over hvem som arver, omtrent hvor mye hver får, og hva dere bør gjøre nå.</p>
+                    <p className="tlf__ok"><span>✓</span> Du trenger ikke kunne noe om arveregler</p>
+                  </div>
+                </div>
               </div>
-              <Cap>{L('Veiviserens inngang og faseoversikt.', 'The guide’s entry point and overview of phases.')}</Cap>
-            </figure>
+            </div></div>
+            <figcaption className="fig__tekst">
+              <span className="fig__over">{L('Fra demoen', 'From the demo')}</span>
+              <em>{L('Veiviserens inngang og faseoversikt.', 'The guide’s entry point and overview of phases.')}</em>
+            </figcaption>
+          </figure>
+          <div className="vei__tekst">
+            <p className="over">{L('Veiviser', 'Guide')}</p>
+            <h2 id="h2-vei">{L('Trenger du oversikt over arveprosessen?', 'Need an overview of the inheritance process?')}</h2>
+            <p>{L(
+              'Veiviseren samler prosessen i faser, forklarer begreper og lenker til offentlige ressurser. Den kan hjelpe deg å finne informasjon om det som kommer før og etter fordelingen av innboet.',
+              'The guide gathers the process into phases, explains the terms and links to official Norwegian resources. It can help you find information about what comes before and after the contents are shared out.',
+            )}</p>
+            {/* Veiviseren finnes foreløpig bare på norsk; det sies der det er relevant */}
+            <a className="lenke" href="/veiviser">
+              {L('Åpne veiviseren', 'Open the guide (in Norwegian)')} <span className="pil" aria-hidden="true">→</span>
+            </a>
           </div>
         </div>
       </section>
 
-      {/* ============ §8 PRØV DEMOEN ============ */}
+      {/* ============ PRØV DET SELV ============ */}
       {/* id="demo": «Prøv demo» peker på /#demo, så lenken virker også uten JavaScript */}
-      <section className="ground g-papir sec" id="demo" aria-labelledby="h2-8">
-        <div className="rules" aria-hidden="true" />
-        <div className="wrap">
-          <div className="end">
-            <p className="overline overline--c">{L('Prøv det selv', 'Try it yourself')}</p>
-            <h2 id="h2-8">{L(
-              <>Se hvordan Arvklart fungerer for en <em>familie</em></>,
-              <>See how Arvklart works for a <em>family</em></>,
-            )}</h2>
-            <p className="body">{L(
-              'Utforsk et ferdig eksempelbo og se hvordan gjenstander, ønsker og fordeling vises i Arvklart.',
-              'Explore a ready-made example estate and see how items, wishes and the division appear in Arvklart.',
-            )}</p>
-            <p><DemoCta demo={demo} /></p>
-            <DemoError demo={demo} center />
-            <p className="micro">{L('Usikker på om Arvklart passer for dere?', 'Not sure whether Arvklart suits you?')}{' '}
-              <a className="ul" href="/kontakt">{L('Kontakt oss', 'Contact us')}</a>.</p>
+      <section className="sek cta" id="demo" data-tema="lys" aria-labelledby="h2-demo">
+        <div className="wrap cta__in">
+          <p className="over over--sentrert">{L('Prøv det selv', 'Try it yourself')}</p>
+          <h2 id="h2-demo">{L('Se hvordan Arvklart fungerer for en familie', 'See how Arvklart works for a family')}</h2>
+          <p>{L(
+            'Utforsk et ferdig eksempelbo og se hvordan gjenstander, ønsker og fordeling vises i Arvklart.',
+            'Explore a ready-made example estate and see how items, wishes and the division appear in Arvklart.',
+          )}</p>
+          <div className="cta__knapper">
+            <DemoCta demo={demo} className="btn btn--stor" />
+            <BestillCta bestill={bestill} className="btn btn--stor btn--linje" />
           </div>
+          <DemoError demo={demo} center />
+          <p className="cta__liten">{L('Usikker på om Arvklart passer for dere?', 'Not sure whether Arvklart suits you?')}{' '}
+            <a className="lenke" href="/kontakt">{L('Kontakt oss', 'Contact us')}</a>.</p>
         </div>
       </section>
     </SiteLayout>

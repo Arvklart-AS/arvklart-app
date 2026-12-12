@@ -1,42 +1,38 @@
-// «Løsningsmetoder» (/estate/:id/conflicts): gjenstander flere ønsker – snakk sammen først, loddtrekning, runder og
-// jevn fordeling. Bare administrator fordeler, og bare avklarte gjenstander.
+// Steg 3 «Fordel» (/estate/:id/conflicts, app-designet fra 11.12.2026): fanene «Ønskes av flere», «Ingen vil ha»
+// og «Hvem får hva». Under «Ønskes av flere»: snakk sammen først, og fordel med loddtrekning, vekslende runder eller
+// jevn verdifordeling. Bare administrator fordeler, og bare avklarte gjenstander.
 import { useEffect, useState } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase, getItems } from '../../../lib/supabase'
 import { loadStatusExtras } from '../../../lib/bo/decisions'
-import { getUndecided, isContested, isSettled, pendingMembersFor } from '../../../lib/bo/estateProgress'
+import { decidingMembers, getUndecided, isContested, isSettled, pendingMembersFor } from '../../../lib/bo/estateProgress'
+import { estateFacts } from '../../../lib/bo/estateSteps'
 import { parseNOK, formatNOK as formatAmount } from '../../../lib/oversettelse/format'
 import { L } from '../../../lib/oversettelse/lang'
 import { equalValueResolutions, itemsWithoutValue, valueTotal, confirmedWeights, aiEstimate, itemValue } from '../../../lib/fordeling/distribution'
-import StoredImage from '../../../components/felles/StoredImage'
-import ItemThumb, { ItemHead } from '../../../components/felles/ItemThumb'
+import { summarizeDistribution } from '../../../lib/fordeling/distributionSummary'
+import { ItemHead } from '../../../components/felles/ItemThumb'
+import { Pic } from '../../../components/gjenstand/ItemText'
 import { assignItems, drawLot } from '../../../lib/fordeling/assignments'
 import TalkFirstList from '../../../components/fordeling/TalkFirstList'
+import FordelTabs, { FORDEL_INTRO } from '../../../components/fordeling/FordelTabs'
+import MethodBand from '../../../components/fordeling/MethodBand'
+import OverviewTable from '../../../components/fordeling/OverviewTable'
+import SingleAssign from '../../../components/fordeling/SingleAssign'
+import { StepTop, PageHead, StatusIcon, Ini, names } from '../../../components/felles/Steps'
 import { makeNameOf } from '../../../lib/fordeling/eventText'
 import { recipientsOf, recipientIdOf, interestedPeople, personOfUser } from '../../../lib/fordeling/recipients'
-import { Overline } from '../../../components/felles/UI'
-
-const PALETTE = ['#5F6E52','#8B9A7D','#A97C3F','#7A8B6E','#9C8267','#6E8B87']
-
-function Avatar({ name, color, size = 32 }) {
-  return (
-    <div style={{
-      width: size, height: size, borderRadius: '50%',
-      background: color || '#C79A6B', flexShrink: 0,
-      display: 'flex', alignItems: 'center', justifyContent: 'center',
-      fontSize: size * 0.38, color: '#1F221E', fontWeight: '600',
-    }}>
-      {(name || '?')[0].toUpperCase()}
-    </div>
-  )
-}
 
 // null når gjenstanden ikke har en verdi som kan leses som kroner
 const formatNOK = (v) => (parseNOK(v) === null ? null : formatAmount(v))
+const count = n => L(`${n} ${n === 1 ? 'gjenstand' : 'gjenstander'}`, `${n} ${n === 1 ? 'item' : 'items'}`)
+const firstName = n => (n || '').trim().split(/\s+/)[0] || n
 
-export default function ConflictPage({ session, onToast }) {
+export default function ConflictPage({ session, onToast, isDemo }) {
   const { id } = useParams()
   const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const tab = params.get('vis') === 'oversikt' ? 'oversikt' : 'flere'
   const [items, setItems] = useState([]) // omstridte gjenstander som er avklart: bare disse fordeles med metodene
   const [contested, setContested] = useState([]) // alle omstridte, også de som venter på svar
   const [waiting, setWaiting] = useState([]) // [{ item, pending }]: omstridte der noen ikke har svart
@@ -58,15 +54,17 @@ export default function ConflictPage({ session, onToast }) {
   const [settingValues, setSettingValues] = useState(false)
   const [withdrawn, setWithdrawn] = useState({}) // «Trekk ønsket mitt»: itemId → begrunnelse, til angring
   const [myRole, setMyRole] = useState('member')
+  const [extras, setExtras] = useState(null)
 
   const load = async () => {
     const [{ data: its }, extras, { data: mem }, { data: est }] = await Promise.all([
       getItems(id),
       loadStatusExtras(id),
       supabase.from('estate_members').select('role').eq('estate_id', id).eq('user_id', session.user.id).maybeSingle(),
-      supabase.from('estates').select('split_mode, shares_confirmed').eq('id', id).maybeSingle(),
+      supabase.from('estates').select('split_mode, shares_confirmed, status').eq('id', id).maybeSingle(),
     ])
     setHeirs(extras.heirs)
+    setExtras(extras)
     setEstate(est || null)
     const ms = extras.members
     const memberIds = new Set(ms.map(m => m.user_id))
@@ -93,10 +91,10 @@ export default function ConflictPage({ session, onToast }) {
   // gjenstander (src/lib/fordeling/recipients.js), også personer uten konto. Brukerrollen gir ingen rett til gjenstander.
   const getMember = (userId) => members.find(m => m.user_id === userId)
   const nameOf = makeNameOf(members)
-  const memberColor = (userId) => PALETTE[Math.max(0, members.findIndex(m => m.user_id === userId)) % PALETTE.length]
+  const memberIndex = (userId) => Math.max(0, members.findIndex(m => m.user_id === userId))
   const people = recipientsOf(heirs)
   const getPerson = (pid) => people.find(p => p.id === pid)
-  const personColor = (pid) => PALETTE[Math.max(0, people.findIndex(p => p.id === pid)) % PALETTE.length]
+  const personIndex = (pid) => Math.max(0, people.findIndex(p => p.id === pid))
 
   // Det hver arving allerede har fått tildelt, er utgangspunktet for den jevne fordelingen.
   // Ukjent verdi er ikke 0 (src/lib/fordeling/distribution.js): mangler noe verdi, regnes ikke jevn fordeling ut
@@ -246,446 +244,257 @@ export default function ConflictPage({ session, onToast }) {
     const mine = items.filter(it => resolutions[it.id] === m.id)
     const earlier = alreadyAssigned(m.id)
     const now = valueTotal(mine)
-    return { ...m, color: PALETTE[i % PALETTE.length], assignedItems: mine, earlier: earlier.sum, total: earlier.sum + now.sum, unknown: earlier.unknown + now.unknown }
+    return { ...m, index: i, assignedItems: mine, earlier: earlier.sum, total: earlier.sum + now.sum, unknown: earlier.unknown + now.unknown }
   })
 
-  if (loading) return <div style={{ padding:'80px', textAlign:'center', color:'#B9B4A8', fontFamily:'Karla, sans-serif' }}>{L('Laster…', 'Loading…')}</div>
+  if (loading) return <div className="a-side"><p className="a-empty" role="status">{L('Laster…', 'Loading…')}</p></div>
 
-  // Arvingene ser ventesiden som før. Administrator kommer videre med de avklarte gjenstandene.
-  if (undecided.length && (myRole !== 'admin' || !items.length)) {
+  const isAdmin = myRole === 'admin'
+  const closed = estate?.status === 'closed'
+  const facts = estateFacts({ userId: session.user.id, items: allItems, extras })
+  const head = (
+    <>
+      <StepTop estateId={id} userId={session.user.id} isDemo={isDemo} step={3} />
+      <PageHead eye={L('Steg 3', 'Step 3')} title={L('Fordel', 'Distribute')} intro={FORDEL_INTRO()} />
+    </>
+  )
+  const valueMeta = item => itemValue(item) === null ? L('Uten fordelingsverdi', 'No distribution value') : formatNOK(itemValue(item))
+  const singles = isAdmin && !closed && (
+    <SingleAssign estateId={id} data={{ items: allItems, ...extras }} onToast={onToast} onDone={load}
+      refetch={async () => {
+        const [{ data: its }, ex] = await Promise.all([getItems(id), loadStatusExtras(id)])
+        return { items: its || [], members: ex.members, passes: ex.passes, heirs: ex.heirs }
+      }} />
+  )
+
+  // Ikke alle har svart: arvingene ser hvem som mangler, og administrator kommer videre når noe er avklart.
+  // Manglende svar regnes aldri som «nei takk».
+  if (undecided.length && (!isAdmin || !items.length)) {
     const meMissing = undecided.some(u => u.member.user_id === session.user.id)
+    const open = allItems.filter(i => i.status !== 'assigned').length
+    const who = decidingMembers(members, heirs).map(m => {
+      const missing = undecided.find(u => u.member.user_id === m.user_id)?.items.length || 0
+      const name = m.user_id === session.user.id ? L('Du', 'You') : firstName(m.profiles?.display_name || L('En arving', 'An heir'))
+      return { id: m.user_id, name, done: open - missing, missing }
+    })
     return (
-      <div style={{ maxWidth:'560px', margin:'0 auto', padding:'28px 16px 60px', fontFamily:'Karla, sans-serif' }}>
-        <button onClick={() => navigate(`/estate/${id}`)} style={{ background:'none', border:'none', color:'#B9B4A8', cursor:'pointer', fontSize:'0.8125rem', padding:'0 0 16px', fontFamily:'Karla, sans-serif' }}>{L('← Tilbake til boet', '← Back to the estate')}</button>
-        <Overline>{L('Fordeling', 'Distribution')}</Overline>
-        <h1 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'clamp(1.9rem, 1.3rem + 2.6vw, 3rem)', lineHeight:1.08, letterSpacing:'-0.02em', fontWeight:'400', color:'#F2EEE6', marginBottom:'8px' }}>{L('Løsningsmetoder', 'Resolution methods')}</h1>
-        <p style={{ color:'#F2EEE6', fontSize:'0.875rem', lineHeight:1.6, marginBottom:'24px' }}>
-          {L(
-            'Løsningsmetodene kan brukes når alle arvingene har tatt stilling til hver gjenstand — enten vist interesse eller sagt at de ikke skal ha den.',
-            'The resolution methods can be used once all heirs have decided on every item — either shown interest or said they do not want it.',
-          )}
-        </p>
-        <div style={{ display:'flex', flexDirection:'column', gap:'10px', marginBottom:'24px' }}>
-          {undecided.map(({ member, items: missing }) => {
-            const isMe = member.user_id === session.user.id
-            const name = isMe ? L('Du', 'You') : (member.profiles?.display_name || L('En arving', 'An heir'))
-            return (
-              <div key={member.user_id} style={{ background:'#272A25', border:'1px solid rgba(242, 238, 230, 0.14)', borderRadius:'12px', padding:'14px 16px' }}>
-                <div style={{ display:'flex', alignItems:'center', gap:'10px', marginBottom:'6px' }}>
-                  <Avatar name={member.profiles?.display_name} color={memberColor(member.user_id)} size={28} />
-                  <div style={{ fontSize:'0.875rem', color:'#F2EEE6' }}>
-                    <strong style={{ fontWeight:'500' }}>{name}</strong> {L(
-                      `mangler å vise interesse eller si nei takk til ${missing.length} ${missing.length === 1 ? 'gjenstand' : 'gjenstander'}`,
-                      `${isMe ? 'have' : 'has'} yet to show interest or say no thanks to ${missing.length} ${missing.length === 1 ? 'item' : 'items'}`,
-                    )}
-                  </div>
-                </div>
-                <div style={{ fontSize:'0.75rem', color:'#B9B4A8', lineHeight:1.5, paddingLeft:'38px' }}>
-                  {missing.slice(0, 5).map(i => i.title).join(', ')}{missing.length > 5 ? L(` og ${missing.length - 5} til`, ` and ${missing.length - 5} more`) : ''}
-                </div>
-              </div>
-            )
-          })}
+      <div className="a-side">
+        {head}
+        <div className="a-cline" role="status">
+          <span className="a-cl">
+            <span className="a-vlab wait"><StatusIcon kind="wait" /><span>{L('Venter', 'Waiting')}</span></span>
+            {who.map((p, i) => (
+              <span key={p.id} style={{ display: 'contents' }}>
+                {i > 0 && <span className="a-cs" aria-hidden="true">|</span>}
+                <span className="a-cw">{p.name} {p.missing ? <b>{L(`${p.done} av ${open}`, `${p.done} of ${open}`)}</b> : <span className="a-ck" aria-label={L('ferdig', 'done')}>✓</span>}</span>
+              </span>
+            ))}
+          </span>
+          {meMissing && <Link className="a-btn a-sm" to={`/estate/${id}/gjenstander?vis=venter&visning=en`}>{L('Ta stilling →', 'Decide →')}</Link>}
         </div>
-        <div style={{ display:'flex', gap:'10px', flexWrap:'wrap' }}>
-          {meMissing && (
-            <button onClick={() => navigate(`/estate/${id}/swipe`)} style={{ flex:'1 1 200px', padding:'12px', background:'#F2EEE6', color:'#1F221E', border:'none', borderRadius: '999px', cursor:'pointer', fontSize:'0.875rem', fontFamily:'Karla, sans-serif' }}>
-              {L('Ta stilling til dine gjenstander', 'Decide on your items')}
-            </button>
-          )}
-          <button onClick={() => navigate(`/estate/${id}/status`)} style={{ flex:'1 1 200px', padding:'12px', background:'none', border:'1px solid rgba(242, 238, 230, 0.14)', borderRadius: '999px', cursor:'pointer', color:'#F2EEE6', fontSize:'0.875rem', fontFamily:'Karla, sans-serif' }}>
-            {L('Se hva som gjenstår', 'See what remains')}
-          </button>
-        </div>
+        <p className="a-note" style={{ marginTop: '-12px' }}>{L('Fordelingen starter når alle har svart «Vil ha» eller «Nei takk» på hver gjenstand. At noen ikke har svart, regnes ikke som nei takk.', 'The distribution starts when everyone has answered «Want» or «No thanks» on every item. Not answering is not counted as no thanks.')}</p>
+        {singles}
+        <MethodBand />
+        <section className="a-sec" aria-labelledby="sa-langt" style={{ marginTop: '32px' }}>
+          <h2 id="sa-langt">{L('Så langt ønskes av flere', 'Wanted by several so far')}</h2>
+          {contested.length ? (
+            <div style={{ borderBottom: '1px solid var(--rule)' }}>
+              {contested.map(i => (
+                <Link key={i.id} className="a-wrow" to={`/estate/${id}/item/${i.id}`}>
+                  <Pic item={i} alt="" />
+                  <span className="a-wn">{i.title}</span>
+                  <span className="a-ww">{L('Ønskes av', 'Wanted by')} {names((i.interests || []).map(x => x.user_id === session.user.id ? L('deg', 'you') : firstName(nameOf(x.user_id))))}</span>
+                  <span className="a-wv">{valueMeta(i)}</span>
+                </Link>
+              ))}
+            </div>
+          ) : <p className="a-empty">{L('Ingen gjenstander ønskes av flere så langt.', 'No items are wanted by several so far.')}</p>}
+        </section>
       </div>
     )
   }
 
-  const talkFirst = <TalkFirstList items={contested} allItems={allItems} nameOf={nameOf} myUserId={session.user.id} estateId={id} onChanged={load} onToast={onToast} withdrawn={withdrawn} setWithdrawn={setWithdrawn} />
+  const tabs = <FordelTabs estateId={id} current={tab} contested={facts.contested} unwanted={facts.unwanted} />
 
-  if (!items.length && Object.keys(withdrawn).length) return (
-    <div style={{ maxWidth:'560px', margin:'0 auto', padding:'28px 16px 60px', fontFamily:'Karla, sans-serif' }}>
-      <button onClick={() => navigate(`/estate/${id}`)} style={{ background:'none', border:'none', color:'#B9B4A8', cursor:'pointer', fontSize:'0.8125rem', padding:'0 0 16px', fontFamily:'Karla, sans-serif' }}>{L('← Tilbake til boet', '← Back to the estate')}</button>
-      <p style={{ color:'#F2EEE6', fontSize:'0.875rem', lineHeight:1.6, marginBottom:'16px' }}>{L('Ingen gjenstander ønskes av flere lenger.', 'No items are wanted by several people any more.')}</p>
-      {talkFirst}
+  if (tab === 'oversikt') return (
+    <div className="a-side">
+      {head}
+      <div>{tabs}</div>
+      <section className="a-sec" aria-labelledby="hvem-far-hva">
+        <h2 id="hvem-far-hva" className="a-vh">{L('Hvem får hva', 'Who gets what')}</h2>
+        <OverviewTable s={summarizeDistribution({ items: allItems, members, heirs, estate })} />
+        <div><Link className="a-ghost" to={`/estate/${id}/fordeling`}>{L('Gå til protokollen →', 'Go to the record →')}</Link></div>
+      </section>
     </div>
   )
 
-  if (!items.length) return (
-    <div style={{ maxWidth:'560px', margin:'0 auto', padding:'60px 16px', textAlign:'center', fontFamily:'Karla, sans-serif' }}>
-      <h2 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'1.5rem', fontWeight:'400', color:'#F2EEE6', marginBottom:'8px' }}>{L('Ingen konflikter', 'No conflicts')}</h2>
-      <p style={{ color:'#B9B4A8', marginBottom:'24px' }}>{L('Alle gjenstander har høyst én interessert arving — ingen konflikter å løse!', 'Every item has at most one interested heir — no conflicts to resolve!')}</p>
-      <button onClick={() => navigate(`/estate/${id}`)} style={{ padding:'11px 24px', background:'#F2EEE6', color:'#1F221E', border:'none', borderRadius: '999px', cursor:'pointer', fontSize:'0.875rem', fontFamily:'Karla, sans-serif' }}>{L('← Tilbake til boet', '← Back to the estate')}</button>
-    </div>
-  )
+  // Det administrator gjør med hver gjenstand, til høyre i raden
+  const resFor = item => {
+    if (!items.some(i => i.id === item.id)) {
+      const w = waiting.find(x => x.item.id === item.id)
+      return w ? <span className="a-muted">{L('Venter på', 'Waiting for')} {names(w.pending.map(m => m.user_id === session.user.id ? L('deg', 'you') : firstName(m.profiles?.display_name || L('en arving', 'an heir'))))}</span> : null
+    }
+    const winnerId = resolutions[item.id]
+    if (winnerId) {
+      const p = getPerson(winnerId)
+      return (
+        <>
+          <span className="a-ok">{L(`${p?.name || '?'} får den`, `${p?.name || '?'} gets it`)}{mode === 'equal' ? ` (${L('forslag', 'proposal')})` : ''}</span>
+          {mode === 'lottery' && <button type="button" className="a-linkbtn" disabled={!!animating} onClick={() => setResolutions(r => { const n = { ...r }; delete n[item.id]; return n })}>{L('Angre', 'Undo')}</button>}
+        </>
+      )
+    }
+    if (mode === 'lottery') return animating === item.id
+      ? <span className="a-drawn" aria-live="polite">{countdown}</span>
+      : <button type="button" className="a-btn a-sm" onClick={() => drawLottery(item)} disabled={!!animating}>{L('Trekk vinner', 'Draw winner')}</button>
+    if (mode === 'snake' && draftStarted && currentSnakeUser) {
+      const who = firstName(getPerson(currentSnakeUser)?.name || '?')
+      return wants(currentSnakeUser, item)
+        ? <button type="button" className="a-btn a-sm" onClick={() => snakePick(item.id)}>{L(`Velg for ${who}`, `Pick for ${who}`)}</button>
+        : <span className="a-muted">{L(`${who} ønsker ikke denne`, `${who} does not want this`)}</span>
+    }
+    if (mode === 'equal' && itemValue(item) === null) return <span className="a-muted">{L('Mangler fordelingsverdi', 'No distribution value')}</span>
+    return <span className="a-muted">{L('Ikke fordelt ennå', 'Not distributed yet')}</span>
+  }
 
-  if (myRole !== 'admin') return (
-    <div style={{ maxWidth:'560px', margin:'0 auto', padding:'28px 16px 60px', fontFamily:'Karla, sans-serif' }}>
-      <button onClick={() => navigate(`/estate/${id}`)} style={{ background:'none', border:'none', color:'#B9B4A8', cursor:'pointer', fontSize:'0.8125rem', padding:'0 0 16px', fontFamily:'Karla, sans-serif' }}>{L('← Tilbake til boet', '← Back to the estate')}</button>
-      <Overline>{L('Fordeling', 'Distribution')}</Overline>
-      <h1 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'clamp(1.9rem, 1.3rem + 2.6vw, 3rem)', lineHeight:1.08, letterSpacing:'-0.02em', fontWeight:'400', color:'#F2EEE6', marginBottom:'8px' }}>{L('Løsningsmetoder', 'Resolution methods')}</h1>
-      <p style={{ color:'#F2EEE6', fontSize:'0.875rem', lineHeight:1.6, marginBottom:'24px' }}>
-        {L('Alle har tatt stilling. Det er administratoren av boet som gjennomfører loddtrekning eller fordeling, gjerne mens dere er samlet.', 'Everyone has decided. The estate administrator carries out the draw or distribution, ideally while you are together.')}
-      </p>
-      {talkFirst}
-    </div>
-  )
+  const showBar = isAdmin && resolvedCount > 0
+  const roundLabel = L(`Runde ${Math.floor(snakePos / Math.max(1, snakeOrderIds.length)) + 1}, valg ${(snakePos % Math.max(1, snakeOrderIds.length)) + 1} av ${snakeOrderIds.length}`,
+    `Round ${Math.floor(snakePos / Math.max(1, snakeOrderIds.length)) + 1}, pick ${(snakePos % Math.max(1, snakeOrderIds.length)) + 1} of ${snakeOrderIds.length}`)
 
   return (
-    <div className="cf-page" style={{ maxWidth:'920px', margin:'0 auto', padding:'28px 16px 80px', fontFamily:'Karla, sans-serif' }}>
-      <style>{`@media (max-width: 600px) {
-        .cf-page { padding-bottom: 170px !important; }
-        .cf-modes { grid-template-columns: 1fr !important; gap: 8px !important; }
-        .cf-action { flex-basis: 100% !important; text-align: left !important; }
-        .cf-action > button { width: 100%; }
-        .cf-winner { justify-content: flex-start !important; }
-        .cf-pick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
-        .cf-apply { width: 100%; }
-      }`}</style>
+    <div className={`a-side${showBar ? ' a-hasbar' : ''}`}>
+      {head}
+      <div>{tabs}</div>
+      {singles}
 
-      <button onClick={() => navigate(`/estate/${id}`)} style={{ background:'none', border:'none', color:'#B9B4A8', cursor:'pointer', fontSize:'0.8125rem', padding:'0 0 16px', fontFamily:'Karla, sans-serif' }}>{L('← Tilbake til boet', '← Back to the estate')}</button>
-      <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', marginBottom:'28px', flexWrap:'wrap', gap:'12px' }}>
-        <div>
-          <Overline>{L('Fordeling', 'Distribution')}</Overline>
-          <h1 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'clamp(1.9rem, 1.3rem + 2.6vw, 3rem)', lineHeight:1.08, letterSpacing:'-0.02em', fontWeight:'400', color:'#F2EEE6', marginBottom:'4px' }}>{L('Løsningsmetoder', 'Resolution methods')}</h1>
-          <p style={{ color:'#B9B4A8', fontSize:'0.875rem' }}>{L(`${items.length} gjenstander med overlappende interesser`, `${items.length} ${items.length === 1 ? 'item' : 'items'} with overlapping interests`)}</p>
-        </div>
-        <div style={{ background:resolvedCount===items.length?'#30342D':'#30342D', border:`1px solid ${resolvedCount===items.length?'rgba(242, 238, 230, 0.14)':'rgba(242, 238, 230, 0.14)'}`, borderRadius:'8px', padding:'8px 16px', fontSize:'0.8125rem', color:resolvedCount===items.length?'#9DAA8C':'#F2EEE6' }}>
-          {L(`${resolvedCount} av ${items.length} løst`, `${resolvedCount} of ${items.length} resolved`)}
-        </div>
-      </div>
-
-      {waiting.length > 0 && (
-        <div role="status" style={{ background:'#30342D', border:'1px solid #C79A6B', borderRadius:'12px', padding:'16px 20px', marginBottom:'20px', color:'#F2EEE6', fontSize:'0.875rem', lineHeight:1.6 }}>
-          <strong style={{ fontWeight:'600' }}>{L(`${waiting.length} ${waiting.length === 1 ? 'gjenstand venter' : 'gjenstander venter'} på svar og er ikke tatt med her.`, `${waiting.length} ${waiting.length === 1 ? 'item is' : 'items are'} waiting for answers and not included here.`)}</strong>{' '}
-          {L('At noen ikke har svart, regnes ikke som nei takk.', 'Not answering is not counted as no thanks.')}
-          <ul style={{ margin:'10px 0 0', padding:0, listStyle:'none', display:'grid', gap:'10px' }}>
-            {waiting.map(({ item, pending }) => (
-              <li key={item.id} style={{ display:'flex' }}>
-                <ItemHead item={item} size={72}>
-                  <span style={{ fontSize:'0.8125rem' }}>{L('Venter på', 'Waiting for')} {pending.map(m => m.user_id === session.user.id ? L('deg', 'you') : (m.profiles?.display_name || L('en arving', 'an heir'))).join(', ')}</span>
-                </ItemHead>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {!people.length && (
-        <div role="status" style={{ background:'#1F221E', border:'1px solid rgba(242, 238, 230, 0.14)', borderRadius:'12px', padding:'16px 20px', marginBottom:'20px', color:'#F2EEE6', fontSize:'0.875rem', lineHeight:1.6 }}>
-          {L('Før gjenstandene kan fordeles, må dere legge inn hvem som kan få gjenstander under «Arvinger».', 'Before the items can be distributed, add who can receive items under «Heirs».')}{' '}
-          <button onClick={() => navigate(`/estate/${id}/heirs`)} style={{ background:'none', border:'none', padding:0, color:'#C79A6B', textDecoration:'underline', cursor:'pointer', fontSize:'0.875rem', fontFamily:'Karla, sans-serif' }}>{L('Gå til «Arvinger»', 'Go to «Heirs»')}</button>
-        </div>
-      )}
-
-      {/* Mode selector */}
-      <details open style={{ marginBottom:'24px' }}>
-        <summary style={{ cursor:'pointer', fontSize:'0.875rem', color:'#F2EEE6', padding:'10px 0', minHeight:'44px', boxSizing:'border-box' }}>
-          {L(`Snakk sammen først: begrunnelsene for ${contested.length} ${contested.length === 1 ? 'gjenstand' : 'gjenstander'}`, `Talk first: the reasons for ${contested.length} ${contested.length === 1 ? 'item' : 'items'}`)}
-        </summary>
-        {talkFirst}
-      </details>
-      <div className="cf-modes" style={{ display:'grid', gridTemplateColumns:'repeat(3, 1fr)', gap:'10px', marginBottom:'28px' }}>
-        {[
-          { id: 'lottery', title: L('Loddtrekning', 'Lottery'), desc: L('Tilfeldig trekk per gjenstand — rettferdig for emosjonelle gjenstander', 'Random draw per item — fair for sentimental items') },
-          { id: 'snake', title: L('Vekslende runder', 'Alternating rounds'), desc: L('Arvingene velger én gjenstand hver, på omgang', 'Heirs take turns choosing one item each') },
-          { id: 'equal', title: L('Jevn verdifordeling', 'Even value split'), desc: L('Algoritme balanserer total NOK-verdi per arving', 'An algorithm balances the total NOK value per heir') },
-        ].map(m => (
-          <button key={m.id} onClick={() => setMode(m.id)} style={{
-            padding:'16px', border:`2px solid ${mode===m.id?'#9DAA8C':'rgba(242, 238, 230, 0.14)'}`,
-            borderRadius:'12px', cursor:'pointer', textAlign:'left',
-            background:mode===m.id?'#F2EEE6':'#272A25',
-            color:mode===m.id?'#1F221E':'#F2EEE6',
-            fontFamily:'Karla, sans-serif', transition:'all 0.15s',
-          }}>
-            <div style={{ fontSize:'0.8125rem', fontWeight:'500', marginBottom:'3px' }}>{m.title}</div>
-            <div style={{ fontSize:'0.6875rem', color:mode===m.id?'#30342D':'#B9B4A8', lineHeight:1.4 }}>{m.desc}</div>
-          </button>
-        ))}
-      </div>
-
-      {/* LODDTREKNING */}
-      {mode === 'lottery' && (
-        <div>
-          {items.filter(i => !resolutions[i.id]).length > 1 && (
-            <button onClick={drawAll} disabled={!!animating} style={{ marginBottom:'16px', padding:'9px 18px', background:animating?'rgba(242, 238, 230, 0.14)':'#F2EEE6', color:'#1F221E', border:'none', borderRadius: '999px', cursor:animating?'not-allowed':'pointer', fontSize:'0.8125rem', fontFamily:'Karla, sans-serif' }}>
-              {L('Trekk alle på én gang', 'Draw all at once')}
-            </button>
-          )}
-          <div style={{ display:'flex', flexDirection:'column', gap:'12px' }}>
-            {items.map(item => {
-              const winner = resolutions[item.id] ? getPerson(resolutions[item.id]) : null
-              const isAnim = animating === item.id
-              return (
-                <div key={item.id} style={{
-                  background:'#272A25',
-                  border:`1px solid ${winner?'rgba(242, 238, 230, 0.14)':isAnim?'rgba(242, 238, 230, 0.14)':'rgba(242, 238, 230, 0.14)'}`,
-                  borderRadius:'12px', padding:'18px 20px',
-                  display:'flex', gap:'16px', alignItems:'center', flexWrap:'wrap',
-                  transition:'border-color 0.3s',
-                }}>
-                  <ItemThumb item={item} size={128} />
-                  <div style={{ flex:1, minWidth:'150px' }}>
-                    <div style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'1.2rem', color:'#F2EEE6', marginBottom:'3px' }}>{item.title}</div>
-                    {formatNOK(item.estimated_value) && <div style={{ fontSize:'0.75rem', color:'#9DAA8C', marginBottom:'6px' }}>{formatNOK(item.estimated_value)}</div>}
-                    <div style={{ display:'flex', gap:'8px', alignItems:'center', flexWrap:'wrap' }}>
-                      <span style={{ fontSize:'0.6875rem', color:'#B9B4A8' }}>{L('Vil ha:', 'Wanted by:')}</span>
-                      {(item.interests || []).map(x => {
-                        const m = getMember(x.user_id)
-                        return (
-                          <div key={x.id} title={x.reason} style={{ display:'flex', alignItems:'center', gap:'4px' }}>
-                            <Avatar name={m?.profiles?.display_name} color={memberColor(x.user_id)} size={22} />
-                            <span style={{ fontSize:'0.75rem', color:'#F2EEE6' }}>{m?.profiles?.display_name || '?'}</span>
-                          </div>
-                        )
-                      })}
-                    </div>
-                  </div>
-                  <div className="cf-action" style={{ flexShrink:0, textAlign:'center', minWidth:'120px' }}>
-                    {winner ? (
-                      <div>
-                        <div style={{ fontSize:'0.6875rem', color:'#9DAA8C', marginBottom:'6px' }}>{L('Vinner', 'Winner')}</div>
-                        <div className="cf-winner" style={{ display:'flex', alignItems:'center', gap:'8px', justifyContent:'center' }}>
-                          <Avatar name={winner.name} color={personColor(winner.id)} size={34} />
-                          <span style={{ fontSize:'0.8125rem', fontWeight:'500', color:'#F2EEE6' }}>{winner.name}</span>
-                        </div>
-                        <button onClick={() => setResolutions(p => { const n = { ...p }; delete n[item.id]; return n })}
-                          style={{ marginTop:'8px', fontSize:'0.6875rem', color:'#B9B4A8', background:'none', border:'none', cursor:'pointer', fontFamily:'Karla, sans-serif' }}>
-                          {L('Trekk på nytt', 'Draw again')}
-                        </button>
-                      </div>
-                    ) : isAnim ? (
-                      <div style={{ fontSize:'2.375rem', fontWeight:'700', color:'#9DAA8C', fontFamily:"'Bodoni Moda', 'Times New Roman', serif", lineHeight:1 }}>
-                        {countdown}
-                      </div>
-                    ) : (
-                      <button onClick={() => drawLottery(item)} disabled={!!animating}
-                        style={{ padding:'10px 18px', background:'#F2EEE6', color:'#1F221E', border:'none', borderRadius: '999px', cursor:animating?'not-allowed':'pointer', fontSize:'0.8125rem', fontFamily:'Karla, sans-serif', whiteSpace:'nowrap' }}>
-                        {L('Trekk vinner', 'Draw winner')}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* SNAKE DRAFT — setup */}
-      {mode === 'snake' && !draftStarted && (
-        <div style={{ background:'#272A25', border:'1px solid rgba(242, 238, 230, 0.14)', borderRadius:'12px', padding:'28px', maxWidth:'500px' }}>
-          <h3 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'1.125rem', fontWeight:'400', color:'#F2EEE6', marginBottom:'4px' }}>{L('Rekkefølge', 'Picking order')}</h3>
-          <p style={{ fontSize:'0.8125rem', color:'#B9B4A8', marginBottom:'20px' }}>{L('Den som velger sist i én runde, velger først i neste. Slik blir det rettferdig for alle.', 'Whoever chooses last in one round chooses first in the next. That way it is fair to everyone.')}</p>
-          <div style={{ display:'flex', flexDirection:'column', gap:'8px', marginBottom:'20px' }}>
-            {snakeOrderIds.map((uid, i) => {
-              const m = getPerson(uid)
-              return (
-                <div key={uid} style={{ display:'flex', alignItems:'center', gap:'12px', padding:'12px 16px', background:'#1F221E', borderRadius:'8px', border:'1px solid rgba(242, 238, 230, 0.14)' }}>
-                  <div style={{ width:'24px', height:'24px', borderRadius:'50%', background:PALETTE[i%PALETTE.length], display:'flex', alignItems:'center', justifyContent:'center', fontSize:'0.6875rem', color:'#fff', fontWeight:'700' }}>{i+1}</div>
-                  <Avatar name={m?.name} color={PALETTE[i%PALETTE.length]} size={32} />
-                  <span style={{ fontSize:'0.875rem', color:'#F2EEE6', flex:1 }}>{m?.name || '?'}</span>
-                </div>
-              )
-            })}
-          </div>
-          <div style={{ display:'flex', gap:'10px' }}>
-            <button onClick={shuffleSnake} style={{ flex:1, padding:'11px', background:'none', border:'1px solid rgba(242, 238, 230, 0.14)', borderRadius: '999px', cursor:'pointer', fontSize:'0.8125rem', fontFamily:'Karla, sans-serif', color:'#F2EEE6' }}>
-              {L('Tilfeldig rekkefølge', 'Shuffle')}
-            </button>
-            <button onClick={() => { setSnakePos(nextPickPos(0, items)); setDraftStarted(true) }} style={{ flex:2, padding:'11px', background:'#F2EEE6', color:'#1F221E', border:'none', borderRadius: '999px', cursor:'pointer', fontSize:'0.875rem', fontFamily:'Karla, sans-serif' }}>
-              {L('Start valgrundene →', 'Start picking →')}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {mode === 'snake' && draftStarted && (
-        <div>
-          {unclaimedItems.length > 0 ? (
-            <div style={{ background:'#30342D', color:'#F2EEE6', border:'1px solid #9DAA8C', borderRadius:'6px', padding:'20px 24px', marginBottom:'20px', display:'flex', alignItems:'center', gap:'16px' }}>
-              <Avatar name={getPerson(currentSnakeUser)?.name} color={personColor(currentSnakeUser)} size={52} />
-              <div>
-                <div style={{ fontSize:'0.75rem', color:'#B9B4A8', marginBottom:'3px' }}>
-                  {L('Runde', 'Round')} {Math.floor(snakePos/snakeOrderIds.length)+1}, {L('valg', 'pick')} {(snakePos%snakeOrderIds.length)+1} {L('av', 'of')} {snakeOrderIds.length}
-                </div>
-                <div style={{ fontSize:'1.25rem', fontFamily:"'Bodoni Moda', 'Times New Roman', serif" }}>
-                  {getPerson(currentSnakeUser)?.name || '?'} {L('velger nå…', 'is choosing…')}
-                </div>
-                <div style={{ fontSize:'0.75rem', color:'#EAE5DA', marginTop:'3px' }}>{L('Klikk på en av de markerte gjenstandene – du kan bare velge det du har vist interesse for', 'Click one of the highlighted items – you can only pick items you have shown interest in')}</div>
-              </div>
-            </div>
-          ) : (
-            <div style={{ background:'#30342D', border:'1px solid rgba(242, 238, 230, 0.14)', borderRadius:'12px', padding:'24px', marginBottom:'20px', textAlign:'center' }}>
-              <div style={{ fontSize:'1.125rem', color:'#F2EEE6', fontFamily:"'Bodoni Moda', 'Times New Roman', serif" }}>{L('Alle valg er gjort!', 'All picks are done!')}</div>
-              <div style={{ fontSize:'0.8125rem', color:'#F2EEE6', marginTop:'6px' }}>{L('Bekreft fordelingen nedenfor for å tildele gjenstandene offisielt.', 'Confirm the distribution below to officially assign the items.')}</div>
-            </div>
-          )}
-
-          {unclaimedItems.length > 0 && (
-            <div style={{ display:'flex', gap:'6px', marginBottom:'20px', flexWrap:'wrap', alignItems:'center' }}>
-              <span style={{ fontSize:'0.75rem', color:'#B9B4A8' }}>{L('Rekkefølge:', 'Order:')}</span>
-              {Array.from({ length: snakeOrderIds.length * 2 }, (_, i) => getSnakeUser(snakePos + i))
-                .filter(uid => wantsAny(uid, unclaimedItems))
-                .slice(0, Math.min(snakeOrderIds.length * 2, unclaimedItems.length + 3))
-                .map((uid, i) => {
-                const m = getPerson(uid)
-                return (
-                  <div key={i} style={{ display:'flex', alignItems:'center', gap:'5px', padding:'3px 10px', borderRadius:'20px', background:i===0?'#F2EEE6':'#30342D', color:i===0?'#1F221E':'#F2EEE6', fontSize:'0.75rem' }}>
-                    <Avatar name={m?.name} color={personColor(uid)} size={18} />
-                    {m?.name}
-                  </div>
-                )
-              })}
-            </div>
-          )}
-
-          {unclaimedItems.length > 0 && (
-            <div className="cf-pick-grid" style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(190px, 1fr))', gap:'12px', marginBottom:'24px' }}>
-              {unclaimedItems.map(item => {
-                const isMine = wants(currentSnakeUser, item)
-                return (
-                  <div key={item.id} onClick={() => snakePick(item.id)} style={{
-                    background:isMine?'#30342D':'#272A25',
-                    border:`2px solid ${isMine?'#9DAA8C':'rgba(242, 238, 230, 0.14)'}`,
-                    borderRadius:'10px', overflow:'hidden', cursor:isMine?'pointer':'not-allowed', transition:'transform 0.1s',
-                    opacity: isMine ? 1 : 0.55,
-                  }}
-                    onMouseEnter={e => { e.currentTarget.style.transform='translateY(-2px)'; e.currentTarget.style.boxShadow='0 6px 20px rgba(0,0,0,0.09)' }}
-                    onMouseLeave={e => { e.currentTarget.style.transform='none'; e.currentTarget.style.boxShadow='none' }}>
-                    <div style={{ aspectRatio:'4 / 3', background:'#30342D', overflow:'hidden', display:'flex', alignItems:'center', justifyContent:'center' }}>
-                      {item.image_url
-                        ? <StoredImage src={item.image_url} alt={item.title} style={{ width:'100%', height:'100%', objectFit:'contain' }} />
-                        : <span aria-hidden="true" style={{ fontSize:'2.25rem' }}>{item.categories?.emoji || '📦'}</span>}
-                    </div>
-                    <div style={{ padding:'10px 12px' }}>
-                      <div style={{ fontSize:'0.8125rem', color:'#F2EEE6', fontWeight:'500', marginBottom:'2px', lineHeight:1.3 }}>{item.title}</div>
-                      {formatNOK(item.estimated_value) && <div style={{ fontSize:'0.6875rem', color:'#9DAA8C' }}>{formatNOK(item.estimated_value)}</div>}
-                      {isMine ? (
-                        <div style={{ fontSize:'0.6875rem', color:'#9DAA8C', marginTop:'4px' }}>{L('Interessert', 'Interested')}</div>
-                      ) : (
-                        <div style={{ fontSize:'0.6875rem', color:'#B9B4A8', marginTop:'4px' }}>
-                          {(item.interests || []).length} {L(`interessert${(item.interests || []).length !== 1 ? 'e' : ''}`, 'interested')}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          )}
-
-          {resolvedCount > 0 && (
-            <div style={{ background:'#1F221E', border:'1px solid rgba(242, 238, 230, 0.14)', borderRadius:'12px', padding:'16px 20px', marginBottom:'20px' }}>
-              <div style={{ fontSize:'0.75rem', color:'#B9B4A8', fontWeight:'500', marginBottom:'10px', textTransform:'uppercase', letterSpacing:'0.5px' }}>{L('Valgt', 'Chosen')} ({resolvedCount})</div>
-              <div style={{ display:'flex', flexDirection:'column', gap:'5px' }}>
-                {items.filter(i => resolutions[i.id]).map(item => {
-                  const m = getPerson(resolutions[item.id])
-                  return (
-                    <div key={item.id} style={{ display:'flex', alignItems:'center', gap:'8px', fontSize:'0.8125rem', color:'#F2EEE6' }}>
-                      <Avatar name={m?.name} color={personColor(resolutions[item.id])} size={22} />
-                      <span style={{ fontWeight:'500', minWidth:'80px' }}>{m?.name}</span>
-                      <span style={{ color:'#B9B4A8' }}>→</span>
-                      <ItemThumb item={item} size={56} />
-                      <span style={{ flex:1 }}>{item.title}</span>
-                      {formatNOK(item.estimated_value) && <span style={{ color:'#9DAA8C', fontSize:'0.6875rem', whiteSpace:'nowrap' }}>{formatNOK(item.estimated_value)}</span>}
-                    </div>
-                  )
-                })}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* JEVN VERDIFORDELING */}
-      {mode === 'equal' && missingValues.length > 0 && (
-        <div role="status" style={{ background:'#1F221E', border:'1px solid rgba(242, 238, 230, 0.14)', borderRadius:'12px', padding:'18px 20px', marginBottom:'20px', color:'#F2EEE6', lineHeight:1.6 }}>
-          <div style={{ fontWeight:'600', marginBottom:'6px' }}>
-            {L(`${missingValues.length} ${missingValues.length === 1 ? 'gjenstand mangler' : 'gjenstander mangler'} fordelingsverdi og er ikke med i den jevne fordelingen`,
-              `${missingValues.length} ${missingValues.length === 1 ? 'item lacks' : 'items lack'} a distribution value and ${missingValues.length === 1 ? 'is' : 'are'} not included in the equal distribution`)}
-          </div>
-          <p style={{ fontSize:'0.875rem', marginBottom:'10px' }}>
-            {L('De kan fordeles på annen måte, eller få en fordelingsverdi først. En manglende verdi regnes aldri som 0 kr; 0 kr må settes eksplisitt.', 'They can be divided another way, or be given a distribution value first. A missing value is never counted as 0 kr; 0 kr must be set explicitly.')}
+      {isAdmin && waiting.length > 0 && (
+        <div className="a-box" role="status">
+          <p className="a-itxt" style={{ margin: 0 }}>
+            <strong>{L(`${count(waiting.length)} venter på svar og fordeles ikke ennå.`, `${count(waiting.length)} ${waiting.length === 1 ? 'is' : 'are'} waiting for answers and not distributed yet.`)}</strong>{' '}
+            {L('At noen ikke har svart, regnes ikke som nei takk.', 'Not answering is not counted as no thanks.')}
           </p>
-          {canUseAi.length > 0 && (
-            <button onClick={useAiAsValue} disabled={settingValues} style={{ minHeight:'44px', padding:'8px 14px', marginBottom:'10px', background:'#F2EEE6', color:'#1F221E', border:'none', borderRadius: '999px', cursor:'pointer', fontSize:'0.875rem', fontFamily:'Karla, sans-serif' }}>
-              {L(`Bruk AI-anslaget som fordelingsverdi (${canUseAi.length})`, `Use the AI estimate as distribution value (${canUseAi.length})`)}
-            </button>
-          )}
-          <ul style={{ listStyle:'none', padding:0, margin:0, display:'flex', flexDirection:'column', gap:'6px' }}>
-            {missingValues.map(it => (
-              <li key={it.id} style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:'10px', flexWrap:'wrap', fontSize:'0.875rem' }}>
-                <ItemHead item={it} size={72}>
-                  <span style={{ fontSize:'0.8125rem' }}>{it.status === 'assigned' ? L('Tildelt tidligere', 'Assigned earlier') : ''}{aiEstimate(it) !== null ? `${it.status === 'assigned' ? ' · ' : ''}${L('AI-anslag', 'AI estimate')} ${formatNOK(aiEstimate(it))}` : ''}</span>
-                </ItemHead>
-                <button onClick={() => navigate(`/estate/${id}/item/${it.id}`)} style={{ minHeight:'44px', padding:'8px 14px', background:'#272A25', border:'1px solid rgba(242, 238, 230, 0.4)', borderRadius: '999px', cursor:'pointer', fontSize:'0.8125rem', fontFamily:'Karla, sans-serif', color:'#F2EEE6' }}>
-                  {L(`Sett fordelingsverdi på ${it.title}`, `Set distribution value for ${it.title}`)}
-                </button>
-              </li>
-            ))}
-          </ul>
+          {undecided.some(u => u.member.user_id === session.user.id) && <Link className="a-btn a-sm" style={{ marginTop: '10px' }} to={`/estate/${id}/gjenstander?vis=venter&visning=en`}>{L('Ta stilling →', 'Decide →')}</Link>}
         </div>
       )}
 
-      {mode === 'equal' && (
-        <div>
-          <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(240px, 1fr))', gap:'16px', marginBottom:'20px' }}>
-            {memberTotals.map(m => (
-              <div key={m.id} style={{ background:'#272A25', border:'1px solid rgba(242, 238, 230, 0.14)', borderRadius:'12px', padding:'20px' }}>
-                <div style={{ display:'flex', alignItems:'center', gap:'12px', marginBottom:'14px' }}>
-                  <Avatar name={m.name} color={m.color} size={44} />
-                  <div>
-                    <div style={{ fontSize:'0.875rem', fontWeight:'500', color:'#F2EEE6' }}>{m.name}</div>
-                    <div style={{ fontSize:'1.375rem', fontFamily:"'Bodoni Moda', 'Times New Roman', serif", color:'#9DAA8C' }}>
-                      {formatNOK(m.total) || '—'}
-                    </div>
-                    {m.earlier > 0 && <div style={{ fontSize:'0.6875rem', color:'#B9B4A8' }}>{L('inkl.', 'incl.')} {formatNOK(m.earlier)} {L('tildelt tidligere', 'assigned earlier')}</div>}
-                  </div>
-                </div>
-                {m.assignedItems.length === 0 ? (
-                  <div style={{ fontSize:'0.75rem', color:'#B9B4A8', fontStyle:'italic' }}>{L('Ingen gjenstander tildelt', 'No items assigned')}</div>
-                ) : (
-                  <div style={{ display:'flex', flexDirection:'column', gap:'5px' }}>
-                    {m.assignedItems.map(item => (
-                      <div key={item.id} style={{ display:'flex', justifyContent:'space-between', alignItems:'center', gap:'10px', fontSize:'0.8125rem', color:'#F2EEE6', padding:'6px 8px', background:'#1F221E', borderRadius:'6px' }}>
-                        <ItemThumb item={item} size={64} />
-                        <span style={{ lineHeight:1.3, flex:1 }}>{item.title}</span>
-                        <span style={{ color:'#9DAA8C', flexShrink:0, marginLeft:'8px' }}>{formatNOK(itemValue(item)) || '—'}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
+      {isAdmin && !people.length && (
+        <div className="a-box" role="status">
+          <p className="a-itxt" style={{ margin: '0 0 6px' }}>{L('Før gjenstandene kan fordeles, må dere legge inn hvem som kan få gjenstander under «Bo og familie».', 'Before the items can be distributed, add who can receive items under «Estate and family».')}</p>
+          <Link className="a-linkbtn" to={`/estate/${id}/heirs`}>{L('Gå til «Bo og familie»', 'Go to «Estate and family»')}</Link>
+        </div>
+      )}
+
+      {!isAdmin && items.length > 0 && (
+        <p className="a-itxt">{L('Alle har tatt stilling. Det er administratoren av boet som gjennomfører loddtrekning eller fordeling, gjerne mens dere er samlet.', 'Everyone has decided. The estate administrator carries out the draw or distribution, ideally while you are together.')}</p>
+      )}
+
+      {contested.length > 0 && <MethodBand mode={mode} onPick={isAdmin && items.length ? setMode : undefined} />}
+
+      {(contested.length > 0 || Object.keys(withdrawn).length > 0) ? (
+        <section className="a-sec" aria-labelledby="gjenstandene" style={{ marginTop: '28px' }}>
+          <div className="a-eyerow" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
+            <h2 id="gjenstandene">{L('Gjenstandene', 'The items')}</h2>
+            {isAdmin && items.length > 0 && (
+              <div className="a-rowb">
+                {mode === 'lottery' && unclaimedItems.length > 1 && <button type="button" className="a-ghost a-sm" onClick={drawAll} disabled={!!animating}>{L('Trekk alle på én gang', 'Draw all at once')}</button>}
+                {mode === 'equal' && <button type="button" className="a-ghost a-sm" onClick={() => setResolutions(computeEqualResolutions())}>{L('Foreslå jevn fordeling', 'Propose an even split')}</button>}
+                {(resolvedCount > 0 || draftStarted) && mode !== 'equal' && <button type="button" className="a-linkbtn" disabled={!!animating} onClick={() => { setResolutions({}); setSnakePos(0); setDraftStarted(false) }}>{L('Nullstill', 'Reset')}</button>}
               </div>
-            ))}
+            )}
           </div>
-          <div style={{ background:'#30342D', border:'1px solid rgba(242, 238, 230, 0.14)', borderRadius:'10px', padding:'14px 18px', fontSize:'0.8125rem', color:'#F2EEE6', marginBottom:'20px', lineHeight:1.6 }}>
-            {L('Forslag til jevn fordeling – beslutningsstøtte, ikke en fasit. Gjenstandene med fordelingsverdi sorteres etter synkende verdi, og neste gjenstand går til den av de interesserte som har lavest sum så langt, medregnet det hver arving allerede har fått. Fordelingsverdiene er foreslåtte til dere har godkjent fordelingen.',
-              'A proposal for an equal distribution – decision support, not a final answer. Items with a distribution value are sorted by descending value, and the next item goes to the interested heir with the lowest sum so far, including what each heir has already received. The distribution values are proposals until you have approved the distribution.')}
-            {' '}{weights
-              ? L('Fordelingen er vektet etter arveandelene dere har bekreftet.', 'The distribution is weighted by the inheritance shares you have confirmed.')
-              : L('Alle regnes likt; arveandeler brukes bare når administrator har bekreftet at de gjelder innbo og løsøre (under «Arvinger»).', 'Everyone counts equally; inheritance shares are only used when the administrator has confirmed that they apply to household contents (under «Heirs»).')}
-          </div>
-          <button onClick={() => setResolutions(computeEqualResolutions())} style={{ padding:'9px 18px', background:'none', border:'1px solid rgba(242, 238, 230, 0.14)', borderRadius: '999px', cursor:'pointer', fontSize:'0.8125rem', fontFamily:'Karla, sans-serif', color:'#F2EEE6', marginBottom:'20px' }}>
-            {L('Kjør på nytt', 'Run again')}
-          </button>
-        </div>
+
+          {isAdmin && mode === 'snake' && !draftStarted && items.length > 0 && (
+            <div className="a-box a-sec" style={{ gap: '12px' }}>
+              <h3 style={{ fontSize: '1.125rem' }}>{L('Rekkefølge', 'Picking order')}</h3>
+              <p className="a-itxt" style={{ margin: 0 }}>{L('Den som velger sist i én runde, velger først i neste. Slik blir det rettferdig for alle.', 'Whoever chooses last in one round chooses first in the next. That way it is fair to everyone.')}</p>
+              <ol className="a-order">
+                {snakeOrderIds.map((pid, i) => <li key={pid}><span className="a-muted">{i + 1}.</span><Ini name={getPerson(pid)?.name} index={personIndex(pid)} />{getPerson(pid)?.name || '?'}</li>)}
+              </ol>
+              <div className="a-rowb">
+                <button type="button" className="a-ghost" onClick={shuffleSnake}>{L('Tilfeldig rekkefølge', 'Shuffle')}</button>
+                <button type="button" className="a-btn" onClick={() => { setSnakePos(nextPickPos(0, items)); setDraftStarted(true) }}>{L('Start valgrundene →', 'Start picking →')}</button>
+              </div>
+            </div>
+          )}
+
+          {isAdmin && mode === 'snake' && draftStarted && (
+            <div className="a-turn" role="status">
+              {unclaimedItems.length > 0 ? (
+                <>
+                  <span className="a-muted">{roundLabel}</span>
+                  <b>{L(`${firstName(getPerson(currentSnakeUser)?.name || '?')} velger nå`, `${firstName(getPerson(currentSnakeUser)?.name || '?')} is choosing`)}</b>
+                  <span>{L('Velg med knappen ved gjenstanden. Man kan bare velge det man selv ønsker.', 'Pick with the button by the item. You can only pick what you want yourself.')}</span>
+                  <span className="a-muted">{L('Neste:', 'Next:')} {Array.from({ length: snakeOrderIds.length * 2 }, (_, i) => getSnakeUser(snakePos + 1 + i))
+                    .filter(pid => wantsAny(pid, unclaimedItems)).slice(0, 3).map(pid => firstName(getPerson(pid)?.name)).join(', ') || '—'}</span>
+                </>
+              ) : (
+                <>
+                  <b>{L('Alle valg er gjort', 'All picks are done')}</b>
+                  <span>{L('Bekreft fordelingen nederst for å tildele gjenstandene.', 'Confirm the distribution at the bottom to assign the items.')}</span>
+                </>
+              )}
+            </div>
+          )}
+
+          {isAdmin && mode === 'equal' && missingValues.length > 0 && (
+            <div className="a-box a-sec" role="status" style={{ gap: '10px' }}>
+              <p className="a-itxt" style={{ margin: 0 }}><strong>{L(`${count(missingValues.length)} mangler fordelingsverdi og er ikke med i den jevne fordelingen.`, `${count(missingValues.length)} ${missingValues.length === 1 ? 'lacks' : 'lack'} a distribution value and ${missingValues.length === 1 ? 'is' : 'are'} not included in the even split.`)}</strong>{' '}
+                {L('De kan fordeles på annen måte, eller få en fordelingsverdi først. En manglende verdi regnes aldri som 0 kr; 0 kr må settes eksplisitt.', 'They can be divided another way, or be given a distribution value first. A missing value is never counted as 0 kr; 0 kr must be set explicitly.')}</p>
+              {canUseAi.length > 0 && <div><button type="button" className="a-btn a-sm" onClick={useAiAsValue} disabled={settingValues}>{L(`Bruk AI-anslaget som fordelingsverdi (${canUseAi.length})`, `Use the AI estimate as distribution value (${canUseAi.length})`)}</button></div>}
+              <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: '10px' }}>
+                {missingValues.map(it => (
+                  <li key={it.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
+                    <ItemHead item={it} size={72}>
+                      <span style={{ fontSize: '0.8125rem' }}>{it.status === 'assigned' ? L('Tildelt tidligere', 'Assigned earlier') : ''}{aiEstimate(it) !== null ? `${it.status === 'assigned' ? ' · ' : ''}${L('AI-anslag', 'AI estimate')} ${formatNOK(aiEstimate(it))}` : ''}</span>
+                    </ItemHead>
+                    <Link className="a-ghost a-sm" to={`/estate/${id}/item/${it.id}`}>{L(`Sett fordelingsverdi på ${it.title}`, `Set distribution value for ${it.title}`)}</Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <TalkFirstList items={contested} allItems={allItems} nameOf={nameOf} myUserId={session.user.id} estateId={id} onChanged={load} onToast={onToast}
+            withdrawn={withdrawn} setWithdrawn={setWithdrawn} res={isAdmin ? resFor : undefined} meta={valueMeta} indexOf={memberIndex} />
+
+          {isAdmin && mode === 'equal' && items.length > 0 && (
+            <section className="a-sec" aria-labelledby="jevn-forslag" style={{ marginTop: '12px' }}>
+              <h3 id="jevn-forslag" style={{ fontSize: '1.125rem' }}>{L('Slik blir summene', 'The resulting totals')}</h3>
+              <table className="a-tbl">
+                <thead><tr><th>{L('Arving', 'Heir')}</th><th>{L('Får her', 'Gets here')}</th><th className="a-num">{L('Totalt', 'Total')}</th></tr></thead>
+                <tbody>
+                  {memberTotals.map(m => (
+                    <tr key={m.id}>
+                      <td><Ini name={m.name} index={m.index} /> {m.name}</td>
+                      <td>{m.assignedItems.length ? m.assignedItems.map(i => i.title).join(', ') : <span className="a-muted">{L('Ingenting', 'Nothing')}</span>}</td>
+                      <td className="a-num">{formatNOK(m.total) || '—'}{m.earlier > 0 && <><br /><span className="a-muted">{L('inkl.', 'incl.')} {formatNOK(m.earlier)} {L('tildelt tidligere', 'assigned earlier')}</span></>}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="a-note">
+                {L('Forslag til jevn fordeling – beslutningsstøtte, ikke en fasit. Gjenstandene med fordelingsverdi sorteres etter synkende verdi, og neste gjenstand går til den av de interesserte som har lavest sum så langt, medregnet det hver arving allerede har fått. Fordelingsverdiene er foreslåtte til dere har godkjent fordelingen.',
+                  'A proposal for an equal distribution – decision support, not a final answer. Items with a distribution value are sorted by descending value, and the next item goes to the interested heir with the lowest sum so far, including what each heir has already received. The distribution values are proposals until you have approved the distribution.')}
+                {' '}{weights
+                  ? L('Fordelingen er vektet etter arveandelene dere har bekreftet.', 'The distribution is weighted by the inheritance shares you have confirmed.')
+                  : L('Alle regnes likt; arveandeler brukes bare når administrator har bekreftet at de gjelder innbo og løsøre (under «Bo og familie»).', 'Everyone counts equally; inheritance shares are only used when the administrator has confirmed that they apply to household contents (under «Estate and family»).')}
+              </p>
+            </section>
+          )}
+        </section>
+      ) : (
+        <p className="a-empty">{L('Ingen gjenstander ønskes av flere.', 'No items are wanted by several.')}</p>
       )}
 
-      {/* BEKREFT OG TILDEL */}
-      {resolvedCount > 0 && (
-        <div className="bottom-bar" style={{ position:'fixed', bottom:0, left:0, right:0, padding:'16px', background:'#272A25', borderTop:'1px solid rgba(242, 238, 230, 0.14)', boxShadow:'0 -4px 20px rgba(0,0,0,0.08)', zIndex:100 }}>
-          <div style={{ maxWidth:'920px', margin:'0 auto', display:'flex', alignItems:'center', justifyContent:'space-between', gap:'16px', flexWrap:'wrap' }}>
+      {showBar && (
+        <div className="a-applybar" role="region" aria-label={L('Bekreft fordelingen', 'Confirm the distribution')}>
+          <div>
             <div>
-              <div style={{ fontSize:'0.875rem', fontWeight:'500', color:'#F2EEE6' }}>{L(`${resolvedCount} av ${items.length} gjenstander løst`, `${resolvedCount} of ${items.length} items resolved`)}</div>
-              {!allResolved && <div style={{ fontSize:'0.75rem', color:'#B9B4A8' }}>{L('Gjenværende forblir ukrevde til neste runde', 'The rest stay unclaimed until the next round')}</div>}
+              <strong>{L(`${resolvedCount} av ${items.length} gjenstander løst`, `${resolvedCount} of ${items.length} items resolved`)}</strong>
+              {!allResolved && <p>{L('Resten forblir ufordelt til neste runde', 'The rest stay undistributed until the next round')}</p>}
             </div>
-            <button className="cf-apply" onClick={apply} disabled={applying} style={{
-              padding:'13px 32px', background:applying?'rgba(242, 238, 230, 0.14)':'#F2EEE6', color:'#1F221E',
-              border:'none', borderRadius: '999px', cursor:applying?'not-allowed':'pointer',
-              fontSize:'0.9375rem', fontFamily:'Karla, sans-serif', fontWeight:'500', whiteSpace:'nowrap',
-            }}>
-              {applying?L('Tildeler…','Assigning…'):L(`Bekreft og tildel (${resolvedCount})`, `Confirm and assign (${resolvedCount})`)}
+            <button type="button" className="a-btn" onClick={apply} disabled={applying || !!animating}>
+              {applying ? L('Tildeler…', 'Assigning…') : L(`Bekreft og tildel (${resolvedCount})`, `Confirm and assign (${resolvedCount})`)}
             </button>
           </div>
         </div>
@@ -693,3 +502,4 @@ export default function ConflictPage({ session, onToast }) {
     </div>
   )
 }
+

@@ -130,14 +130,14 @@ export const organizationJsonLd = () => ({
 export const VIDEO = {
   fil: '/nettsted/forsidefilm-no.mp4',
   plakat: '/nettsted/forsidefilm-no-plakat.webp',
-  lastetOpp: '2026-11-23',
+  lastetOpp: '2026-12-12',
   sekunder: 47,
 }
 export const videoJsonLd = () => ({
   '@context': 'https://schema.org',
   '@type': 'VideoObject',
   name: 'Slik fordeler dere innbo med Arvklart',
-  description: 'Filmen viser eksempelboet i Arvklart: en gjenstand legges inn med bilde, navn og kategori; familien får én felles oversikt over gjenstandene med verdianslag og hvem som ønsker hva; hver arving kan skrive hvorfor en gjenstand betyr noe; og til slutt velger administratoren hvem som skal ha den. Filmen er uten lyd.',
+  description: 'Filmen viser eksempelboet i Arvklart: familien får én felles oversikt over gjenstandene og hvem som ønsker hva; en gjenstand legges inn med bilde, KI foreslår navn, kategori og beskrivelse, og brukeren ser over og lagrer; hver arving kan skrive hvorfor en gjenstand betyr noe; KI kan gi et veiledende verdianslag, som ikke er en takst; administratoren tildeler gjenstanden; og resultatet tas vare på i en protokoll som PDF. Filmen har norsk fortellerstemme og musikk.',
   thumbnailUrl: `${SITE_URL}${VIDEO.plakat}`,
   uploadDate: VIDEO.lastetOpp,
   duration: `PT${VIDEO.sekunder}S`,

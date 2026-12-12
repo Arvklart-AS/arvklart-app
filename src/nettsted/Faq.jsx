@@ -2,7 +2,7 @@ import { L } from '../lib/oversettelse/lang'
 
 // SPØRSMÅL OG SVAR
 // <details>/<summary>, så siden virker uten JavaScript. Spørsmål 02 står åpent fra starten, slik
-// det gjør i integrasjonspakken, så det er tydelig at radene kan åpnes.
+// det gjør i designet (designdemo v4), så det er tydelig at radene kan åpnes.
 //
 // Svarene er kontrollert mot koden: invitasjonen deles av et menneske (InviteCard), deltakeren
 // logger inn med den registrerte e-posten (join_estate), og fordelingsverdien settes av
@@ -48,19 +48,17 @@ const SPM = () => [
 
 export default function Faq() {
   return (
-    <ol className="faq">
+    <div className="faq__liste">
       {SPM().map((s, i) => (
-        <li key={s.q}>
-          <details open={s.open || undefined}>
-            <summary>
-              <span className="faq__n">{String(i + 1).padStart(2, '0')}</span>{' '}
-              <span className="faq__q">{s.q}</span>
-              <span className="faq__i" aria-hidden="true" />
-            </summary>
-            <p className="faq__a">{s.a}</p>
-          </details>
-        </li>
+        <details className="sp" key={s.q} open={s.open || undefined}>
+          <summary>
+            <span className="sp__nr">{String(i + 1).padStart(2, '0')}</span>{' '}
+            <span>{s.q}</span>
+            <span className="sp__ik" aria-hidden="true" />
+          </summary>
+          <p className="sp__a">{s.a}</p>
+        </details>
       ))}
-    </ol>
+    </div>
   )
 }

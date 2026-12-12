@@ -11,7 +11,7 @@ export const EstateItemsPage = lazyPage(() => import('./pages/bo/gjenstander/Est
 export const ItemDetailPage = lazyPage(() => import('./pages/bo/gjenstander/ItemDetailPage'))
 export const AddItemPage = lazyPage(() => import('./pages/bo/gjenstander/AddItemPage'))
 export const AddItemsPage = lazyPage(() => import('./pages/bo/gjenstander/AddItemsPage'))
-export const SwipePage = lazyPage(() => import('./pages/bo/gjenstander/SwipePage'))
+export const AddChoicePage = lazyPage(() => import('./pages/bo/gjenstander/AddChoicePage'))
 export const EditItemPage = lazyPage(() => import('./pages/bo/gjenstander/EditItemPage'))
 export const AdminPage = lazyPage(() => import('./pages/bo/AdminPage'))
 export const FounderPage = lazyPage(() => import('./pages/founder/FounderPage'))
@@ -23,9 +23,15 @@ export const ConflictPage = lazyPage(() => import('./pages/bo/fordeling/Conflict
 export const UnwantedPage = lazyPage(() => import('./pages/bo/fordeling/UnwantedPage'))
 export const DistributionPage = lazyPage(() => import('./pages/bo/fordeling/DistributionPage'))
 export const StatusPage = lazyPage(() => import('./pages/bo/StatusPage'))
+export const PracticalPage = lazyPage(() => import('./pages/bo/PracticalPage'))
 
-const ALL = [ProfileSetupPage, EstatesPage, EstatePage, EstateItemsPage, ItemDetailPage, AddItemPage, AddItemsPage, SwipePage, EditItemPage,
-  AdminPage, FounderPage, TasksPage, DocumentVaultPage, HeirsPage, GoodwillPage, ConflictPage, UnwantedPage, DistributionPage, StatusPage]
+// Toppfeltet, demostripen og bunnteksten i appen (med CSS-en for appen) er også bare for innloggede
+export const TopBar = lazyPage(() => import('./components/felles/TopBar'), m => m.default, { shell: true })
+export const DemoBanner = lazyPage(() => import('./components/felles/TopBar'), m => m.DemoBanner, { shell: true })
+export const AppFooter = lazyPage(() => import('./components/felles/TopBar'), m => m.AppFooter, { shell: true })
+
+const ALL = [ProfileSetupPage, EstatesPage, EstatePage, EstateItemsPage, ItemDetailPage, AddItemPage, AddItemsPage, AddChoicePage, EditItemPage,
+  AdminPage, FounderPage, TasksPage, DocumentVaultPage, HeirsPage, GoodwillPage, ConflictPage, UnwantedPage, DistributionPage, StatusPage, PracticalPage]
 
 // Etter innlogging hentes resten av appen i bakgrunnen når nettleseren er ledig, så navigering ikke venter på nett.
 export function preloadAppPages() {

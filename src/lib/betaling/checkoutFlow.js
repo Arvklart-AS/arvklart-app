@@ -35,3 +35,30 @@ export function checkoutReturn(search) {
   if (!['fullfort', 'avbrutt'].includes(status) || !order || !/^[0-9a-f-]{36}$/i.test(order)) return null
   return { status, order }
 }
+
+// «Bestill her» på de offentlige sidene: et nytt bo kjøpes i appen, så den som ikke er innlogget går
+// først til innloggingen (/logg-inn?bestill=1). Ønsket huskes i localStorage, også om kontoen må
+// bekreftes fra e-post i en ny fane, og «Mine bo» åpner «Nytt bo» (/app?nytt=1) når brukeren er inne.
+// Selve kjøpet skjer som før: vilkårene godtas og Stripe Checkout åpnes derfra (estateCheckout.js).
+export const BESTILL_LOGIN = '/logg-inn?bestill=1'
+export const BESTILL_APP = '/app?nytt=1'
+const BESTILL_KEY = 'arvklart_bestill'
+const BESTILL_TTL = 24 * 3600 * 1000
+const lager = () => { try { return window.localStorage } catch { return null } }
+
+export function rememberOrderIntent(store = lager(), now = Date.now()) {
+  try { store?.setItem(BESTILL_KEY, String(now)) } catch { /* privat modus: flyten virker likevel med ?nytt=1 */ }
+}
+export function clearOrderIntent(store = lager()) {
+  try { store?.removeItem(BESTILL_KEY) } catch { /* privat modus */ }
+}
+// Leser og fjerner ønsket: sant bare én gang, og bare det siste døgnet
+export function takeOrderIntent(store = lager(), now = Date.now()) {
+  let v = null
+  try { v = store?.getItem(BESTILL_KEY) } catch { return false }
+  clearOrderIntent(store)
+  const t = Number(v)
+  return !!v && Number.isFinite(t) && now - t >= 0 && now - t < BESTILL_TTL
+}
+// ?bestill=1 (innloggingen) eller ?nytt=1 (Mine bo)
+export const hasOrderParam = (search, name) => new URLSearchParams(search || '').get(name) === '1'

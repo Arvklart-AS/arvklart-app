@@ -253,14 +253,14 @@ export default function GuidePage({ standalone = false, session = null, onToast 
   const visTilbake = !(inline && !session)
   const enMerknad = isEn() && !GUIDE_EN
   const bar = (visTilbake || busy || enMerknad) ? (
-      <div style={{ padding: '12px 20px', background: '#F5F2EB', borderBottom: '1px solid #CFC8BA', display: 'flex', alignItems: 'center', gap: '12px' }}>
+      <div style={{ padding: '12px 20px', background: '#F7F6EF', borderBottom: '1px solid rgba(42, 29, 20, 0.16)', display: 'flex', alignItems: 'center', gap: '12px' }}>
         {visTilbake && (
-          <button onClick={goBack} style={{ background: 'none', border: 'none', color: '#575B5E', cursor: 'pointer', fontSize: '0.875rem', fontFamily: 'Karla, sans-serif' }}>
+          <button onClick={goBack} style={{ background: 'none', border: 'none', color: '#4F463A', cursor: 'pointer', fontSize: '0.875rem', fontFamily: 'Karla, sans-serif' }}>
             {id ? L('← Tilbake til boet', '← Back to the estate') : L('← Tilbake til hjemmesiden', '← Back to the home page')}
           </button>
         )}
-        {busy && <span style={{ fontSize: '0.8125rem', color: '#2F4A43', fontFamily: 'Karla, sans-serif' }}>{L('Lagrer i boet …', 'Saving to the estate …')}</span>}
-        {enMerknad && <span style={{ fontSize: '0.8125rem', color: '#575B5E', fontFamily: 'Karla, sans-serif', marginLeft: visTilbake ? 'auto' : 0 }}>The inheritance guide follows Norwegian law and is only available in Norwegian.</span>}
+        {busy && <span style={{ fontSize: '0.8125rem', color: '#2F573E', fontFamily: 'Karla, sans-serif' }}>{L('Lagrer i boet …', 'Saving to the estate …')}</span>}
+        {enMerknad && <span style={{ fontSize: '0.8125rem', color: '#4F463A', fontFamily: 'Karla, sans-serif', marginLeft: visTilbake ? 'auto' : 0 }}>The inheritance guide follows Norwegian law and is only available in Norwegian.</span>}
       </div>
   ) : null
   const modals = (
@@ -289,7 +289,7 @@ export default function GuidePage({ standalone = false, session = null, onToast 
       {!session && (
         <div className={`ak${hydrated ? ' ak-js' : ''}`} lang={isEn() ? 'en' : 'nb'}>
           <a className="skip" href="#veiviser">{L('Hopp til veiviseren', 'Skip to the guide')}</a>
-          <SiteHeader demo={demo} current="/veiviser" />
+          <SiteHeader demo={demo} current="/veiviser" fylt />
         </div>
       )}
       {bar}
@@ -315,8 +315,8 @@ export default function GuidePage({ standalone = false, session = null, onToast 
 
 // ── Dialoger ─────────────────────────────────────────────────
 const font = 'Karla, sans-serif'
-const inputStyle = { width: '100%', padding: '11px 14px', border: '1px solid #575B5E', borderRadius: '8px', fontSize: '0.9375rem', background: '#F5F2EB', color: '#1F2326', fontFamily: font, boxSizing: 'border-box' }
-const labelStyle = { display: 'block', fontSize: '0.8125rem', color: '#1F2326', marginBottom: '6px' }
+const inputStyle = { width: '100%', padding: '11px 14px', border: '1px solid #4F463A', borderRadius: '0', fontSize: '0.9375rem', background: '#F7F6EF', color: '#2A1D14', fontFamily: font, boxSizing: 'border-box' }
+const labelStyle = { display: 'block', fontSize: '0.8125rem', color: '#2A1D14', marginBottom: '6px' }
 
 function Overlay({ title, intro, onClose, children }) {
   const boxRef = useRef(null)
@@ -333,12 +333,12 @@ function Overlay({ title, intro, onClose, children }) {
   return (
     <div role="dialog" aria-modal="true" aria-label={title} onClick={e => { if (e.target === e.currentTarget) onClose() }}
       style={{ position: 'fixed', inset: 0, background: 'rgba(58,47,38,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px', zIndex: 1000, fontFamily: font }}>
-      <div ref={boxRef} tabIndex={-1} style={{ background: '#fff', borderRadius: '14px', padding: '28px', width: '100%', maxWidth: '440px', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 12px 48px rgba(0,0,0,0.18)', boxSizing: 'border-box' }}>
+      <div ref={boxRef} tabIndex={-1} style={{ background: '#fff', borderRadius: '0', padding: '28px', width: '100%', maxWidth: '440px', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 12px 48px rgba(0,0,0,0.18)', boxSizing: 'border-box' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', marginBottom: '8px' }}>
-          <h2 style={{ fontFamily: "'Fraunces', serif", fontSize: '1.375rem', fontWeight: '400', color: '#1F2326', margin: 0 }}>{title}</h2>
-          <button onClick={onClose} data-close aria-label={L('Lukk', 'Close')} style={{ background: 'none', border: 'none', fontSize: '1.375rem', lineHeight: 1, color: '#575B5E', cursor: 'pointer' }}>×</button>
+          <h2 style={{ fontFamily: "'Bodoni Moda', 'Times New Roman', serif", fontSize: '1.375rem', fontWeight: '400', color: '#2A1D14', margin: 0 }}>{title}</h2>
+          <button onClick={onClose} data-close aria-label={L('Lukk', 'Close')} style={{ background: 'none', border: 'none', fontSize: '1.375rem', lineHeight: 1, color: '#4F463A', cursor: 'pointer' }}>×</button>
         </div>
-        {intro && <p style={{ fontSize: '0.875rem', color: '#575B5E', lineHeight: 1.6, margin: '0 0 20px' }}>{intro}</p>}
+        {intro && <p style={{ fontSize: '0.875rem', color: '#4F463A', lineHeight: 1.6, margin: '0 0 20px' }}>{intro}</p>}
         {children}
       </div>
     </div>
@@ -347,7 +347,7 @@ function Overlay({ title, intro, onClose, children }) {
 
 function PrimaryButton({ children, disabled, onClick }) {
   return (
-    <button onClick={onClick} disabled={disabled} style={{ width: '100%', padding: '13px', background: disabled ? '#CFC8BA' : '#2F4A43', color: '#F5F2EB', border: 'none', borderRadius: '8px', cursor: disabled ? 'not-allowed' : 'pointer', fontSize: '0.9375rem', fontFamily: font }}>
+    <button onClick={onClick} disabled={disabled} style={{ width: '100%', padding: '13px', background: disabled ? '#D9DCCB' : '#24392A', color: '#F4F2EB', border: 'none', borderRadius: '0', cursor: disabled ? 'not-allowed' : 'pointer', fontSize: '0.9375rem', fontFamily: font }}>
       {children}
     </button>
   )
@@ -420,14 +420,14 @@ function AuthModal({ startInLogin, request, onClose }) {
       )}
       onClose={close}>
       {info ? (
-        <p style={{ background: '#EAE5DA', color: '#2F4A43', padding: '14px', borderRadius: '8px', fontSize: '0.875rem', lineHeight: 1.6 }}>{info}</p>
+        <p style={{ background: '#E2EACD', color: '#2F573E', padding: '14px', borderRadius: '0', fontSize: '0.875rem', lineHeight: 1.6 }}>{info}</p>
       ) : (
         <>
-          <div style={{ display: 'flex', background: '#EAE5DA', borderRadius: '8px', padding: '4px', marginBottom: '20px' }}>
+          <div style={{ display: 'flex', background: '#E2EACD', borderRadius: '0', padding: '4px', marginBottom: '20px' }}>
             {[['signup', L('Ny bruker', 'New user')], ['login', L('Har bruker', 'Have an account')]].map(([m, l]) => (
               <button key={m} onClick={() => { setMode(m); setError(null) }} style={{
-                flex: 1, padding: '9px', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '0.875rem', fontFamily: font,
-                background: mode === m ? '#fff' : 'transparent', color: mode === m ? '#1F2326' : '#575B5E',
+                flex: 1, padding: '9px', border: 'none', borderRadius: '0', cursor: 'pointer', fontSize: '0.875rem', fontFamily: font,
+                background: mode === m ? '#fff' : 'transparent', color: mode === m ? '#2A1D14' : '#4F463A',
                 boxShadow: mode === m ? '0 1px 4px rgba(0,0,0,0.08)' : 'none',
               }}>{l}</button>
             ))}
@@ -444,15 +444,15 @@ function AuthModal({ startInLogin, request, onClose }) {
                 autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} placeholder={mode === 'signup' ? L('Minst 6 tegn', 'At least 6 characters') : ''} style={inputStyle} /></div>
             <div><label style={labelStyle} htmlFor="wz-estate">{L('Navn på boet', 'Estate name')}</label>
               <input id="wz-estate" value={estateName} onChange={e => setEstateName(e.target.value)} onKeyDown={onKey} maxLength={200} placeholder={L('f.eks. Boet etter Kari Hansen', 'e.g. The estate of Jane Smith')} style={inputStyle} />
-              <p style={{ fontSize: '0.75rem', color: '#575B5E', margin: '6px 0 0' }}>{L('Du kan endre navnet senere.', 'You can change the name later.')}</p></div>
+              <p style={{ fontSize: '0.75rem', color: '#4F463A', margin: '6px 0 0' }}>{L('Du kan endre navnet senere.', 'You can change the name later.')}</p></div>
           </div>
           {error && <p role="alert" style={{ color: '#9A3B2E', fontSize: '0.875rem', margin: '0 0 14px' }}>{error}</p>}
           <PrimaryButton onClick={submit} disabled={!canSubmit || loading}>
             {loading ? L('Vent litt …', 'Please wait …') : mode === 'signup' ? L('Opprett bruker og lagre', 'Create account and save') : L('Logg inn og lagre', 'Log in and save')}
           </PrimaryButton>
           {mode === 'signup' && (
-            <p style={{ textAlign: 'center', marginTop: '12px', fontSize: '0.75rem', color: '#575B5E', lineHeight: 1.6 }}>
-              {L('Ved å opprette bruker godtar du våre', 'By creating an account you accept our')} <a href="/personvern" target="_blank" rel="noopener noreferrer" style={{ color: '#2F4A43' }}>{L('vilkår og personvernerklæring', 'terms and privacy policy')}</a>.
+            <p style={{ textAlign: 'center', marginTop: '12px', fontSize: '0.75rem', color: '#4F463A', lineHeight: 1.6 }}>
+              {L('Ved å opprette bruker godtar du våre', 'By creating an account you accept our')} <a href="/personvern" target="_blank" rel="noopener noreferrer" style={{ color: '#2F573E' }}>{L('vilkår og personvernerklæring', 'terms and privacy policy')}</a>.
             </p>
           )}
         </>
@@ -475,12 +475,12 @@ function ChooseEstateModal({ userId, busy, initialName, onClose, onChoose, onCre
         'Choose which estate to save the result in, or create a new one. Heirs and steps from the guide are added – what you entered yourself is not changed.',
       )}
       onClose={onClose}>
-      {estates === null ? <p style={{ color: '#575B5E', fontSize: '0.875rem' }}>{L('Laster …', 'Loading …')}</p> : (
+      {estates === null ? <p style={{ color: '#4F463A', fontSize: '0.875rem' }}>{L('Laster …', 'Loading …')}</p> : (
         <>
           {estates.length > 0 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '20px' }}>
               {estates.map(e => (
-                <button key={e.id} disabled={busy} onClick={() => onChoose(e.id, e.name)} style={{ textAlign: 'left', padding: '13px 14px', background: '#F5F2EB', border: '1px solid #CFC8BA', borderRadius: '8px', cursor: 'pointer', fontSize: '0.9375rem', color: '#1F2326', fontFamily: font }}>
+                <button key={e.id} disabled={busy} onClick={() => onChoose(e.id, e.name)} style={{ textAlign: 'left', padding: '13px 14px', background: '#F7F6EF', border: '1px solid rgba(42, 29, 20, 0.16)', borderRadius: '0', cursor: 'pointer', fontSize: '0.9375rem', color: '#2A1D14', fontFamily: font }}>
                   {e.name}
                 </button>
               ))}
@@ -488,12 +488,12 @@ function ChooseEstateModal({ userId, busy, initialName, onClose, onChoose, onCre
           )}
           <label style={labelStyle} htmlFor="wz-new-estate">{estates.length ? L('Eller opprett et nytt bo', 'Or create a new estate') : L('Navn på det nye boet', 'Name of the new estate')}</label>
           <input id="wz-new-estate" value={name} onChange={e => setName(e.target.value)} maxLength={200} style={{ ...inputStyle, marginBottom: '10px' }} />
-          <p style={{ fontSize: '0.8125rem', color: '#575B5E', lineHeight: 1.6, margin: '0 0 12px' }}>
+          <p style={{ fontSize: '0.8125rem', color: '#4F463A', lineHeight: 1.6, margin: '0 0 12px' }}>
             {L(`Et nytt bo koster ${estatePrice()} (engangsbeløp), betalt hos Stripe.`, `A new estate costs ${estatePrice()} (one-off payment), paid with Stripe.`)}
           </p>
-          <label style={{ display: 'flex', gap: '10px', alignItems: 'flex-start', fontSize: '0.8125rem', color: '#1F2326', lineHeight: 1.5, margin: '0 0 14px', cursor: 'pointer' }}>
-            <input type="checkbox" checked={accepted} onChange={e => setAccepted(e.target.checked)} style={{ marginTop: '3px', accentColor: '#2F4A43', width: '16px', height: '16px', flexShrink: 0 }} />
-            <span>{L('Jeg godtar', 'I accept the')} <a href="/personvern#vilkar" target="_blank" rel="noopener noreferrer" style={{ color: '#2F4A43' }}>{L('vilkårene', 'terms')}</a>{L(', og ber om at boet opprettes straks etter betalingen.', ', and ask for the estate to be created right after the payment.')}</span>
+          <label style={{ display: 'flex', gap: '10px', alignItems: 'flex-start', fontSize: '0.8125rem', color: '#2A1D14', lineHeight: 1.5, margin: '0 0 14px', cursor: 'pointer' }}>
+            <input type="checkbox" checked={accepted} onChange={e => setAccepted(e.target.checked)} style={{ marginTop: '3px', accentColor: '#24392A', width: '16px', height: '16px', flexShrink: 0 }} />
+            <span>{L('Jeg godtar', 'I accept the')} <a href="/personvern#vilkar" target="_blank" rel="noopener noreferrer" style={{ color: '#2F573E' }}>{L('vilkårene', 'terms')}</a>{L(', og ber om at boet opprettes straks etter betalingen.', ', and ask for the estate to be created right after the payment.')}</span>
           </label>
           <PrimaryButton disabled={!name.trim() || !accepted || busy} onClick={() => onCreate(name.trim())}>{busy ? L('Går til betaling …', 'Going to payment …') : L(`Gå til betaling (${estatePrice()})`, `Go to payment (${estatePrice()})`)}</PrimaryButton>
         </>

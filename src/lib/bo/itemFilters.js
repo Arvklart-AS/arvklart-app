@@ -7,9 +7,15 @@ import { L } from '../oversettelse/lang.js'
 
 const wantedBy = (item, userId) => !!item.interests?.some(x => x.user_id === userId)
 
-// Rekkefølgen er rekkefølgen i nedtrekkslisten. key er verdien i adressen.
+// Ikke tildelt, og du har verken sagt «vil ha» eller «nei takk» (passes: alle «nei takk» i boet)
+const waitingFor = (item, userId, passes = []) => item.status !== 'assigned' && !wantedBy(item, userId)
+  && !passes.some(p => p.item_id === item.id && p.user_id === userId)
+
+// Rekkefølgen er rekkefølgen i nedtrekkslisten. key er verdien i adressen. «Venter på deg», «Alle» og
+// «Mine ønsker» er fanene i gjenstandslisten; resten velges i listen ved siden av.
 export const ITEM_FILTERS = [
   { key: 'alle', label: () => L('Alle gjenstander', 'All items'), test: () => true },
+  { key: 'venter', label: () => L('Venter på deg', 'Waiting for you'), test: waitingFor },
   { key: 'mine', label: () => L('Mine ønsker', 'My wishes'), test: (i, userId) => wantedBy(i, userId) },
   { key: 'ettertraktede', label: () => L('Ettertraktede', 'Contested'), test: i => isContested(i) },
   { key: 'noen-vil-ha', label: () => L('Noen vil ha', 'Wanted'), test: i => (i.interests?.length || 0) > 0 },
@@ -29,13 +35,13 @@ export const matchesSearch = (item, query) => {
 }
 
 // Gjenstandene som passer valget. category er en kategori-id eller 'alle'.
-export function filterItems(items, { vis, category = 'alle', query = '' }, userId) {
+export function filterItems(items, { vis, category = 'alle', query = '' }, userId, passes = []) {
   const f = filterByKey(vis)
-  return items.filter(i => f.test(i, userId)
+  return items.filter(i => f.test(i, userId, passes)
     && (category === 'alle' || i.category_id === category)
     && matchesSearch(i, query))
 }
 
 // Antall gjenstander per filter (uten kategori og søk), til nedtrekkslisten
-export const filterCounts = (items, userId) =>
-  Object.fromEntries(ITEM_FILTERS.map(f => [f.key, items.filter(i => f.test(i, userId)).length]))
+export const filterCounts = (items, userId, passes = []) =>
+  Object.fromEntries(ITEM_FILTERS.map(f => [f.key, items.filter(i => f.test(i, userId, passes)).length]))
