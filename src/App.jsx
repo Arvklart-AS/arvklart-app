@@ -28,7 +28,7 @@ import { L } from './lib/oversettelse/lang'
 import RouteMeta from './seo/RouteMeta'
 import { APP_HOME, HOME, LANDING_STATE } from './lib/navigasjon/routes'
 import AnalyticsConsent from './components/felles/AnalyticsConsent'
-import { isLightAppPath, appBaseCss } from './lib/utseende/estateTheme'
+import { isLightAppPath, hasSiteHeader, appBaseCss } from './lib/utseende/estateTheme'
 // Den innloggede appen lastes ved behov; offentlige sider over er i hovedfilen (forhåndsrendres og hydreres)
 import {
   ProfileSetupPage, EstatesPage, EstatePage, EstateItemsPage, ItemDetailPage, AddItemPage, AddItemsPage, EditItemPage, AdminPage,
@@ -190,6 +190,7 @@ export default function App({ prerendered = false }) {
 
   const p = { session, profile, onToast: showToast, isDemo }
   const lightPage = isLightAppPath(pathname)
+  const siteHeader = hasSiteHeader(pathname)
   // Demokontoen skal bare se og prøve fordelingen, ikke endre boet eller kontoen
   const notForDemo = (element) => (isDemo ? <Navigate to={APP_HOME} replace /> : element)
   const demoHome = demoEstateId ? <Navigate to={`/estate/${demoEstateId}`} replace /> : <EstatesPage {...p} />
@@ -206,10 +207,12 @@ export default function App({ prerendered = false }) {
         <VeiviserHostGuard />
         {/* Innlogget: aldri statistikk; lastet fra en offentlig side, lastes siden på nytt uten */}
         <AnalyticsConsent loggedIn />
-        <Suspense fallback={<div style={{ height: '52px', background: '#1B3527' }} />}>
-          <TopBar profile={profile} session={session} />
-          {isDemo && <DemoBanner />}
-        </Suspense>
+        {!siteHeader && (
+          <Suspense fallback={<div style={{ height: '52px', background: '#1B3527' }} />}>
+            <TopBar profile={profile} session={session} />
+            {isDemo && <DemoBanner />}
+          </Suspense>
+        )}
         <Toasts success={toast} errors={errors} onDismiss={dismissError} />
         {!isDemo && <FeedbackWidget session={session} onToast={showToast} />}
         <div className={lightPage ? undefined : 'a-innhold'}>
@@ -221,8 +224,8 @@ export default function App({ prerendered = false }) {
           <Route path={HOME} element={<LoggedInRoot onToast={showToast} />} />
           <Route path={APP_HOME} element={isDemo ? demoHome : <EstatesPage {...p} />} />
           <Route path="/home" element={<Navigate to={HOME} replace state={LANDING_STATE} />} />
-          {/* Offentlige sider er åpne også for innloggede. Da ligger menyen i TopBar, så sidens
-              egen header er skjult (loggedIn) og demoknappen går til «Mine bo». */}
+          {/* Offentlige sider er åpne også for innloggede, med sidens egen meny øverst i stedet for TopBar
+              (hasSiteHeader). «Mine bo» der fører tilbake til appen. */}
           <Route path="/kontakt" element={<ContactPage loggedIn />} />
           <Route path="/slik-fungerer-det" element={<HowItWorksPage loggedIn />} />
           <Route path="/om-oss" element={<AboutPage loggedIn />} />

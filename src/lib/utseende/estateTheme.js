@@ -28,6 +28,9 @@ export const isLightAppPath = pathname =>
   pathname === '/' || /^\/(veiviser|personvern|kontakt|guider|join|nytt-passord|founder|home|slik-fungerer-det|om-oss)(\/|$)/.test(pathname) ||
   /^\/estate\/[^/]+\/guide\/?$/.test(pathname)
 
+// Markedssidene har sin egen header med menyen øverst (SiteLayout.jsx), også for innloggede. TopBar vises ikke der.
+export const hasSiteHeader = pathname => /^\/(slik-fungerer-det|om-oss|kontakt)?\/?$/.test(pathname)
+
 // Grunnen for appen: Bodoni Moda fra /fonter (som src/nettsted/site.css), silkebakgrunnen, blekk som tekst,
 // fokusring i smaragd og rullemarg under det faste toppfeltet. Resten står i appCss.js.
 export const appBaseCss = `

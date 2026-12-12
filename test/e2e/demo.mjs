@@ -2,7 +2,7 @@
 // banneret, og at utlogging fra demoen bare gjelder denne nettleseren. Alle besøkende deler demokontoen, så global
 // utlogging ville kastet ut alle andre. Vanlige brukere logges ut globalt som før. Kjøres av test/e2e/run.sh.
 import { readFileSync } from 'node:fs'
-import { BASE, EST, UID, FIXTURES, launch, checker, assert, DEMO, demoBanner } from './fixtures.mjs'
+import { BASE, EST, UID, FIXTURES, launch, checker, assert, sessionFor, DEMO, demoBanner } from './fixtures.mjs'
 
 const browser = await launch()
 const results = []
@@ -43,6 +43,23 @@ await check('Vanlig bruker med «merke» i user_metadata er ikke demo (ingen dem
   await page.waitForTimeout(300)
   assert(await demoBanner(page).count() === 0, 'demobanneret vises for en vanlig bruker')
 }, { email: 'eva@test.no', meta: { user_metadata: { arvklart_demo: 'mona' } } })
+
+// Demokontoen har sin egen id, så appen ser at det er en annen bruker enn den som var innlogget
+const MONA_ID = '11111111-0000-0000-0000-0000000000d1'
+await check('Innlogget med egen konto: «Prøv demo» øverst på siden åpner demo-boet etter bekreftelse', async page => {
+  const demo = sessionFor(DEMO.email, DEMO.meta, MONA_ID)
+  await page.route('https://test.supabase.co/functions/v1/demo-login', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: demo.access_token, refresh_token: 'r' }) }))
+  await page.route('https://test.supabase.co/auth/v1/user', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(demo.user) }))
+  await page.goto(`${BASE}/om-oss`)
+  await page.locator('.ak.ak--innlogget').waitFor()
+  page.once('dialog', d => d.accept())
+  await page.locator('.hdr').getByRole('link', { name: 'Prøv demo' }).click()
+  await page.waitForURL(`${BASE}/estate/${EST}`, { timeout: 15000 })
+  await demoBanner(page).waitFor()
+}, { fixtures: {
+  profiles: [...FIXTURES.profiles, { ...FIXTURES.profiles[0], user_id: MONA_ID, display_name: 'Mona Hansen-Dahl' }],
+  estate_members: [...FIXTURES.estate_members, { ...FIXTURES.estate_members[0], user_id: MONA_ID }],
+} })
 
 await check('Demo: «Avslutt demo og gå til hjemmesiden» logger bare ut denne nettleseren (scope=local)', async page => {
   const scopes = logoutScopes(page)

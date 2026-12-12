@@ -6,11 +6,14 @@ import { L } from '../../lib/oversettelse/lang'
 // /om-oss — teamet bak Arvklart (designdemo v4): mørk sidetopp med hvordan det begynte, og de fire
 // med portrett, navn og arbeidsområde. Titlene beskriver arbeidsområder, ikke formelle
 // ansvarsområder.
+//
+// Portrettene ligger i flere bredder (public/nettsted/t-<navn>-<bredde>.webp). Den største er originalens
+// fulle oppløsning, og nettleseren velger den som er skarp på skjermen (srcSet/sizes).
 const FOLK = () => [
-  { bilde: '/nettsted/t-bard.webp', navn: 'Bård Jakobsen Rinnan', rolle: L('CEO | Produkt og marked', 'CEO | Product and Marketing') },
-  { bilde: '/nettsted/t-andrea.webp', navn: 'Andrea Hufthammer Vik', rolle: L('COO | Drift og fremdrift', 'COO | Operations and Delivery') },
-  { bilde: '/nettsted/t-orjan.webp', navn: 'Ørjan Westre', rolle: L('Teknologi og økonomi', 'Technology and Finance') },
-  { bilde: '/nettsted/t-julie.webp', navn: 'Julie Tvedt', rolle: L('Brukeropplevelse og piloter', 'User Experience and Pilots') },
+  { bilder: [['/nettsted/t-bard-640.webp', 640], ['/nettsted/t-bard-1080.webp', 1080], ['/nettsted/t-bard-1638.webp', 1638]], navn: 'Bård Jakobsen Rinnan', rolle: L('CEO | Produkt og marked', 'CEO | Product and Marketing') },
+  { bilder: [['/nettsted/t-andrea-640.webp', 640], ['/nettsted/t-andrea-1080.webp', 1080], ['/nettsted/t-andrea-1638.webp', 1638]], navn: 'Andrea Hufthammer Vik', rolle: L('COO | Drift og fremdrift', 'COO | Operations and Delivery') },
+  { bilder: [['/nettsted/t-orjan-640.webp', 640], ['/nettsted/t-orjan-1080.webp', 1080], ['/nettsted/t-orjan-1638.webp', 1638]], navn: 'Ørjan Westre', rolle: L('Teknologi og økonomi', 'Technology and Finance') },
+  { bilder: [['/nettsted/t-julie-640.webp', 640], ['/nettsted/t-julie-942.webp', 942]], navn: 'Julie Tvedt', rolle: L('Brukeropplevelse og piloter', 'User Experience and Pilots') },
 ]
 
 export default function AboutPage({ loggedIn = false }) {
@@ -32,7 +35,8 @@ export default function AboutPage({ loggedIn = false }) {
             {FOLK().map(p => (
               <li className="kort" key={p.navn}>
                 <div className="kort__bilde">
-                  <img src={p.bilde} width="460" height="575" loading="lazy" decoding="async"
+                  <img src={p.bilder[0][0]} srcSet={p.bilder.map(([fil, bredde]) => `${fil} ${bredde}w`).join(', ')}
+                    sizes="(max-width: 980px) 50vw, 280px" width="640" height="800" loading="lazy" decoding="async"
                     alt={L(`Portrett av ${p.navn}, en av de fire bak Arvklart.`, `Portrait of ${p.navn}, one of the four behind Arvklart.`)} />
                 </div>
                 <h3>{p.navn}</h3>

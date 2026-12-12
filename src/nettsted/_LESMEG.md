@@ -4,11 +4,11 @@ Layout, seksjoner og CSS for de fire offentlige markedssidene (`/`, `/slik-funge
 etter «designdemo v4» (desember 2026). Sidene selv ligger i `src/pages/offentlig/`. All CSS står i `site.css` og
 gjelder bare inne i rotklassen `.ak`. Bakgrunnen står i `docs/ny-offentlig-nettside.md`.
 
-- `SiteLayout.jsx` – rammen: header (`SiteHeader`, brukes også av veiviseren) med «Bestill her» og «Prøv demo», bunntekst, og pausen for bevegelse (`usePausedMotion`)
+- `SiteLayout.jsx` – rammen: header (`SiteHeader`, brukes også av veiviseren) med «Bestill her» og «Prøv demo», og bunntekst. Innloggede får samme meny, med «Mine bo» i stedet for «Logg inn»
 - `PageHero.jsx` – den mørke sidetoppen på undersidene, med brødsmule
 - `Signature.jsx` – filmen på forsiden: tegnet stillbilde og «Se video»
 - `FilmDialog.jsx` – dialogen filmene spilles i (forsiden og «Slik fungerer det»)
-- `Rotator.jsx` – ordskiftet i overskriften, og pauseknappen
+- `Rotator.jsx` – ordskiftet i overskriften (én runde, ferdig innen fem sekunder)
 - `Faq.jsx` – spørsmål og svar
 - `icons.jsx` – ikonene
 - `useDemo.js` – «Prøv demo»; `useBestill.js` – «Bestill her» (innlogging, så «Nytt bo» og betaling); `useHydrated.js` – sant når React har tatt over

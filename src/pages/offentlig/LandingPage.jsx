@@ -1,7 +1,7 @@
-import SiteLayout, { BestillCta, DemoCta, DemoError, usePausedMotion } from '../../nettsted/SiteLayout'
+import SiteLayout, { BestillCta, DemoCta, DemoError } from '../../nettsted/SiteLayout'
 import useDemo from '../../nettsted/useDemo'
 import useBestill from '../../nettsted/useBestill'
-import Rotator, { RotatorPause } from '../../nettsted/Rotator'
+import Rotator from '../../nettsted/Rotator'
 import Signature from '../../nettsted/Signature'
 import Faq from '../../nettsted/Faq'
 import { Check } from '../../nettsted/icons'
@@ -17,19 +17,17 @@ import { estatePrice } from '../../lib/betaling/checkoutFlow'
 // som headeren følger når siden rulles.
 //
 // Innlogget vises forsiden bare når appen ber om den («Tilbake til hjemmesiden», LANDING_STATE).
-// Da ligger menyen i TopBar, så sidens egen header er skjult, og demoknappen går til «Mine bo».
+// Menyen øverst er den samme som for utloggede, med «Mine bo» i stedet for «Logg inn» (SiteLayout.jsx).
 
 export default function LandingPage({ loggedIn = false }) {
   const demo = useDemo({ loggedIn })
   const bestill = useBestill({ loggedIn })
-  // WCAG 2.2.2: ordskiftet og silkefoldene kan stanses. Se src/nettsted/Rotator.jsx.
-  const [paused, togglePaused] = usePausedMotion()
 
   return (
-    <SiteLayout current={HOME} demo={demo} loggedIn={loggedIn} paused={paused}>
+    <SiteLayout current={HOME} demo={demo} loggedIn={loggedIn}>
 
       {/* ====================== FØRSTE SKJERMBILDE ====================== */}
-      <section className="hero mork-mat levende kurve-bunn" id="top" data-tema="mork" aria-labelledby="h1">
+      <section className="hero mork-mat kurve-bunn" id="top" data-tema="mork" aria-labelledby="h1">
         <div className="wrap hero__in">
           <p className="over over--sentrert">{L(
             'Digitalt verktøy for fordeling av innbo og arvegjenstander',
@@ -39,7 +37,7 @@ export default function LandingPage({ loggedIn = false }) {
               Det tilgjengelige navnet er riktig uansett, men teksten leses også av søkemotorer. */}
           <h1 id="h1">
             <span className="ln">{L('Fordel', 'Divide')}</span>{' '}
-            <span className="ln ord"><Rotator paused={paused} /></span>{' '}
+            <span className="ln ord"><Rotator /></span>{' '}
             <span className="ln">{L('med én felles oversikt', 'with one shared overview')}</span>
           </h1>
           <p className="hero__p">{L(
@@ -55,7 +53,6 @@ export default function LandingPage({ loggedIn = false }) {
           <div className="hero__mikro">
             <span><Check />{L('Ingen registrering. Du utforsker et eksempelbo.', 'No sign-up. You explore an example estate.')}</span>
             <span><Check />{L(`Eget bo: ${estatePrice()}, engangsbeløp`, `Your own estate: ${estatePrice()}, one-off payment`)}</span>
-            <RotatorPause paused={paused} onToggle={togglePaused} />
           </div>
         </div>
       </section>
@@ -96,7 +93,7 @@ export default function LandingPage({ loggedIn = false }) {
       {/* ============ VEIVISEREN ============
           Ikke id="veiviser": det er veiviseren selv (main#veiviser), som blir liggende skjult i siden når man går
           fra /veiviser hit, og CSS-en dens gjelder alt med den id-en (src/seo/veiviserHost.js) */}
-      <section className="sek vei mork-mat levende kurve-begge" id="om-veiviseren" data-tema="mork" aria-labelledby="h2-vei">
+      <section className="sek vei mork-mat kurve-begge" id="om-veiviseren" data-tema="mork" aria-labelledby="h2-vei">
         <div className="wrap vei__in">
           <figure className="vei__fig">
             {/* Telefonen er tegnet etter veiviserens inngang i demoen, ikke et skjermbilde */}

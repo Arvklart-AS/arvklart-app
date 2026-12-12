@@ -5,9 +5,10 @@ import { HOME } from '../lib/navigasjon/routes'
 // Mørk smaragdsilke med brødsmule, overlinje, overskrift og ingress, og en myk kurve ned mot den
 // lyse delen under. Lavere og venstrestilt, så besøkende ser med én gang at de står et annet sted
 // enn på forsiden. `children` kommer under ingressen (knapper, fakta, adressen på /kontakt).
-export default function PageHero({ crumb, overline, h1, lead, children }) {
+// `alene`: sidetoppen er hele siden (/kontakt). Da fyller den skjermen, uten kurve ned mot bunnteksten.
+export default function PageHero({ crumb, overline, h1, lead, alene = false, children }) {
   return (
-    <section className="side-topp silke kurve-bunn" data-tema="mork" aria-labelledby="h1">
+    <section className={`side-topp silke ${alene ? 'side-topp--alene' : 'kurve-bunn'}`} data-tema="mork" aria-labelledby="h1">
       <div className="wrap">
         <nav className="sti crumb" aria-label={L('Du er her', 'You are here')}>
           <a href={HOME}>{L('Forsiden', 'Home')}</a>{' '}

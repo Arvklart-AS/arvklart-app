@@ -2,10 +2,10 @@ import { useEffect, useRef } from 'react'
 import { L } from '../lib/oversettelse/lang'
 
 // ORDSKIFTET I OVERSKRIFTEN
-// Ett uttrykk tones rolig ut mens det neste tones inn (designdemo v4). Resten av overskriften står
-// helt stille.
+// Når siden åpnes, går overskriften én gang gjennom uttrykkene og ender på det første. Resten av
+// overskriften står helt stille.
 //
-// Tre ting er bevisst beholdt:
+// Fire ting er bevisst:
 //   1. Overskriften har én stabil tilgjengelig tekst. Uttrykkene er aria-hidden, og det første ligger
 //      som visuelt skjult tekst ved siden av. Da leses hele setningen én gang, og ordskiftet
 //      annonseres ikke på nytt ved hvert bytte.
@@ -13,92 +13,34 @@ import { L } from '../lib/oversettelse/lang'
 //      flytter seg når ordet skifter.
 //   3. Uten JavaScript og med «reduser bevegelse» står den komplette setningen statisk. Klassene
 //      settes bare her, i en effekt, så den forhåndsrendrede HTML-en er den statiske versjonen.
-//
-// WCAG 2.2.2 (nivå A): ordskiftet starter av seg selv og varer i mer enn fem sekunder, så det må
-// kunne stanses. RotatorPause under er den mekanismen. Den ligger i heroen, er synlig, har et
-// forståelig navn og sier hvilken tilstand den er i. Pausen stanser også de langsomme silkefoldene
-// i bakgrunnen (klassen «ak-pauset» på rotelementet, se SiteLayout.jsx). Ved «reduser bevegelse»
-// er det ingenting å stanse, og knappen skjules i CSS.
+//   4. WCAG 2.2.2 (nivå A): bevegelse som starter av seg selv og varer i mer enn fem sekunder, må kunne
+//      stanses. Ordskiftet er ferdig før det (siste bytte + toningen i site.css), så siden trenger
+//      ingen pauseknapp. Blir det lengre, eller går i løkke, må knappen tilbake.
 
 export const ORD = () => [
   L('arvegjenstandene', 'the belongings'),
   L('mormors servise', "grandma's china"),
   L('pappas platesamling', "dad's records"),
 ]
-const HVILE = 5000   // tiden et uttrykk blir stående før det neste tones inn
+const BYTTER = [1400, 2850, 4300]   // ms etter åpning: uttrykk 2, uttrykk 3 og tilbake til det første
 
-export default function Rotator({ heroId = 'top', paused = false }) {
+export default function Rotator() {
   const slot = useRef(null)
 
   useEffect(() => {
-    const el = slot.current
-    if (!el) return
-    const ord = [...el.querySelectorAll('.ordslot__i')]
-    if (ord.length < 2) return
-
-    const mindre = window.matchMedia('(prefers-reduced-motion: reduce)')
-    let i = ord.findIndex(e => e.classList.contains('aktiv'))
-    if (i < 0) i = 0
-    let timer = 0, synlig = true, iBildet = true
-
-    const kanGaa = () => !paused && !mindre.matches && synlig && iBildet
-    const stopp = () => { if (timer) { clearTimeout(timer); timer = 0 } }
-
-    const skift = () => {
-      const n = (i + 1) % ord.length
-      ord[i].classList.remove('aktiv')
+    const ord = [...slot.current.querySelectorAll('.ordslot__i')]
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    ord[0].classList.add('aktiv')
+    const timere = BYTTER.map((ms, i) => setTimeout(() => {
+      ord.forEach(e => e.classList.remove('ut', 'aktiv'))
       ord[i].classList.add('ut')
-      ord[n].classList.remove('ut')
-      ord[n].classList.add('aktiv')
-      const forrige = ord[i]
-      setTimeout(() => forrige.classList.remove('ut'), 700)
-      i = n
-    }
-
-    const planlegg = () => {
-      stopp()
-      if (!kanGaa()) return
-      timer = setTimeout(() => { skift(); planlegg() }, HVILE)
-    }
-
-    const start = () => {
-      if (mindre.matches) {
-        // Tilbake til den statiske teksten. CSS gjør resten.
-        stopp()
-        ord.forEach(e => e.classList.remove('ut', 'aktiv'))
-        i = 0
-        return
-      }
-      // På pause blir uttrykket som står, stående – vi hopper ikke tilbake til det første
-      if (!ord[i].classList.contains('aktiv')) {
-        ord.forEach(e => e.classList.remove('ut', 'aktiv'))
-        ord[i].classList.add('aktiv')
-      }
-      planlegg()
-    }
-
-    const onVis = () => { synlig = !document.hidden; if (synlig) planlegg(); else stopp() }
-    document.addEventListener('visibilitychange', onVis)
-    mindre.addEventListener('change', start)
-
-    let io
-    const hero = document.getElementById(heroId)
-    if (hero && 'IntersectionObserver' in window) {
-      io = new IntersectionObserver(e => {
-        iBildet = e[0].isIntersecting
-        if (iBildet) planlegg(); else stopp()
-      })
-      io.observe(hero)
-    }
-
-    start()
+      ord[(i + 1) % ord.length].classList.add('aktiv')
+    }, ms))
     return () => {
-      stopp()
-      document.removeEventListener('visibilitychange', onVis)
-      mindre.removeEventListener('change', start)
-      io?.disconnect()
+      timere.forEach(clearTimeout)
+      ord.forEach(e => e.classList.remove('ut', 'aktiv'))
     }
-  }, [heroId, paused])
+  }, [])
 
   const ord = ORD()
   return (
@@ -108,21 +50,5 @@ export default function Rotator({ heroId = 'top', paused = false }) {
       </span>
       <span className="visuelt-skjult">{ord[0]}</span>
     </>
-  )
-}
-
-// Pause/start for ordskiftet og silkefoldene. Alltid i HTML-en, så heroen ikke flytter seg når
-// JavaScript tar over (CSS gjør den synlig først med «.ak-js», og skjuler den helt ved «reduser
-// bevegelse»).
-export function RotatorPause({ paused, onToggle }) {
-  return (
-    <button type="button" className="ordpause" onClick={onToggle} aria-pressed={paused}>
-      <span className="ordpause__i" aria-hidden="true">
-        {paused
-          ? <svg width="11" height="12" viewBox="0 0 11 12" fill="none"><path d="M1 1.2 10 6l-9 4.8V1.2Z" fill="currentColor" /></svg>
-          : <svg width="10" height="12" viewBox="0 0 10 12" fill="none"><rect x="0.5" y="1" width="3" height="10" rx="1" fill="currentColor" /><rect x="6.5" y="1" width="3" height="10" rx="1" fill="currentColor" /></svg>}
-      </span>
-      {paused ? L('Start ordskiftet', 'Resume the word animation') : L('Pause ordskiftet', 'Pause the word animation')}
-    </button>
   )
 }

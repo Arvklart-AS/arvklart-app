@@ -94,9 +94,8 @@ describe('demoinnholdet', () => {
   test('banneret sier hvem den besøkende er, og de offentlige sidene viser utgangspunktet, ikke en ferdig fordeling', () => {
     // Demobanneret står i toppmenyen (src/components/felles/TopBar.jsx)
     assert.match(read('src/components/felles/TopBar.jsx'), /Du er Mona, en av tre arvinger og administrator; Kari og Lars har allerede svart\./)
-    // Tallene om eksempelboet står to steder på de offentlige sidene og må stemme med demoen
+    // Tallene om eksempelboet på de offentlige sidene må stemme med demoen
     assert.match(read('src/pages/offentlig/HowItWorksPage.jsx'), /3 arvinger og 10 gjenstander/)
-    assert.match(read('src/pages/offentlig/ContactPage.jsx'), /tre arvinger og ti gjenstander/)
     // Forsiden og filmplakaten illustrerer demoen med tegninger. Teksten i dem skal ikke påstå en
     // ferdig fordeling, og ikke nevne noe nullstillingen fjerner eller som ikke finnes.
     for (const f of ['src/pages/offentlig/LandingPage.jsx', 'src/nettsted/Signature.jsx']) {

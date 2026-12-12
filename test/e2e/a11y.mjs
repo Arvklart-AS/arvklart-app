@@ -22,7 +22,7 @@ const PAGES = [
   { path: '/', ready: /Fra første bilde til dokumentert/, loggedIn: false }, // forsiden
   { path: '/slik-fungerer-det', ready: /Finn en fordeling/, loggedIn: false },
   { path: '/om-oss', ready: /Brukeropplevelse og piloter/, loggedIn: false },
-  { path: '/kontakt', ready: /Tre steder du finner svar/, loggedIn: false },
+  { path: '/kontakt', ready: /Send oss en melding/, loggedIn: false },
   { path: '/', ready: 'Testbo' },
   { path: `/estate/${EST}`, ready: 'Ditt neste steg' }, // oversikten
   { path: `/estate/${EST}/gjenstander?vis=alle`, ready: 'Gyngestol' }, // gjenstandslisten

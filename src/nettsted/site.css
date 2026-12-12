@@ -155,11 +155,6 @@
   linear-gradient(175deg,#1B3527 0%,#152C20 55%,#10251A 100%),
   #152C20}
 .ak .fot.mork-mat::before{opacity:.35}
-/* Foldene glir i 70 sekunder. Stanses med pauseknappen i heroen og ved «reduser bevegelse». */
-.ak .levende::before{will-change:transform;animation:ak-folder 70s ease-in-out infinite alternate}
-@keyframes ak-folder{from{transform:translate3d(-1.6%,-1.2%,0) rotate(-.7deg)}to{transform:translate3d(1.6%,1.2%,0) rotate(.7deg)}}
-.ak.ak-pauset .levende::before{animation-play-state:paused}
-
 /* ---- myke, asymmetriske overganger ----
    Den mørke seksjonen legges over naboen og maskeres med en bred kurve, så naboens lyse silke vises
    gjennom uten skjøt. Ingen animasjon, skygge eller glød. */
@@ -262,12 +257,13 @@
 .ak .hero h1 .ln{display:block}
 .ak .ord{color:var(--ordfarge)}
 /* Ordskiftet: uttrykkene ligger oppå hverandre i samme rute, så plassen til det lengste er reservert
-   og ingenting flytter seg. Uten JavaScript og ved «reduser bevegelse» står det første fast. */
+   og ingenting flytter seg. Siste bytte (Rotator.jsx) og toningen her er ferdige innen fem sekunder
+   (WCAG 2.2.2). Uten JavaScript og ved «reduser bevegelse» står det første fast. */
 .ak .ordslot{display:inline-grid;justify-items:center;vertical-align:top}
-.ak .ordslot__i{grid-area:1/1;white-space:nowrap;opacity:0;transform:translateY(.1em);transition:opacity .5s ease,transform .6s var(--myk)}
+.ak .ordslot__i{grid-area:1/1;white-space:nowrap;opacity:0;transform:translateY(.1em);transition:opacity .35s ease,transform .45s var(--myk)}
 .ak .ordslot__i:first-child,.ak-js .ordslot__i.aktiv{opacity:1;transform:none}
 .ak-js .ordslot__i:first-child:not(.aktiv){opacity:0;transform:translateY(.1em)}
-.ak-js .ordslot__i.aktiv{transition:opacity .8s ease .45s,transform 1s var(--myk) .45s}
+.ak-js .ordslot__i.aktiv{transition:opacity .5s ease .12s,transform .5s var(--myk) .12s}
 .ak-js .ordslot__i.ut{opacity:0;transform:translateY(-.06em)}
 .ak .hero__p{font-size:clamp(1.125rem,1.6vw,1.3125rem);line-height:1.6;color:var(--muted);max-width:34em;margin:0 auto}
 .ak .hero__knapper{display:flex;justify-content:center;align-items:center;gap:16px 20px;margin-top:40px;flex-wrap:wrap}
@@ -275,18 +271,6 @@
 .ak .hero__mikro{margin-top:30px;display:flex;justify-content:center;align-items:center;gap:8px 26px;flex-wrap:wrap;font-size:.9375rem;color:var(--muted)}
 .ak .hero__mikro > span{display:inline-flex;align-items:center;gap:9px}
 .ak .hero__mikro svg{color:var(--ikon);flex:none}
-
-/* ---- pause/start for ordskiftet og foldene (WCAG 2.2.2) ----
-   Alltid i HTML-en, så heroen ikke flytter seg når JavaScript tar over; synlig først med «.ak-js».
-   Ved «reduser bevegelse» er det ingenting å stanse, og knappen skjules. */
-.ak .ordpause{display:inline-flex;align-items:center;gap:9px;background:none;border:0;color:var(--muted);font:500 .9375rem var(--sans);cursor:pointer;min-height:44px;padding:0 4px;
-  text-decoration:underline;text-decoration-color:transparent;text-underline-offset:5px;transition:color .2s,text-decoration-color .2s;visibility:hidden}
-.ak-js .ordpause{visibility:visible}
-.ak .ordpause:hover{color:var(--ink);text-decoration-color:currentColor}
-.ak .ordpause__i{display:inline-flex}
-@media (prefers-reduced-motion: reduce){
-  .ak .ordpause{display:none}
-}
 
 /* ---- filmen ---- */
 .ak .film-sone{padding:calc(clamp(64px,8vw,112px) + var(--kurve)) 0 60px}
@@ -537,7 +521,7 @@
 
 /* ---- Om oss ---- */
 .ak .team{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px}
-.ak .kort__bilde{overflow:hidden;border-radius:8px;aspect-ratio:4/5;width:128px}
+.ak .kort__bilde{overflow:hidden;border-radius:8px;aspect-ratio:4/5}
 .ak .kort__bilde img{width:100%;height:100%;object-fit:cover}
 .ak .kort h3{font-size:1.3125rem;line-height:1.2;margin:16px 0 6px}
 .ak .kort p{margin:0;font-size:.9375rem;color:var(--muted)}
@@ -545,25 +529,12 @@
 .ak .om-team{padding-top:calc(var(--kurve) + 72px)}
 
 /* ---- Kontakt ---- */
-.ak .adr{margin-top:34px;display:flex;flex-direction:column;gap:8px}
-.ak .adr__e{font:400 clamp(1.625rem,3vw,2.375rem)/1.15 var(--serif);font-optical-sizing:none;color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:8px;text-decoration-color:var(--rule);width:fit-content}
+.ak .side-topp--alene{min-height:calc(100svh - 180px);display:flex;align-items:center;padding-bottom:96px;border-bottom:1px solid rgba(244,242,235,.12)}
+.ak .side-topp--alene > .wrap{width:100%}
+.ak .adr{margin-top:38px;display:flex;align-items:center;flex-wrap:wrap;gap:22px 34px}
+.ak .adr__e{font:400 clamp(1.375rem,2.4vw,1.75rem)/1.2 var(--serif);font-optical-sizing:none;color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:8px;text-decoration-color:var(--rule);padding:8px 0}
 .ak .adr__e:hover{text-decoration-color:var(--aksent)}
-.ak .adr__m{color:var(--muted);font-size:1rem}
-.ak .veier{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border-top:1px solid var(--rule);margin-top:44px}
-.ak .vei-valg{padding:32px clamp(0px,3vw,40px) 36px 0;display:flex;flex-direction:column;gap:14px}
-.ak .vei-valg + .vei-valg{padding-left:clamp(20px,3vw,40px);border-left:1px solid var(--rule)}
-.ak .vei-valg h3{font-size:clamp(1.5rem,2.3vw,1.875rem);line-height:1.15}
-.ak .vei-valg p{color:var(--muted);max-width:44ch}
-.ak .vei-valg ul{display:flex;flex-direction:column;gap:6px;margin:4px 0 6px}
-.ak .vei-valg li{position:relative;padding-left:22px;color:var(--ink)}
-.ak .vei-valg li::before{content:"";position:absolute;left:0;top:.75em;width:12px;height:1px;background:var(--aksent)}
-.ak .vei-valg .emne{font-size:.875rem;color:var(--muted)}
-.ak .merknad{margin-top:32px;padding-left:22px;border-left:2px solid var(--teak-m);color:var(--muted);max-width:60ch}
-.ak .foer{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:1px solid var(--rule);margin-top:36px}
-.ak .foer li{padding:28px 28px 30px 0;display:flex;flex-direction:column;gap:10px}
-.ak .foer li + li{padding-left:28px;border-left:1px solid var(--rule)}
-.ak .foer b{font:400 1.375rem/1.2 var(--serif);font-optical-sizing:none;font-weight:400}
-.ak .foer p{color:var(--muted);font-size:1rem}
+.ak .adr__m{color:var(--muted);font-size:1rem;margin-top:30px}
 
 /* ============================================================
    SMALE SKJERMER
@@ -576,12 +547,6 @@
   .ak .slik-kort__in{gap:20px}
   .ak .vei__fig{order:2}
   .ak .team{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .ak .foer{grid-template-columns:minmax(0,1fr)}
-  .ak .foer li,.ak .foer li + li{padding:22px 0;border-left:0;border-bottom:1px solid var(--rule)}
-}
-@media (max-width:760px){
-  .ak .veier{grid-template-columns:minmax(0,1fr)}
-  .ak .vei-valg,.ak .vei-valg + .vei-valg{padding:28px 0;border-left:0;border-bottom:1px solid var(--rule)}
 }
 @media (max-width:600px){
   .ak{font-size:1.0625rem;--sek-pad:68px}
@@ -609,6 +574,8 @@
   .ak .hero__knapper .btn--stor,.ak .cta__knapper .btn--stor{padding:0 22px;min-height:54px}
   .ak .hero .over::before{display:none}
   .ak .ingress{font-size:1.1875rem}
+  /* Teksten i rute 3 brytes på flere linjer her, så rute 4 må lenger ned for ikke å dekkes */
+  .ak .plk__p--4{top:33cqw}
   .ak .film__knapp{font-size:.9375rem;min-height:46px;gap:10px;padding:0 18px 0 5px;white-space:nowrap}
   .ak .film__ik{width:36px;height:36px}
   .ak .film__ik::after{left:14px;top:11px;border-left-width:11px;border-top-width:7px;border-bottom-width:7px}
@@ -626,21 +593,14 @@
   .ak .mk{padding:20px}
   .ak .mk__galleri{grid-template-columns:repeat(2,1fr)}
   .ak .mk__galleri > div:nth-child(3){display:none}
-  .ak .team{grid-template-columns:minmax(0,1fr);gap:18px}
-  .ak .kort{display:grid;grid-template-columns:76px 1fr;column-gap:18px;align-items:center}
-  .ak .kort__bilde{width:76px;grid-row:1/3}
-  .ak .kort h3{margin:0;font-size:1.1875rem;align-self:end}
-  .ak .kort p{align-self:start}
+  .ak .team{gap:30px 16px}
+  .ak .kort h3{font-size:1.1875rem;overflow-wrap:anywhere}
 }
 @media (max-width:370px){
   .ak .brand{width:104px}
   .ak .btn--sm{padding:0 15px}
   .ak .menu > summary{padding:0 12px}
 }
-
-/* Innlogget: appens toppfelt står over siden, så sidens egen header er skjult og toppen trenger mindre luft */
-.ak--innlogget .hero{min-height:calc(100svh - 52px);padding-top:72px}
-.ak--innlogget .side-topp{padding-top:72px}
 
 /* Bevegelse: ingen animasjon ved «reduser bevegelse» */
 @media (prefers-reduced-motion: reduce){

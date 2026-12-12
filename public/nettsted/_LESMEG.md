@@ -1,6 +1,6 @@
 # Bilder og film til markedssidene
 
-Portretter (`t-`), logomasken (`logo-maske.png`), silkebildet i sidetoppene (`silke.webp`), tre små bilder fra
+Portretter (`t-<navn>-<bredde>.webp`, den største i originalens oppløsning), logomasken (`logo-maske.png`), silkebildet i sidetoppene (`silke.webp`), tre små bilder fra
 eksempelboet til de tegnede produktvisningene (`plakat-maleri`, `plakat-vase`, `plakat-servise`) og produktfilmene
 med plakatbilder (`forsidefilm-{no,en}[-mobil]`, `produktvideo`). Brukes av `src/nettsted/` og sidene i
 `src/pages/offentlig/`.

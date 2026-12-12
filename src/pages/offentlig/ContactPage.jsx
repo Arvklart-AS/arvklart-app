@@ -4,133 +4,31 @@ import useDemo from '../../nettsted/useDemo'
 import { CONTACT_EMAIL } from '../../seo/pages'
 import { L, isEn } from '../../lib/oversettelse/lang'
 
-// /kontakt — én oppgave: å gjøre adressen umulig å overse. Derfor står e-postadressen stort i
-// sidetoppen, ikke som en linje nederst. Ingen skjema: vi har ikke mottaker eller behandlingsgrunnlag
-// for et, se docs/ny-offentlig-nettside.md.
+// /kontakt — én oppgave: å gjøre det enkelt å sende oss en melding. Derfor bare overskriften, én knapp som
+// åpner en ny e-post, og adressen som tekst for den som vil kopiere den. Ingen skjema: vi har ikke mottaker
+// eller behandlingsgrunnlag for et, se docs/ny-offentlig-nettside.md.
 //
-// Siden finnes ikke i designdemo v4. Den er laget i samme stil som «Om oss» og «Slik fungerer det»:
-// mørk sidetopp med brødsmule, deretter én lys del med de to grunnene til å skrive (uten bokser,
-// skilt med hårstreker) og tre steder å finne svar med en gang.
-//
-// Emnet i mailto-lenkene står på samme språk som siden, så svaret kommer med gjenkjennelig emne.
-
-const mail = (subject) => `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}`
-
-const VEIER = () => [
-  {
-    key: 'sporsmal',
-    who: ['koord', L('Spørsmål', 'Question')],
-    h: L('Still et spørsmål', 'Ask a question'),
-    d: L(
-      'Om hvordan noe fungerer, hva løsningen gjør og ikke gjør, eller om den passer i en situasjon som ligner deres.',
-      'About how something works, what the tool does and does not do, or whether it fits a situation like yours.',
-    ),
-    punkter: [
-      L('Hva familien må gjøre selv', 'What the family has to do itself'),
-      L('Hva dokumentasjonen fra Arvklart faktisk viser', 'What the documentation from Arvklart actually shows'),
-      L('Hvordan vi behandler opplysningene dere legger inn', 'How we handle the information you put in'),
-    ],
-    knapp: L('Still et spørsmål', 'Ask a question'),
-    emne: L('Spørsmål om Arvklart', 'Question about Arvklart'),
-  },
-  {
-    key: 'eget-bo',
-    who: ['arv', L('Eget bo', 'Your own estate')],
-    h: L('Meld interesse for å prøve Arvklart', 'Register interest in trying Arvklart'),
-    d: L(
-      'Skriv kort om situasjonen deres, så tar vi det derfra.',
-      'Write a few lines about your situation, and we will take it from there.',
-    ),
-    punkter: [
-      L('Omtrent hvor mange som skal dele', 'Roughly how many of you will be sharing'),
-      L('Omtrent når dere skal i gang', 'Roughly when you will start'),
-      L('Hva dere håper et verktøy kan hjelpe med', 'What you hope a tool can help with'),
-    ],
-    knapp: L('Meld interesse', 'Register interest'),
-    emne: L('Interesse for å prøve Arvklart', 'Interest in trying Arvklart'),
-  },
-]
-
+// Emnet i mailto-lenken står på samme språk som siden, så svaret kommer med gjenkjennelig emne.
 export default function ContactPage({ loggedIn = false }) {
   const demo = useDemo({ loggedIn })
+  const emne = encodeURIComponent(L('Melding til Arvklart', 'Message to Arvklart'))
 
   return (
     <SiteLayout current="/kontakt" demo={demo} loggedIn={loggedIn}>
-      <PageHero crumb={L('Kontakt', 'Contact')} overline={L('Kontakt', 'Contact')}
+      <PageHero alene crumb={L('Kontakt', 'Contact')} overline={L('Kontakt', 'Contact')}
         h1={L('Hva kan vi hjelpe deg med?', 'What can we help you with?')}
-        lead={L(
-          'Lurer du på om Arvklart passer for familien deres, eller ønsker du å prøve løsningen med eget bo? Send oss en e-post.',
-          'Wondering whether Arvklart suits your family, or would you like to try it with your own estate? Send us an email.',
-        )}>
+        lead={L('Send oss en melding, så svarer vi deg.', 'Send us a message and we will get back to you.')}>
         <div className="adr">
+          <a className="btn btn--stor" href={`mailto:${CONTACT_EMAIL}?subject=${emne}`}>{L('Send oss en melding', 'Send us a message')}</a>
           <a className="adr__e" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
-          <p className="adr__m">{L(
-            'Beskriv gjerne situasjonen kort, uten fødselsnumre eller sensitive opplysninger.',
-            'Do describe the situation briefly, without national identity numbers or sensitive information.',
-          )}</p>
+        </div>
+        <p className="adr__m">
+          {L('Ikke send fødselsnumre eller sensitive opplysninger.', 'Please do not send national identity numbers or sensitive information.')}
           {/* Vi svarer på norsk eller engelsk, men løsningens eget innhold er norsk */}
-          {isEn() && <p className="adr__m">We answer in English or Norwegian.</p>}
-        </div>
+          {isEn() && ' We answer in English or Norwegian.'}
+        </p>
+        <DemoError demo={demo} />
       </PageHero>
-
-      <section className="lys-del" data-tema="lys" aria-labelledby="h2-1">
-        <div className="wrap">
-          <p className="over">{L('To grunner til å skrive', 'Two reasons to write')}</p>
-          <h2 id="h2-1">{L('Samme innboks, ulikt emne', 'Same inbox, different subject')}</h2>
-          <p className="ingress">{L(
-            'Begge valgene går til den samme adressen. Emnet er fylt ut på forhånd, så du slipper å forklare hva det gjelder to ganger.',
-            'Both choices go to the same address. The subject is filled in for you, so you do not have to explain twice what it is about.',
-          )}</p>
-          <div className="veier">
-            {VEIER().map(v => (
-              <article className="vei-valg" key={v.key}>
-                <p className="sf-lab">{v.who[1]}</p>
-                <h3>{v.h}</h3>
-                <p>{v.d}</p>
-                <ul>{v.punkter.map(p => <li key={p}>{p}</li>)}</ul>
-                <p><a className="btn" href={mail(v.emne)}>{v.knapp}</a></p>
-                <p className="emne">{L('Emne:', 'Subject:')} <b>{v.emne}</b></p>
-              </article>
-            ))}
-          </div>
-          <p className="merknad">{L(
-            'Vi trenger ikke navn på avdøde, fødselsnumre eller lister over eiendeler for å svare på en henvendelse.',
-            'We do not need the name of the deceased, national identity numbers or lists of belongings in order to answer an enquiry.',
-          )}</p>
-
-          <p className="over" style={{ marginTop: 'clamp(72px,9vw,120px)' }}>{L('Kanskje raskere enn et svar', 'Perhaps quicker than a reply')}</p>
-          <h2 id="h2-2">{L('Tre steder du finner svar med en gang', 'Three places you find answers straight away')}</h2>
-          <ul className="foer">
-            <li>
-              <b>{L('Prøv demoen', 'Try the demo')}</b>
-              <p>{L(
-                'Et ferdig eksempelbo med tre arvinger og ti gjenstander. Ingen registrering.',
-                'A ready-made example estate with three heirs and ten items. No sign-up.',
-              )}</p>
-              <a className="lenke" href={demo.href} onClick={demo.onClick}>
-                {demo.busy ? L('Åpner demo …', 'Opening the demo …') : L('Åpne eksempelboet', 'Open the example estate')}
-              </a>
-            </li>
-            <li>
-              <b>{L('Les hvordan det fungerer', 'Read how it works')}</b>
-              <p>{L(
-                'Hvem som gjør hva, hvordan ønsker registreres, og hva godkjenning betyr.',
-                'Who does what, how wishes are registered, and what approval means.',
-              )}</p>
-              <a className="lenke" href="/slik-fungerer-det">{L('Slik fordeler dere innbo', 'How you share out a home')}</a>
-            </li>
-            <li>
-              <b>{L('Se hele arveprosessen', 'See the whole inheritance process')}</b>
-              <p>{L(
-                'Veiviseren dekker fasene rundt innbofordelingen, med lenker til offentlige kilder.',
-                'The guide covers the phases around the sharing out, with links to official Norwegian sources. It is available in Norwegian only.',
-              )}</p>
-              <a className="lenke" href="/veiviser">{L('Åpne veiviseren', 'Open the guide (in Norwegian)')}</a>
-            </li>
-          </ul>
-          <DemoError demo={demo} />
-        </div>
-      </section>
     </SiteLayout>
   )
 }

@@ -26,10 +26,10 @@ export const FIXTURES = {
 }
 
 // email: logg inn med en annen e-post. meta: { app_metadata, user_metadata } på brukeren og i JWT-en, f.eks.
-// demomerket app_metadata.arvklart_demo (DEMO under).
-export const sessionFor = (email, meta = {}) => {
-  const t = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: UID, email, role: 'authenticated', exp, session_id: 's1', ...meta })}.sig`
-  return { ...session, access_token: t, user: { ...session.user, email, ...meta, user_metadata: { ...session.user.user_metadata, ...meta.user_metadata } } }
+// demomerket app_metadata.arvklart_demo (DEMO under). uid: en annen konto enn den innloggede (bytte av konto i testen).
+export const sessionFor = (email, meta = {}, uid = UID) => {
+  const t = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: uid, email, role: 'authenticated', exp, session_id: 's1', ...meta })}.sig`
+  return { ...session, access_token: t, user: { ...session.user, id: uid, email, ...meta, user_metadata: { ...session.user.user_metadata, ...meta.user_metadata } } }
 }
 
 // consent: valget om statistikk (src/lib/personvern/analytics.js) som settes hvis det ikke finnes; standard «denied», så

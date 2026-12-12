@@ -165,7 +165,7 @@ for (const lang of ['no', 'en']) {
   })
 }
 
-await check('Innlogget: «Tilbake til hjemmesiden» viser forsiden, og «Gå til mine bo» går til /app', async page => {
+await check('Innlogget: «Tilbake til hjemmesiden» viser forsiden med menyen øverst, og «Mine bo» går til /app', async page => {
   const state = await observe(page)
   await page.goto(`${BASE}/estate/${EST}`)
   await page.getByText('Testbo').first().waitFor()
@@ -173,7 +173,24 @@ await check('Innlogget: «Tilbake til hjemmesiden» viser forsiden, og «Gå til
   await page.getByRole('menuitem', { name: /Tilbake til hjemmesiden/ }).click()
   await page.waitForURL(`${BASE}/`)
   await page.locator('.ak.ak--innlogget').waitFor()
-  await page.getByRole('link', { name: 'Gå til mine bo' }).first().click()
+  // Menyen er den samme som for utloggede, med «Mine bo» i stedet for «Logg inn»
+  assert(await page.locator('.tb-logo').count() === 0, 'appens toppfelt står over forsiden')
+  const meny = async () => page.locator('.hdr .menu__panel a').evaluateAll(a => a.map(e => e.getAttribute('href')))
+  assert(JSON.stringify(await meny()) === JSON.stringify(['/slik-fungerer-det', '/veiviser', '/om-oss', '/kontakt', '/app', '/app?nytt=1']), `menyen: ${await meny()}`)
+  // «Prøv demo» finnes, og spør før kontoen logges ut; «Avbryt» lar alt stå
+  let sporsmal = ''
+  page.once('dialog', d => { sporsmal = d.message(); d.dismiss() })
+  await page.locator('.hdr').getByRole('link', { name: 'Prøv demo' }).click()
+  await page.waitForTimeout(300)
+  assert(/logget ut av kontoen din/.test(sporsmal), `spørsmålet før demoen: «${sporsmal}»`)
+  assert(new URL(page.url()).pathname === '/', 'avbrutt demo navigerte bort')
+  // Fra en underside fører logoen til forsiden, ikke til appen
+  await page.goto(`${BASE}/om-oss`)
+  await page.locator('.ak.ak--innlogget .hdr .brand').click()
+  await page.waitForURL(`${BASE}/`)
+  await page.getByRole('heading', { level: 1, name: /Fordel arvegjenstandene/ }).waitFor()
+  await page.locator('.hdr .menu > summary').click()
+  await page.locator('.hdr .menu__panel').getByRole('link', { name: 'Mine bo' }).click()
   await page.waitForURL(`${BASE}/app`)
   await page.getByText('Testbo').first().waitFor()
   await page.locator('.tb-logo').click()

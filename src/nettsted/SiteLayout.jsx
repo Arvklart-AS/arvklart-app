@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { L, isEn, setLang } from '../lib/oversettelse/lang'
-import { HOME } from '../lib/navigasjon/routes'
+import { APP_HOME, HOME, LANDING_STATE } from '../lib/navigasjon/routes'
 import { useHydrated } from './useHydrated'
 import useBestill from './useBestill'
 import './site.css'
@@ -20,16 +21,16 @@ import './site.css'
 // «Bestill her» går til innloggingen og videre til betalingen for et nytt bo (src/nettsted/useBestill.js).
 
 // Samme liste i hovedmenyen på brede skjermer og i mobilmenyen, så «Kontakt» finnes i begge.
-// «Bestill her» og «Prøv demo» står utenfor listen, som knapper.
-const NAV = () => [
+// «Bestill her» og «Prøv demo» står utenfor listen, som knapper. Innloggede har «Mine bo» i stedet for «Logg inn».
+const NAV = (loggedIn) => [
   { href: '/slik-fungerer-det', label: L('Slik fungerer det', 'How it works') },
   { href: '/veiviser', label: L('Veiviser', 'Guide') },
   { href: '/om-oss', label: L('Om oss', 'About us') },
   { href: '/kontakt', label: L('Kontakt', 'Contact') },
-  { href: '/logg-inn', label: L('Logg inn', 'Log in') },
+  loggedIn ? { href: APP_HOME, label: L('Mine bo', 'My estates') } : { href: '/logg-inn', label: L('Logg inn', 'Log in') },
 ]
 
-const FOOT = () => [
+const FOOT = (loggedIn) => [
   { href: HOME, label: L('Forsiden', 'Home') },
   { href: '/slik-fungerer-det', label: L('Slik fungerer det', 'How it works') },
   { href: '/om-oss', label: L('Om oss', 'About us') },
@@ -37,7 +38,7 @@ const FOOT = () => [
   { href: '/kontakt', label: L('Kontakt', 'Contact') },
   { href: '/personvern', label: L('Personvern', 'Privacy') },
   { href: '/personvern#vilkar', label: L('Vilkår', 'Terms') },
-  { href: '/logg-inn', label: L('Logg inn', 'Log in') },
+  loggedIn ? { href: APP_HOME, label: L('Mine bo', 'My estates') } : { href: '/logg-inn', label: L('Logg inn', 'Log in') },
 ]
 
 // Språkbytte for besøkende som ikke er innlogget (innloggede bytter i TopBar og under «Min konto»).
@@ -74,10 +75,10 @@ export function DemoError({ demo, center = false }) {
 // fylt: brukes over sider uten mørk topp (veiviseren på /veiviser). Står i flyten, lys og fylt.
 //
 // Eksportert: /veiviser bruker den samme headeren (src/pages/veiviser/GuidePage.jsx), ikke en kopi.
-export function SiteHeader({ demo, current, onFront = false, fylt = false }) {
+export function SiteHeader({ demo, current, onFront = false, fylt = false, loggedIn = false }) {
   const menu = useRef(null)
   const hdr = useRef(null)
-  const bestill = useBestill()
+  const bestill = useBestill({ loggedIn })
   const [vis, setVis] = useState({ fast: true, tema: fylt ? 'lys' : 'mork' })
 
   useEffect(() => {
@@ -126,7 +127,7 @@ export function SiteHeader({ demo, current, onFront = false, fylt = false }) {
         </a>
 
         <nav className="nav" aria-label={L('Hovedmeny', 'Main menu')}>
-          {NAV().map(l => <a key={l.href} href={l.href} {...mark(l.href)}>{l.label}</a>)}
+          {NAV(loggedIn).map(l => <a key={l.href} href={l.href} {...mark(l.href)}>{l.label}</a>)}
         </nav>
 
         <div className="hdr__knapper">
@@ -141,7 +142,7 @@ export function SiteHeader({ demo, current, onFront = false, fylt = false }) {
             <span className="menu__lukk">{L('Lukk', 'Close')}</span>
           </summary>
           <div className="menu__panel">
-            {NAV().map(l => <a key={l.href} href={l.href} {...mark(l.href)}>{l.label}</a>)}
+            {NAV(loggedIn).map(l => <a key={l.href} href={l.href} {...mark(l.href)}>{l.label}</a>)}
             <a href={bestill.href} onClick={bestill.onClick}>{L('Bestill her', 'Order here')}</a>
           </div>
         </details>
@@ -150,8 +151,8 @@ export function SiteHeader({ demo, current, onFront = false, fylt = false }) {
   )
 }
 
-function Footer({ current }) {
-  const links = FOOT().filter(l => !(current === HOME && l.href === HOME))
+function Footer({ current, loggedIn }) {
+  const links = FOOT(loggedIn).filter(l => !(current === HOME && l.href === HOME))
   return (
     <footer className="fot mork-mat" data-tema="mork">
       <div className="wrap">
@@ -174,32 +175,25 @@ function Footer({ current }) {
   )
 }
 
-// Pausen for bevegelse (ordskiftet og silkefoldene) huskes mellom besøk, som i designet.
-// Den leses først etter hydreringen, så den forhåndsrendrede HTML-en er lik for alle.
-const PAUSE_KEY = 'arvklart-bevegelse'
-export function usePausedMotion() {
-  const [paused, setPaused] = useState(false)
-  useEffect(() => {
-    try { if (localStorage.getItem(PAUSE_KEY) === 'av') setPaused(true) } catch { /* privat modus */ }
-  }, [])
-  const toggle = () => setPaused(p => {
-    try { if (p) localStorage.removeItem(PAUSE_KEY); else localStorage.setItem(PAUSE_KEY, 'av') } catch { /* privat modus */ }
-    return !p
-  })
-  return [paused, toggle]
-}
-
-export default function SiteLayout({ current, demo, loggedIn = false, paused = false, children }) {
+export default function SiteLayout({ current, demo, loggedIn = false, children }) {
   const hydrated = useHydrated()
+  const navigate = useNavigate()
   const onFront = current === HOME
-  const klasser = ['ak', hydrated && 'ak-js', loggedIn && 'ak--innlogget', paused && 'ak-pauset'].filter(Boolean).join(' ')
+  const klasser = ['ak', hydrated && 'ak-js', loggedIn && 'ak--innlogget'].filter(Boolean).join(' ')
+  // En innlogget som åpner «/» direkte, sendes til appen. Lenkene til forsiden (logoen, brødsmulen og
+  // bunnteksten) må derfor si fra at det er forsiden som er ønsket (LANDING_STATE, se LoggedInRoot i App.jsx).
+  const tilForsiden = (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || !e.target.closest(`a[href="${HOME}"]`)) return
+    e.preventDefault()
+    navigate(HOME, { state: LANDING_STATE })
+    window.scrollTo(0, 0)
+  }
   return (
-    <div className={klasser} lang={isEn() ? 'en' : 'nb'}>
-      {/* Innlogget ligger menyen i TopBar, og «Hopp til innholdet» hører til den */}
-      {!loggedIn && <a className="skip" href="#innhold">{L('Hopp til innholdet', 'Skip to content')}</a>}
-      {!loggedIn && <SiteHeader demo={demo} current={current} onFront={onFront} />}
+    <div className={klasser} lang={isEn() ? 'en' : 'nb'} onClick={loggedIn ? tilForsiden : undefined}>
+      <a className="skip" href="#innhold">{L('Hopp til innholdet', 'Skip to content')}</a>
+      <SiteHeader demo={demo} current={current} onFront={onFront} loggedIn={loggedIn} />
       <main id="innhold">{children}</main>
-      <Footer current={current} />
+      <Footer current={current} loggedIn={loggedIn} />
     </div>
   )
 }

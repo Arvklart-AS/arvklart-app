@@ -29,7 +29,8 @@ forbeholdene der gjelder fortsatt. Det som er nytt:
   (`Signature.jsx`, tre små bilder fra eksempelboet) som åpner filmen i en dialog
   (`FilmDialog.jsx`), «Slik fungerer det» i kort form, spørsmål og svar, veiviseren med en tegnet
   telefon, og «Prøv det selv». Produktreisen, teamet og den faste demoknappen på mobil er tatt ut.
-  Pauseknappen stanser også silkefoldene i bakgrunnen, og valget huskes (`arvklart-bevegelse`).
+  Ordskiftet går én runde når siden åpnes og er ferdig innen fem sekunder, og silkefoldene i bakgrunnen
+  står stille. Derfor er det ingen pauseknapp (12.12.2026, se punkt 2.2).
 - **«Slik fungerer det»:** én linje man følger del for del. Delen man er på, er åpen; de man har
   lest, ligger på den mørke silken over, og de som kommer, står som rader under. Utdypingen åpnes med
   «Les mer». Uten JavaScript står alle fire delene åpne, med utdypingen, så søkemotorene leser alt.
@@ -38,9 +39,13 @@ forbeholdene der gjelder fortsatt. Det som er nytt:
   `role="img"`, en tekst som sier hva de viser, og den synlige merkingen «Fra demoen». Skjermbildene
   (`f-`, `i-`, `j-`, `m-`, `p-`) er fjernet. Knappene i visningene heter «Vil ha» og «Nei takk», som i
   appen.
-- **Om oss** følger designet: mørk sidetopp med hvordan det begynte, og de fire. **Kontakt** finnes ikke
-  i designet og er laget i samme stil: e-postadressen stort i sidetoppen, de to grunnene til å skrive
-  uten bokser, og tre steder å finne svar.
+- **Om oss** følger designet: mørk sidetopp med hvordan det begynte, og de fire. Portrettene (12.12.2026)
+  fyller kolonnen og ligger i flere bredder, den største i originalens oppløsning (`srcSet`).
+  **Kontakt** finnes ikke i designet og er laget i samme stil: overskriften, knappen «Send oss en
+  melding» (åpner en ny e-post) og adressen. Ingenting mer (12.12.2026).
+- **Innlogget:** de fire sidene har sin egen meny øverst også for innloggede, med «Mine bo» i stedet for
+  «Logg inn»; appens toppfelt vises ikke der (`hasSiteHeader` i `estateTheme.js`). «Prøv demo» virker
+  også da, men spør først, fordi demoen logger kontoen ut i nettleseren (`useDemo.js`).
 - **JavaScript:** første lasting er ca. 4 kB under budsjettet (175 kB gzip), mot 0,3 kB før.
 
 ---
@@ -52,7 +57,7 @@ src/nettsted/                 felles grunnlag for de offentlige sidene
   site.css                all CSS, avgrenset til rotklassen «.ak»
   SiteLayout.jsx          header, meny, bunntekst, demoknapp, hoppelenke, språkvalg
   PageHero.jsx            sidetopp med brødsmule (undersidene)
-  Rotator.jsx             ordskiftet i overskriften + pause/start (WCAG 2.2.2)
+  Rotator.jsx             ordskiftet i overskriften, én runde (WCAG 2.2.2)
   Signature.jsx           overgangen fra mørke til lys, med enhetsgruppen
   Journey.jsx             produktreisen, fire steg
   Faq.jsx                 spørsmål og svar
@@ -106,6 +111,11 @@ gjennomføres av administrator; «3 arvinger og 10 gjenstander»; «Last ned utk
 begrunnelsen er valgfri; en gjenstand kan legges inn uten bilde; alle medlemmer kan registrere.
 
 ### 2.2 Pause/start for ordskiftet (WCAG 2.2.2)
+
+> **Erstattet 12.12.2026.** Knappen er fjernet. Kravet gjelder bevegelse som varer i mer enn fem
+> sekunder; ordskiftet går nå én runde og er ferdig før det, og silkefoldene står stille.
+> `test/seo/nettsted.test.js` regner ut varigheten og feiler hvis den kommer over fem sekunder. Går
+> ordskiftet i løkke igjen, må knappen tilbake. Teksten under beskriver den gamle løsningen.
 
 `RotatorPause` i `src/nettsted/Rotator.jsx`, plassert i heroen ved siden av «Ingen registrering».
 
