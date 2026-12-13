@@ -561,7 +561,9 @@ html:has(.a-top){scroll-padding-top:64px}
   .a-ovv .dp{color:var(--skog)}.a-ovv .dn{color:var(--teak)}
   .a-ovt{display:flex;justify-content:space-between;padding:12px 0;border-top:1px solid var(--ink);font-size:0.875rem}
 }
-/* Søk, utvalg og analyse i gjenstandslisten */
+/* Søk, utvalg og analyse i gjenstandslisten. På mobil ligger de bak «Søk og filtrer» (.a-filtbtn). */
+.a-filtbtn{display:none}
+.a-filtbtn[aria-expanded=true]{background:var(--hover)}
 .a-filt{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
 .a-filt .a-sok{flex:1 1 200px;width:auto;max-width:300px}
 .a-filt select{font:inherit;font-size:0.8125rem;min-height:36px;max-width:100%;border:1px solid rgba(42,29,20,.55);background:var(--hvit);color:var(--ink);padding:0 8px}
@@ -584,6 +586,6 @@ html:has(.a-top){scroll-padding-top:64px}
 .a-legend li{display:flex;align-items:center;gap:6px}
 .a-legend i{display:inline-block;width:12px;height:12px}
 @media(max-width:700px){.a-ana{grid-template-columns:1fr}.a-count{margin:0!important;flex-basis:100%}}
-@media(max-width:600px){.a-filt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px}.a-filt .a-sok{grid-column:1/-1;max-width:none;width:100%}.a-filt select{width:100%}.a-filt .a-count{grid-column:1/-1}}
+@media(max-width:600px){.a-filt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px}.a-filt .a-sok{grid-column:1/-1;max-width:none;width:100%}.a-filt select{width:100%}.a-filt .a-count{grid-column:1/-1}.a-filt:not(.on){display:none}.a-filtbtn{display:inline-flex}.a-right{gap:8px}.a-right .a-selbtn{padding:0 10px}.a-right .a-mode{width:36px}.a-tools{gap:6px 16px}.a-tabs{gap:8px 20px}}
 @media (prefers-reduced-motion:reduce){.a-fot::before,.a-topband::before{animation:none}.app-lys *{transition:none!important}}
 `

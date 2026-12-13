@@ -262,7 +262,6 @@
 .ak-js .ordslot__i.ut{opacity:0;transform:translateY(-.06em)}
 .ak .hero__p{font-size:clamp(1.125rem,1.6vw,1.3125rem);line-height:1.6;color:var(--muted);max-width:34em;margin:0 auto}
 .ak .hero__knapper{display:flex;justify-content:center;align-items:center;gap:16px 20px;margin-top:40px;flex-wrap:wrap}
-.ak .hero__knapper .lenke{margin-left:12px}
 .ak .hero__mikro{margin-top:30px;display:flex;justify-content:center;align-items:center;gap:8px 26px;flex-wrap:wrap;font-size:.9375rem;color:var(--muted)}
 .ak .hero__mikro > span{display:inline-flex;align-items:center;gap:9px}
 .ak .hero__mikro svg{color:var(--ikon);flex:none}
@@ -539,7 +538,6 @@
   .ak .hero__mikro svg{display:inline-block;vertical-align:-4px;margin-right:8px}
   .ak .hero{padding:112px 0 calc(72px + var(--kurve))}
   .ak .hero__knapper{gap:14px;margin-top:32px}
-  .ak .hero__knapper .lenke{margin-left:0;flex-basis:100%}
   /* «Prøv demo» og «Bestill her» står ved siden av hverandre på vanlige telefoner */
   .ak .hero__knapper .btn--stor,.ak .cta__knapper .btn--stor{padding:0 22px;min-height:54px}
   .ak .hero .over::before{display:none}

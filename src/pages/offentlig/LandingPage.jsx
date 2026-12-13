@@ -47,7 +47,6 @@ export default function LandingPage({ loggedIn = false }) {
           <div className="hero__knapper">
             <DemoCta demo={demo} className="btn btn--stor" />
             <BestillCta bestill={bestill} className="btn btn--stor btn--linje" />
-            <a className="lenke" href="/kontakt">{L('Kontakt oss', 'Contact us')}</a>
           </div>
           <DemoError demo={demo} center />
           <div className="hero__mikro">

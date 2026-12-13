@@ -76,6 +76,10 @@ await check('Søk i boet finner gjenstanden, og sier fra når ingenting passer',
   await page.goto(`${BASE}/estate/${EST}/gjenstander`)
   const card = page.getByRole('link', { name: /^Gyngestol/ })
   const search = page.getByRole('searchbox', { name: 'Søk i boet' })
+  // På mobil ligger søket og filtrene bak én knapp, så gjenstandene kommer tidligere
+  await card.waitFor()
+  assert(!await search.isVisible(), 'søket er åpent fra start på mobil')
+  await page.getByRole('button', { name: 'Søk og filtrer' }).click()
   await search.fill('gyng')
   await card.waitFor()
   await search.fill('eik')
@@ -83,9 +87,19 @@ await check('Søk i boet finner gjenstanden, og sier fra når ingenting passer',
   await search.fill('piano')
   await page.getByText('Ingen gjenstander passer «piano».').waitFor()
   assert(page.url().includes('sok=piano'), 'søket står ikke i adressen')
+  await page.getByRole('button', { name: 'Søk og filtrer (1)' }).waitFor()
+  // Et utvalg fanene ikke viser, åpner filtrene ved ny lasting, så det synes hvorfor listen er kortere
+  await page.reload()
+  assert(await search.inputValue() === 'piano', 'søket er skjult etter ny lasting')
   await page.getByRole('button', { name: 'Tøm søket' }).click()
   await card.waitFor()
 })
+
+await check('Gjenstandslisten på PC: søket og filtrene står alltid synlig, uten egen knapp', async page => {
+  await page.goto(`${BASE}/estate/${EST}/gjenstander`)
+  await page.getByRole('searchbox', { name: 'Søk i boet' }).waitFor()
+  assert(!await page.getByRole('button', { name: /^Søk og filtrer/ }).isVisible(), 'knappen for mobil vises på PC')
+}, { viewport: { width: 1280, height: 900 } })
 
 await check('Gjenstandslisten: kortet åpner gjenstanden, og «Tilbake» går til samme utvalg', async page => {
   await page.goto(`${BASE}/estate/${EST}/gjenstander?vis=ingen-vil-ha`)
@@ -100,6 +114,7 @@ await check('Gjenstandslisten: kortet åpner gjenstanden, og «Tilbake» går ti
 
 await check('Gjenstandslisten: «Analyse» viser fordelingen per kategori og status', async page => {
   await page.goto(`${BASE}/estate/${EST}/gjenstander`)
+  await page.getByRole('button', { name: 'Søk og filtrer' }).click()
   await page.getByRole('button', { name: 'Analyse' }).click()
   await page.getByRole('heading', { name: 'Gjenstander per kategori' }).waitFor()
   await page.getByText('Ingen vil ha 1').waitFor()
@@ -232,6 +247,7 @@ await check('Arving: ser neste steg og egne ønsker, ikke admin-verktøyene', as
   await page.locator('#a-hvp').getByText('2 av ønskene dine ønskes også av andre').waitFor()
   await page.keyboard.press('Escape')
   await page.goto(`${BASE}/estate/${EST}/gjenstander?vis=mine`)
+  await page.getByRole('button', { name: 'Søk og filtrer' }).click()
   assert(await page.getByRole('combobox', { name: 'Vis' }).inputValue() === 'mine', '«Mine ønsker» er ikke valgt')
   await page.getByRole('option', { name: /^Mine ønsker/ }).first().waitFor({ state: 'attached' })
   assert(/\(2\)/.test(await page.getByRole('option', { name: /^Mine ønsker/ }).first().textContent()), '«Mine ønsker» teller ikke 2')
