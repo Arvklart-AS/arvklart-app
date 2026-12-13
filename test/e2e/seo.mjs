@@ -327,6 +327,25 @@ await check('Demo: «Prøv demo» fra forsiden «/» åpner demo-boet', async pa
   noErrors(await state())
 }, { loggedIn: false })
 
+// Skriftfilene var utvalget «latin-ext», uten a–z, æøå og tall: bokstavene ble tegnet med Times New Roman
+await check('Overskriftene tegnes med Bodoni Moda, ikke med reserveskriften', async page => {
+  await page.goto(`${BASE}/`)
+  await page.evaluate(async () => {
+    document.body.insertAdjacentHTML('beforeend', `<p id="skriftprove" style="font-family:'Bodoni Moda'">Fordel ÆØÅ æøå 0123456789 «én» – <i>Pappa var glad i det</i></p>`)
+    await document.fonts.ready
+  })
+  await page.waitForTimeout(300)
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('DOM.enable')
+  await cdp.send('CSS.enable')
+  const { root } = await cdp.send('DOM.getDocument', { depth: 1 })
+  for (const selector of ['#skriftprove', 'h1']) {
+    const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector })
+    const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId })
+    assert(fonts.length && fonts.every(f => f.isCustomFont), `${selector}: ${fonts.map(f => `${f.familyName} (${f.glyphCount} tegn)`).join(', ')}`)
+  }
+}, { loggedIn: false })
+
 await check('Innlogging virker som før fra den forhåndsrendrede forsiden', async page => {
   await page.goto(`${BASE}/`)
   await (await loggInn(page)).click()
