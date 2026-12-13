@@ -170,6 +170,7 @@ await check('Gjenstand: Esc lukker feltet uten å miste teksten', async page => 
 await check('Mine ønsker: begrunnelse kan legges til fra kortet uten å åpne gjenstanden', async page => {
   const db = await interestsTable(page, withMyInterest(null))
   await page.goto(`${BASE}/estate/${EST}/gjenstander`)
+  await page.getByRole('button', { name: 'Søk og filtrer' }).click()
   await page.getByRole('combobox', { name: 'Vis' }).selectOption('mine')
   await page.getByRole('button', { name: '+ Si hvorfor' }).click()
   await page.getByLabel('Hvorfor vil du ha «Gyngestol»? (valgfritt)').fill('Til hytta')

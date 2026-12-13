@@ -7,7 +7,7 @@ import { pageSections } from './sections.js';
 // Engelsk (?lang=en, sendes av appen bare når den engelske veiviseren er slått på): innholdet har *_en-felter som
 // brukes i stedet for de norske. Norsk er standard og den gjeldende versjonen.
 const EN = new URLSearchParams(window.location.search).get('lang') === 'en';
-const { T, GS_QUESTIONS, GS_OPTION_EN, gsRenderIntro, gsVerdict, gsRenderResult, timelineHtml, glossaryHtml, resourcesHtml, phaseOverviewHtml, bylineHtml } = pageSections(EN);
+const { T, GS_QUESTIONS, GS_OPTION_EN, gsRenderIntro, gsVerdict, gsRenderResult, timelineHtml, glossaryHtml, resourcesHtml, bylineHtml, ctaLinkHtml } = pageSections(EN);
 // Appen rundt veiviseren: GuidePage i rammen over (iframe), eller i samme vindu på /veiviser (data-veiviser-host)
 const HOST = window.parent !== window ? window.parent : (document.querySelector('[data-veiviser-host]') ? window : null);
 
@@ -41,7 +41,6 @@ function setupGravferdCheck(container){
 // Fyller en beholder hvis den er tom (i rammen); på /veiviser står HTML-en der allerede fra byggesteget
 const fillOnce = (id, html) => { const el = document.getElementById(id); if (el && !el.children.length) el.innerHTML = html(); return el; };
 fillOnce('bylineWrap', bylineHtml);
-const overview = fillOnce('phaseOverviewWrap', phaseOverviewHtml);
 
 const timelineWrap = document.getElementById('timelineWrap');
 if (!timelineWrap.children.length) timelineWrap.innerHTML = timelineHtml();
@@ -52,7 +51,7 @@ timelineWrap.querySelectorAll('.phase').forEach(el => {
     el.classList.toggle('open', willOpen);
     head.setAttribute('aria-expanded', String(willOpen));
   });
-  el.querySelectorAll('.item-info-btn').forEach(btn => {
+  el.querySelectorAll('.item-row').forEach(btn => {
     btn.addEventListener('click', () => {
       const li = btn.closest('li');
       const willOpen = !li.classList.contains('info-open');
@@ -62,35 +61,38 @@ timelineWrap.querySelectorAll('.phase').forEach(el => {
   });
 });
 setupGravferdCheck(document.getElementById('gsCheck'));
-// En lenke i oversikten åpner fasen den peker til (nettleseren ruller dit selv)
-overview?.addEventListener('click', (e) => {
-  const link = e.target.closest('a[href^="#fase-"]');
-  const phase = link && document.getElementById(link.getAttribute('href').slice(1));
-  if (!phase || phase.classList.contains('open')) return;
-  phase.classList.add('open');
-  phase.querySelector('.phase-head').setAttribute('aria-expanded', 'true');
-});
+// En adresse med #fase-3 åpner fasen den peker til (nettleseren ruller dit selv)
+const openFromHash = () => {
+  const phase = /^#fase-[1-5]$/.test(window.location.hash) && document.getElementById(window.location.hash.slice(1));
+  if (phase && !phase.classList.contains('open')) phase.querySelector('.phase-head').click();
+};
+openFromHash();
+window.addEventListener('hashchange', openFromHash);
 
 const glossaryWrap = document.getElementById('glossaryWrap');
 if (!glossaryWrap.children.length) glossaryWrap.innerHTML = glossaryHtml();
+const closeTerms = () => glossaryWrap.querySelectorAll('.term.open').forEach(t => { t.classList.remove('open'); t.querySelector('.term-btn').setAttribute('aria-expanded', 'false'); });
 glossaryWrap.querySelectorAll('.term').forEach(wrap => {
   wrap.querySelector('.term-btn').addEventListener('click', () => {
     const isOpen = wrap.classList.contains('open');
-    document.querySelectorAll('.term.open').forEach(t => { if(t !== wrap) t.classList.remove('open'); });
+    closeTerms();
     wrap.classList.toggle('open', !isOpen);
+    wrap.querySelector('.term-btn').setAttribute('aria-expanded', String(!isOpen));
   });
 });
 document.addEventListener('click', (e) => {
-  if(!e.target.closest('.term')){ document.querySelectorAll('.term.open').forEach(t => t.classList.remove('open')); }
+  if(!e.target.closest('.term')) closeTerms();
 });
 
 const resourcesWrap = document.getElementById('resourcesWrap');
 if (!resourcesWrap.children.length) resourcesWrap.innerHTML = resourcesHtml();
 
-// Appen (GuidePage) bestemmer knappeteksten og tar seg av navigeringen. På /veiviser står teksten ferdig i HTML-en.
+// Nederst: fra et bo fører knappen tilbake til boet (appen rundt tar seg av navigeringen). Utenfor et bo (?back=home) er
+// det en lenke til «Slik fungerer det»; på /veiviser står den ferdig i HTML-en (src/seo/veiviserHost.js).
 const ctaParams = new URLSearchParams(window.location.search);
-if(ctaParams.get('back') === 'home') { const cta = document.getElementById('ctaLabel'); cta.textContent = 'Tilbake til hjemmesiden'; cta.dataset.en = 'Back to the home page'; }
-document.getElementById('ctaBtn').addEventListener('click', () => {
+if(ctaParams.get('back') === 'home') document.getElementById('ctaBtn').outerHTML = ctaLinkHtml();
+const ctaBtn = document.getElementById('ctaBtn');
+if(ctaBtn.tagName === 'BUTTON') ctaBtn.addEventListener('click', () => {
   if(HOST) HOST.postMessage({ type: 'veiviser-back' }, window.location.origin);
   else window.history.back();
 });

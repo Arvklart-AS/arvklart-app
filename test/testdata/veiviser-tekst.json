@@ -1,16 +1,13 @@
 {
- "kilde": "Fasit etter SEO-forbedringene fra PR #63 uten juridiske endringer (claude/veiviser-seo-trygg): /arveveiviser/ramme.html?back=home etter at skriptene har kjørt. Forskjellene fra fasiten før (main 28f8601) er H1, avsenderlinjen, oversikten over fasene og produkttekstene i fase 3 og 4 og i avslutningsboksen.",
+ "kilde": "public/arveveiviser/ (rammen uten bo), etter gjennomgangen 13.12.2026: overskriftene, fasene, ordlisten og ressursene er uendret siden main før ombyggingen; merket øverst, lenkelisten over fasene og overlinjen i startkortet er tatt bort, og innledningene, knappen nederst og bunnteksten er skrevet om",
  "texts": [
-  "Arvklart",
-  "· veiviser",
   "Om arveprosessen",
   "Arveveiviser: fra dødsfall til fordelt bo, steg for steg",
   "Se arveoppgjøret fase for fase, med begreper og offentlige ressurser. Spørsmålene under gir en veiledende oversikt over hvem som arver.",
   "Skrevet av Arvklart · Sist oppdatert",
-  "4. november 2026",
+  "13. desember 2026",
   "·",
   "Kontakt oss",
-  "Arveveiviser",
   "Hvem arver – og hvor mye?",
   "Svar på noen enkle spørsmål om familien og økonomien. Du får en oversikt over hvem som arver, omtrent hvor mye hver får, og hva dere bør gjøre nå.",
   "Du trenger ikke kunne noe om arveregler – vi forklarer underveis.",
@@ -18,12 +15,7 @@
   "Svarene lagres bare i din egen nettleser.",
   "Start",
   "Prosessen i fem faser",
-  "Klikk på en fase for å se hva som skjer automatisk, og hva som krever handling fra deg.",
-  "Rett etter dødsfallet",
-  "Kartlegging av boet",
-  "Verdivurdering og avklaring",
-  "Fordeling",
-  "Avslutning",
+  "Trykk på en fase for å se hva som skjer automatisk, og hva som krever handling fra deg.",
   "1",
   "Rett etter dødsfallet",
   "Registrering og de første avklaringene",
@@ -159,7 +151,7 @@
   "Legg inn verdien av arven under «Gave og arv» når du leverer skattemeldingen. Har du arvet bolig, hytte, bil eller lignende, må du sjekke at opplysningene i skattemeldingen er riktige, og selv legge til det som mangler.",
   "Skatteetaten",
   "Ordliste",
-  "Klikk på et begrep for forklaringen.",
+  "Trykk på et begrep for forklaringen.",
   "Pliktdelsarv",
   "Den delen av arven barn (livsarvinger) har krav på uansett testament: 2/3 av arven, men høyst 15 G per barn.",
   "Livsarving",
@@ -213,33 +205,14 @@
   "Samlet oversikt over pensjon og forsikringer.",
   "Klar for å fordele eiendelene?",
   "Når boet er kartlagt og verdsatt, gir Arvklart dere oversikt over hvem som ønsker hva, og et skriftlig grunnlag for fordelingen som alle arvingene kan se.",
-  "Tilbake til hjemmesiden",
-  "Arvklart er en støttemodul for informasjon — ikke juridisk rådgivning. Ved tvil, kontakt kvalifisert juridisk hjelp."
+  "Se hvordan Arvklart fungerer",
+  "Arvklart gir informasjon, ikke juridisk rådgivning. Er dere i tvil, kontakt kvalifisert juridisk hjelp.",
+  "Personvern og vilkår"
  ],
  "links": [
   {
    "text": "Kontakt oss",
    "href": "/kontakt"
-  },
-  {
-   "text": "Rett etter dødsfallet",
-   "href": "#fase-1"
-  },
-  {
-   "text": "Kartlegging av boet",
-   "href": "#fase-2"
-  },
-  {
-   "text": "Verdivurdering og avklaring",
-   "href": "#fase-3"
-  },
-  {
-   "text": "Fordeling",
-   "href": "#fase-4"
-  },
-  {
-   "text": "Avslutning",
-   "href": "#fase-5"
   },
   {
    "text": "Domstol.no",
@@ -300,30 +273,18 @@
   {
    "text": "Norsk PensjonSamlet oversikt over pensjon og forsikringer.",
    "href": "https://norskpensjon.no"
+  },
+  {
+   "text": "Se hvordan Arvklart fungerer",
+   "href": "/slik-fungerer-det"
+  },
+  {
+   "text": "Personvern og vilkår",
+   "href": "/personvern"
   }
  ],
  "attrs": [
   "Arveveiviser",
-  "Mer informasjon om dette punktet",
-  "Mer informasjon om dette punktet",
-  "Mer informasjon om dette punktet",
-  "Mer informasjon om dette punktet",
-  "Mer informasjon om dette punktet",
-  "Mer informasjon om dette punktet",
-  "Mer informasjon om dette punktet",
-  "Mer informasjon om dette punktet",
-  "Mer informasjon om dette punktet",
-  "Mer informasjon om dette punktet",
-  "Mer informasjon om dette punktet",
-  "Mer informasjon om dette punktet",
-  "Mer informasjon om dette punktet",
-  "Mer informasjon om dette punktet",
-  "Mer informasjon om dette punktet",
-  "Mer informasjon om dette punktet",
-  "Mer informasjon om dette punktet",
-  "Mer informasjon om dette punktet",
-  "Mer informasjon om dette punktet",
-  "Mer informasjon om dette punktet",
   "Den delen av arven barn (livsarvinger) har krav på uansett testament: 2/3 av arven, men høyst 15 G per barn.",
   "Direkte etterkommer — barn, barnebarn og videre nedover — med lovbestemt rett til pliktdelsarv.",
   "Dokument fra tingretten som gir deg rett til å representere dødsboet overfor banker og andre.",

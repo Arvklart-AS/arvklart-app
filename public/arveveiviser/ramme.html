@@ -67,30 +67,6 @@
     margin: 0;
   }
 
-  .masthead{
-    display:flex;
-    align-items:center;
-    gap:10px;
-    margin-bottom: 34px;
-  }
-  .mark{
-    width: 34px; height: 34px;
-    border-radius: 0;
-    background: var(--btn);
-    color: var(--btn-ink);
-    display:flex; align-items:center; justify-content:center;
-    flex-shrink:0;
-  }
-  .mark svg{ width:18px; height:18px; }
-  .wordmark{
-    font-family: var(--serif); font-optical-sizing: none;
-    font-weight: 600;
-    font-size: 1.05rem;
-    letter-spacing: 0.01em;
-    color: var(--ink);
-  }
-  .wordmark span{ color: var(--ink-muted); font-family: "Karla", sans-serif; font-weight: 400; font-size: 0.85rem; }
-
   .intro{ margin-bottom: 44px; }
   /* Overlinjen som på arvklart.no: strek, så sperret skrift i teak */
   .eyebrow{
@@ -110,12 +86,8 @@
 
   section{ margin-bottom: 52px; }
   /* Avsender og dato under innledningen */
-  .byline{ margin-top: 12px; font-size: 0.82rem; color: var(--ink-muted); }
+  .byline{ margin-top: 12px; font-size: 0.88rem; color: var(--ink-muted); }
   .byline a{ color: var(--primary); }
-  /* Oversikt over fasene over trekkspillene */
-  .phase-overview{ margin: 0 0 16px; padding-left: 1.4em; font-size: 0.92rem; color: var(--ink-muted); columns: 2 14em; column-gap: 24px; }
-  .phase-overview li{ margin-bottom: 4px; break-inside: avoid; }
-  .phase-overview a{ color: var(--ink); font-weight: 600; }
   .phase{ scroll-margin-top: 16px; }
   .section-head{ margin-bottom: 18px; }
   .section-head h2{ font-size: 1.3rem; font-weight: 600; }
@@ -159,7 +131,7 @@
   .phase.is-focus .phase-num{ background: var(--sand); color: var(--accent-strong); }
   .phase-title-wrap{ flex:1; min-width:0; }
   .phase-title{ font-weight: 600; font-size: 0.98rem; }
-  .phase-sub{ color: var(--ink-muted); font-size: 0.82rem; margin-top: 2px; }
+  .phase-sub{ color: var(--ink-muted); font-size: 0.88rem; margin-top: 2px; }
   .phase-badge{
     font-size: 0.68rem;
     font-weight: 600;
@@ -179,12 +151,10 @@
   }
   .phase.open .chevron{ transform: rotate(180deg); }
 
-  .phase-body{
-    max-height: 0;
-    overflow:hidden;
-    transition: max-height 0.25s ease;
-  }
-  .phase.open .phase-body{ max-height: 600px; }
+  /* Vises helt eller ikke (ikke max-height): en fast grense kuttet punktene nederst i fasen, og det som er lukket,
+     kunne likevel få fokus med tastaturet */
+  .phase-body{ display: none; }
+  .phase.open .phase-body{ display: block; }
   .phase-body-inner{ padding: 0 18px 20px 62px; }
 
   .subgroup{ margin-bottom: 14px; }
@@ -202,53 +172,34 @@
   .subgroup-label svg{ width:13px; height:13px; }
 
   .phase ul{ margin:0; padding:0; list-style:none; }
-  .phase li{
-    position: relative;
-    padding-left: 16px;
-    font-size: 0.9rem;
-    color: var(--ink);
-    margin-bottom: 9px;
-  }
-  .phase li:last-child{ margin-bottom:0; }
-  .phase li::before{
-    content:"";
-    position:absolute; left:0; top: 0.62em;
-    width:5px; height:5px;
-    border-radius:50%;
-    background: var(--ink-faint);
-  }
+  .phase li{ font-size: 0.95rem; color: var(--ink); border-top: 1px solid var(--border); }
+  .phase li:first-child{ border-top: none; }
   .phase li strong{ font-weight:600; }
 
+  /* Hele raden er knappen som viser forklaringen */
   .item-row{
     display:flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 10px;
+    gap: 12px;
+    width: 100%;
+    padding: 10px 0;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    background: none;
+    border: none;
+    cursor: pointer;
   }
-  .item-text{ flex:1; padding-top: 1px; }
-  .item-info-btn{
-    flex-shrink:0;
-    width:20px; height:20px;
-    border-radius:50%;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    color: var(--ink-faint);
-    display:flex; align-items:center; justify-content:center;
-    padding:0;
-    cursor:pointer;
-    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-  }
-  .item-info-btn svg{ width:12px; height:12px; }
-  .item-info-btn:hover{ border-color: var(--primary-soft-border); background: var(--primary-soft); color: var(--primary); }
-  .phase li.info-open .item-info-btn{ background: var(--primary); border-color: var(--primary); color: var(--surface); }
+  .item-row:hover .item-text{ text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
+  .item-text{ flex:1; min-width: 0; }
+  .item-chev{ flex-shrink:0; display:flex; margin-top: 4px; color: var(--primary); transition: transform 0.2s ease; }
+  .item-chev svg{ width:16px; height:16px; }
+  .phase li.info-open .item-chev{ transform: rotate(180deg); }
 
-  .item-detail{
-    max-height: 0;
-    overflow: hidden;
-    transition: max-height 0.25s ease;
-  }
-  .phase li.info-open .item-detail{ max-height: 480px; margin-top: 8px; }
-  .item-detail p{ margin: 0 0 6px; font-size: 0.83rem; line-height: 1.5; color: var(--ink-muted); }
+  .item-detail{ display: none; padding: 0 28px 14px 0; }
+  .phase li.info-open .item-detail{ display: block; }
+  .item-detail p{ margin: 0 0 8px; font-size: 0.92rem; line-height: 1.55; color: var(--ink-muted); }
   .detail-label{ font-weight: 600; color: var(--ink); }
 
   .item-link{
@@ -351,8 +302,8 @@
   .gs-result-actions{ display:flex; flex-wrap:wrap; align-items:center; gap: 10px; }
   .gs-disclaimer{
     margin-top: 10px;
-    font-size: 0.74rem;
-    color: var(--ink-faint);
+    font-size: 0.84rem;
+    color: var(--ink-muted);
     border-top: 1px solid var(--border);
     padding-top: 9px;
   }
@@ -418,6 +369,12 @@
     color: var(--ink-muted);
   }
   .term.open .term-def{ display:block; }
+  /* Smale skjermer: forklaringen får hele bredden under ordet og skyver resten ned. Svevende havnet den delvis
+     utenfor skjermen, eller over de neste ordene */
+  @media (max-width: 1150px){
+    .term{ display: contents; }
+    .term-def{ position: static; flex: 0 0 100%; width: auto; }
+  }
 
   .resource-cat{ margin-bottom: 22px; }
   .resource-cat:last-child{ margin-bottom:0; }
@@ -431,7 +388,7 @@
     margin-bottom: 12px;
   }
   .resource-cat-title svg{ width:14px; height:14px; stroke: var(--ink-faint); }
-  .resource-list{ display:flex; flex-direction:column; gap:10px; }
+  .resource-list{ display:grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap:10px; }
   .resource-card{
     display:flex;
     align-items:center;
@@ -447,7 +404,7 @@
   }
   .resource-card:hover{ border-color: var(--primary-soft-border); transform: translateX(2px); }
   .resource-card .rc-name{ font-weight:600; font-size:0.92rem; color: var(--ink); }
-  .resource-card .rc-blurb{ font-size: 0.82rem; color: var(--ink-muted); margin-top:2px; }
+  .resource-card .rc-blurb{ font-size: 0.88rem; color: var(--ink-muted); margin-top:2px; }
   .resource-card .rc-arrow{ flex-shrink:0; width:16px; height:16px; stroke: var(--ink-faint); }
 
   .cta-band{
@@ -463,6 +420,7 @@
   .cta-band h2{ color: var(--surface); font-size: 1.3rem; font-weight:600; }
   .cta-band p{ color: color-mix(in srgb, var(--surface) 78%, transparent); margin:0; font-size:0.92rem; max-width: 46ch; }
   .cta-btn{
+    text-decoration: none;
     font-family: inherit;
     font-size: 0.95rem;
     font-weight: 600;
@@ -482,10 +440,11 @@
 
   footer.note{
     margin-top: 40px;
-    font-size: 0.76rem;
+    font-size: 0.88rem;
     color: #654527; /* teak: 8:1 på naturhvit */
     text-align:center;
   }
+  footer.note a{ color: inherit; }
 
   .visually-hidden{
     position:absolute; width:1px; height:1px; overflow:hidden;
@@ -528,17 +487,16 @@
   .aw-link.inline{ margin: 0 0 0 4px; font-size: .8rem; }
 
   .aw-progress{ margin-bottom: 22px; }
-  .aw-progress-top{ display:flex; justify-content: space-between; font-size: .76rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 8px; }
-  .aw-progress-section{ color: var(--accent-strong); }
+  .aw-progress-top{ display:flex; justify-content: space-between; font-size: .84rem; font-weight: 600; color: var(--ink-muted); margin-bottom: 8px; }
   .aw-bar{ height: 6px; background: var(--primary-soft); border-radius: 999px; overflow:hidden; }
   .aw-bar span{ display:block; height:100%; background: var(--primary); border-radius: 999px; transition: width .3s ease; }
-  .aw-steps{ list-style:none; padding:0; margin: 10px 0 0; display:flex; flex-wrap:wrap; gap: 4px 14px; font-size: .74rem; color: var(--ink-faint); }
+  .aw-steps{ list-style:none; padding:0; margin: 10px 0 0; display:flex; flex-wrap:wrap; gap: 4px 14px; font-size: .84rem; color: var(--ink-faint); }
   .aw-steps li.done{ color: var(--primary); }
   .aw-steps li.current{ color: var(--ink); font-weight: 600; }
 
   .aw-title{ font-size: clamp(1.2rem, 3vw, 1.45rem); font-weight: 600; margin-bottom: 8px; outline: none; }
+  .aw-title + .aw-input{ margin-top: 18px; }
   .aw-why{ color: var(--ink-muted); font-size: .9rem; margin: 0 0 20px; max-width: 62ch; }
-  .aw-why span{ font-weight: 600; color: var(--ink); }
   .aw-error{ color: var(--error); font-size: .88rem; font-weight: 500; margin: 12px 0 0; }
 
   .aw-options{ display:grid; gap: 10px; }
@@ -548,10 +506,11 @@
     border: 1.5px solid var(--border-strong); border-radius: var(--radius-m);
     padding: 15px 16px; cursor:pointer; transition: border-color .15s ease, background .15s ease;
   }
-  .aw-option:hover{ border-color: var(--primary-soft-border); background: var(--primary-soft); }
+  /* Bare kanten endres når musen er over: med bakgrunnen til et valgt svar så neste spørsmål ut som besvart */
+  @media (hover: hover){ .aw-option:not(.selected):hover{ border-color: var(--primary); } }
   .aw-option.selected{ border-color: var(--primary); background: var(--primary-soft); }
   .aw-option-label{ display:block; font-weight: 600; font-size: .96rem; }
-  .aw-option-hint{ display:block; font-size: .84rem; color: var(--ink-muted); margin-top: 2px; }
+  .aw-option-hint{ display:block; font-size: .9rem; color: var(--ink-muted); margin-top: 2px; }
   .aw-radio{ width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--ink-faint); flex-shrink:0; margin-top: 1px; position:relative; }
   .aw-option.selected .aw-radio{ border-color: var(--primary); }
   .aw-option.selected .aw-radio::after{ content:''; position:absolute; inset: 3px; border-radius:50%; background: var(--primary); }
@@ -581,6 +540,7 @@
     .phase-title-wrap{ grid-column: 2; grid-row: 1; }
     .phase-badge{ grid-column: 2; grid-row: 2; justify-self: start; }
     .chevron{ grid-column: 3; grid-row: 1 / span 2; }
+    .phase-body-inner{ padding: 0 18px 18px; }
     .aw-money{ flex-direction: column; align-items: stretch; gap: 6px; }
     .aw-money-field input{ width: 100%; }
   }
@@ -588,7 +548,7 @@
   .aw-group legend{ font-weight: 600; font-size: .86rem; padding: 0 6px; color: var(--ink); }
   .aw-live{ display:flex; flex-wrap:wrap; gap: 6px 16px; justify-content:flex-end; font-size: .88rem; color: var(--ink-muted); padding: 6px 2px; }
   .aw-live strong{ color: var(--ink); }
-  .aw-hint{ font-size: .84rem; color: var(--ink-muted); margin: 10px 0 0; }
+  .aw-hint{ font-size: .9rem; color: var(--ink-muted); margin: 10px 0 0; }
   .aw-hint-box{ background: var(--primary-soft); border-radius: var(--radius-s); padding: 12px 14px; margin: 0 0 16px; color: var(--ink); }
 
   .aw-rows{ display:grid; gap: 12px; }
@@ -713,6 +673,11 @@
   .aw-timeline li::after{ content:''; position:absolute; left: 13.5px; top: 30px; bottom: 2px; width: 1px; background: var(--border); }
   .aw-timeline li:last-child::after{ display:none; }
   .aw-timeline h4{ margin: 3px 0 4px !important; }
+  /* Stegene og «Din situasjon» kan åpnes hver for seg, så resultatet ikke blir én lang tekst */
+  .aw-timeline summary{ cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+  .aw-timeline summary::-webkit-details-marker{ display: none; }
+  .aw-timeline summary::after{ content: '▾'; color: var(--primary); font-size: 1.4em; line-height: 1; }
+  .aw-timeline details[open] summary::after{ content: '▴'; }
   .aw-timeline p{ color: var(--ink-muted); font-size: .9rem; }
 
   .aw-method{ border-top: 1px solid var(--border); padding-top: 16px; }
@@ -727,7 +692,7 @@
   .aw-source-list a{ color: var(--primary); }
   .aw-source-list small{ color: var(--ink-faint); }
   .aw-result-nav{ justify-content: flex-start; }
-  .aw-src-line{ font-size: .76rem !important; color: var(--ink-faint) !important; margin: 4px 0 0 !important; }
+  .aw-src-line{ font-size: .84rem !important; color: var(--ink-faint) !important; margin: 4px 0 0 !important; }
   .aw-src-line a{ color: var(--ink-muted); }
 
 
@@ -750,14 +715,14 @@
   /* Overskrifter i Bodoni Moda med vanlig vekt, som på arvklart.no og i appen */
   :root h1, :root h2, :root h3{ font-weight: 400; letter-spacing: 0; }
   :root .aw-num, :root .phase-num{ font-weight: 600; }
-  :root .aw-heir-amount{ font-weight: 400; }
+  :root .aw-heir-amount, :root .aw-method summary h3{ font-weight: 400; }
   /* Overskriftene rundt fasene og ressursgruppene (h3, for struktur og skjermlesere) ser ut som før */
   .phase h3.phase-h{ font: inherit; letter-spacing: inherit; color: inherit; margin: 0; text-wrap: inherit; }
   .resource-cat h3.resource-cat-title{ font-family: inherit; font-weight: 600; letter-spacing: 0.05em; text-wrap: inherit; }
 
   @media print{
     body{ background: #fff; }
-    .masthead, #timeline, #glossary, #resources, #cta, footer.note, .aw-nav, .aw-choice, .aw-link, .aw-toolbar, .aw-save{ display:none !important; }
+    #timeline, #glossary, #resources, #cta, footer.note, .aw-nav, .aw-choice, .aw-link, .aw-toolbar, .aw-save{ display:none !important; }
     .aw-card{ box-shadow:none; border:none; padding:0; }
     .aw-method{ display:block; }
   }
@@ -767,13 +732,6 @@
 <script src="/arveveiviser/lang-early.js"></script>
 
 <div class="page">
-
-  <div class="masthead">
-    <div class="mark">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V9l8-6 8 6v12"/><path d="M9 21v-7h6v7"/></svg>
-    </div>
-    <div class="wordmark">Arvklart <span>· veiviser</span></div>
-  </div>
 
   <div class="intro">
     <span class="eyebrow" data-en="About the inheritance process">Om arveprosessen</span>
@@ -789,16 +747,15 @@
   <section id="timeline">
     <div class="section-head">
       <h2 data-en="The process in five phases">Prosessen i fem faser</h2>
-      <p data-en="Click a phase to see what happens automatically and what requires action from you.">Klikk på en fase for å se hva som skjer automatisk, og hva som krever handling fra deg.</p>
+      <p data-en="Tap a phase to see what happens automatically and what requires action from you.">Trykk på en fase for å se hva som skjer automatisk, og hva som krever handling fra deg.</p>
     </div>
-    <div id="phaseOverviewWrap"></div>
     <div class="timeline" id="timelineWrap"></div>
   </section>
 
   <section id="glossary">
     <div class="section-head">
       <h2 data-en="Glossary">Ordliste</h2>
-      <p data-en="Click a term for the explanation.">Klikk på et begrep for forklaringen.</p>
+      <p data-en="Tap a term for the explanation.">Trykk på et begrep for forklaringen.</p>
     </div>
     <div class="glossary-grid" id="glossaryWrap"></div>
   </section>
@@ -822,7 +779,10 @@
     </div>
   </section>
 
-  <footer class="note" data-en="Arvklart provides information only — not legal advice. If in doubt, contact qualified legal help. The Norwegian version of this guide is the authoritative one.">Arvklart er en støttemodul for informasjon — ikke juridisk rådgivning. Ved tvil, kontakt kvalifisert juridisk hjelp.</footer>
+  <footer class="note">
+    <span data-en="Arvklart provides information only, not legal advice. If in doubt, contact qualified legal help. The Norwegian version of this guide is the authoritative one.">Arvklart gir informasjon, ikke juridisk rådgivning. Er dere i tvil, kontakt kvalifisert juridisk hjelp.</span>
+    <a href="/personvern" target="_top" data-en="Privacy and terms">Personvern og vilkår</a>
+  </footer>
 </div>
 
 <script type="module" src="/arveveiviser/page.js"></script>

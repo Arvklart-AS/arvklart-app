@@ -1,7 +1,7 @@
 // Innholdet i tidslinjen (fem faser), ordlisten og ressursene i arveveiviseren, og HTML-en for dem.
 // Ren tekst og HTML uten nettleser-API-er: brukes av page.js i nettleseren og av byggesteget (src/seo/veiviserHost.js),
 // som legger den samme HTML-en ferdig inn i /veiviser, slik at søkemotorer leser innholdet uten JavaScript.
-// Teksten er flyttet uendret fra page.js. Engelsk (en = true) bare med ?lang=en, se i18n.js.
+// Engelsk (en = true) bare med ?lang=en, se i18n.js.
 // Semantikk: fasene har en overskrift (h3) rundt knappen, slik WAI-ARIA anbefaler for trekkspill, og
 // ressursgruppene har h3. Teksten og utseendet er det samme (se .phase-h og .resource-cat-title i ramme.html).
 export function pageSections(en = false) {
@@ -21,6 +21,7 @@ export function pageSections(en = false) {
     other: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="3"/><path d="M4.5 20c.8-4.2 3.5-6.5 7.5-6.5s6.7 2.3 7.5 6.5"/><circle cx="19" cy="6" r="1.6"/><circle cx="5" cy="6" r="1.6"/></svg>',
     check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>',
     hand: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V6a1.5 1.5 0 0 1 3 0v5"/><path d="M12 10.5V5a1.5 1.5 0 0 1 3 0v6"/><path d="M15 10.5V7a1.5 1.5 0 0 1 3 0v7c0 3-2 6-6 6h-1c-3 0-4.5-1-6-3l-2.2-3.5A1.4 1.4 0 0 1 5 11.3c.6-.5 1.5-.4 2 .2L9 14"/></svg>',
+    arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
     chevron: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
     scale: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 21h10M5 7h4M15 7h4M5 7L2.5 12a2.5 2.5 0 0 0 5 0L5 7zM19 7l-2.5 5a2.5 2.5 0 0 0 5 0L19 7z"/></svg>',
     building: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6M9 12h.01M15 12h.01M9 8.5h.01M15 8.5h.01"/></svg>',
@@ -176,7 +177,8 @@ export function pageSections(en = false) {
         if(it.what) detail.push('<p><span class="detail-label">' + T('Hva er det:', 'What it is:') + '</span> ' + it.what + '</p>');
         if(it.how) detail.push('<p><span class="detail-label">' + T('Slik gjør du det:', 'How to do it:') + '</span> ' + it.how + '</p>');
         if(it.link) detail.push('<a class="item-link" href="' + it.link.url + '" target="_blank" rel="noopener noreferrer">' + it.link.label + ICONS.externalArrow + '</a>');
-        return '<li><div class="item-row"><span class="item-text">' + it.text + '</span><button type="button" class="item-info-btn" aria-expanded="false" aria-label="' + T('Mer informasjon om dette punktet', 'More information about this item') + '">' + ICONS.info + '</button></div><div class="item-detail">' + detail.join('') + '</div></li>';
+        // Hele raden er knappen: teksten er navnet på den, så skjermlesere hører hvilket punkt den gjelder
+        return '<li><button type="button" class="item-row" aria-expanded="false"><span class="item-text">' + it.text + '</span><span class="item-chev">' + ICONS.chevron + '</span></button><div class="item-detail">' + detail.join('') + '</div></li>';
       };
       const groupsHtml = p.groups.map(g => '<div class="subgroup"><div class="subgroup-label ' + (g.type === 'auto' ? 'auto' : 'manual') + '">' + (g.type === 'auto' ? ICONS.check : ICONS.hand) + '<span>' + g.label + '</span></div><ul>' + g.items.map(renderItem).join('') + '</ul></div>').join('');
       const helpNoteHtml = p.helpNote ? '<div class="help-note">' + ICONS.split + '<p>' + p.helpNote + '</p></div>' : '';
@@ -187,7 +189,7 @@ export function pageSections(en = false) {
     }).join('');
   }
   function glossaryHtml(){
-    return localize(GLOSSARY).map(g => '<div class="term">' + '<button type="button" class="term-btn" title="' + g.def.replace(/"/g,'&quot;') + '">' + g.term + '</button><div class="term-def">' + g.def + '</div>' + '</div>').join('');
+    return localize(GLOSSARY).map(g => '<div class="term">' + '<button type="button" class="term-btn" aria-expanded="false" title="' + g.def.replace(/"/g,'&quot;') + '">' + g.term + '</button><div class="term-def">' + g.def + '</div>' + '</div>').join('');
   }
   function resourcesHtml(){
     return localize(RESOURCES).map(cat => {
@@ -196,14 +198,9 @@ export function pageSections(en = false) {
     }).join('');
   }
 
-  // Oversikt over fasene: bare titlene, med lenke til fasen (id fase-N) over trekkspillene
-  function phaseOverviewHtml(){
-    return '<ol class="phase-overview">' + localize(PHASES).map((p, i) => '<li><a href="#fase-' + (i + 1) + '">' + p.title + '</a></li>').join('') + '</ol>';
-  }
-
   // Avsender og dato for siste innholdsendring (endres når teksten på siden endres, ikke ved retting av skrivefeil).
   // Ingen påstand om faglig gjennomgang før en navngitt person har gjort den.
-  const UPDATED = '2026-11-04';
+  const UPDATED = '2026-12-13';
   const MONTHS = ['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'desember'];
   const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   function bylineHtml(){
@@ -212,5 +209,10 @@ export function pageSections(en = false) {
     return T('Skrevet av Arvklart', 'Written by Arvklart') + ' · ' + T('Sist oppdatert', 'Last updated') + ' <time datetime="' + UPDATED + '">' + date + '</time> · <a href="/kontakt" target="_top">' + T('Kontakt oss', 'Contact us') + '</a>';
   }
 
-  return { T, GS_QUESTIONS, GS_OPTION_EN, gsRenderIntro, gsVerdict, gsRenderResult, timelineHtml, glossaryHtml, resourcesHtml, phaseOverviewHtml, bylineHtml, UPDATED };
+  // Lenken nederst når veiviseren er åpnet utenfor et bo (i et bo er det knappen «Tilbake til boet», se ramme.html)
+  function ctaLinkHtml(){
+    return '<a class="cta-btn" id="ctaBtn" href="/slik-fungerer-det" target="_top"><span id="ctaLabel">' + T('Se hvordan Arvklart fungerer', 'See how Arvklart works') + '</span>' + ICONS.arrow + '</a>';
+  }
+
+  return { T, GS_QUESTIONS, GS_OPTION_EN, gsRenderIntro, gsVerdict, gsRenderResult, timelineHtml, glossaryHtml, resourcesHtml, bylineHtml, ctaLinkHtml, UPDATED };
 }

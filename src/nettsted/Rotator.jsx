@@ -29,8 +29,9 @@ export default function Rotator() {
 
   useEffect(() => {
     const ord = [...slot.current.querySelectorAll('.ordslot__i')]
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    // Det første uttrykket vises alltid, også ved «reduser bevegelse»: uten «aktiv» skjuler site.css alle tre
     ord[0].classList.add('aktiv')
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const timere = BYTTER.map((ms, i) => setTimeout(() => {
       ord.forEach(e => e.classList.remove('ut', 'aktiv'))
       ord[i].classList.add('ut')

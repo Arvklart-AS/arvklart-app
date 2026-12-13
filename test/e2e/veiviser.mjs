@@ -1,9 +1,8 @@
 // Arveveiviseren på /veiviser mot det bygde nettstedet (test/e2e/staticServer.mjs, reglene fra vercel.json).
 // Veiviseren står direkte i siden (src/seo/veiviserHost.js) i stedet for i en iframe, så søkemotorer leser
 // innholdet uten JavaScript. Testene viser at
-//  - all tekst, alle lenker og alle forklaringer (title/aria-label) er de samme som før ombyggingen: fasiten
-//    test/testdata/veiviser-tekst.json er tatt fra main (iframen) før endringen, og siden og rammen sammenlignes
-//    med den, både uten og med JavaScript;
+//  - all tekst, alle lenker og alle forklaringer (title/aria-label) er som i fasiten test/testdata/veiviser-tekst.json
+//    (sist laget på nytt 13.12.2026, se «kilde» i fila), i siden og i rammen, både uten og med JavaScript;
 //  - metadata, overskrifter, /veiviser.html (308) og rammen (noindex) er riktige;
 //  - veiviseren virker som før: spørsmål, fram og tilbake, faser, ordliste, gravferdssjekken, lenker, «Tilbake»,
 //    lagring (innlogging, ny bruker, eksisterende bo), demo, innlogget, engelsk og fra et bo (iframen).
@@ -93,7 +92,7 @@ await check('Metadata, overskrifter og indeksering: tittel, beskrivelse, canonic
   assert(JSON.stringify(h2) === JSON.stringify(['Hvem arver – og hvor mye?', 'Prosessen i fem faser', 'Ordliste', 'Ressurser', 'Klar for å fordele eiendelene?']), `H2: ${h2}`)
   assert(/Skrevet av Arvklart · Sist oppdatert <time datetime="\d{4}-\d{2}-\d{2}">/.test(html), 'avsender og dato')
   assert(!/faglig gjennomgått|juridisk kontrollert/i.test(html), 'påstand om faglig gjennomgang')
-  assert((html.match(/<ol class="phase-overview">/g) || []).length === 1 && [1, 2, 3, 4, 5].every(n => html.includes(`id="fase-${n}"`) && html.includes(`href="#fase-${n}"`)), 'oversikten over fasene og lenkene til dem')
+  assert([1, 2, 3, 4, 5].every(n => html.includes(`id="fase-${n}"`)), 'fasene har adresser (#fase-1 til #fase-5)')
   assert((html.match(/<h3 class="phase-h">/g) || []).length === 5 && (html.match(/<h3 class="resource-cat-title">/g) || []).length === 3, 'H3 for fasene og ressursgruppene')
   assert(/<main id="veiviser" data-veiviser-host>/.test(html) && !/<iframe/.test(html), 'veiviseren skal stå i <main>, uten iframe')
   const old = await fetch(`${BASE}/veiviser.html`, { redirect: 'manual' })
@@ -148,7 +147,7 @@ await check('Fasene, ordlisten, gravferdssjekken, lenkene og logoen til forsiden
   const head = page.locator('#veiviser .phase-head').first()
   await head.click()
   assert(await head.getAttribute('aria-expanded') === 'true', 'fasen åpnes ikke')
-  await page.locator('#veiviser .item-info-btn').first().click()
+  await page.locator('#veiviser .item-row').first().click()
   assert(await page.locator('#veiviser li.info-open').count() === 1, 'forklaringen åpnes ikke')
   await head.click()
   assert(await head.getAttribute('aria-expanded') === 'false', 'fasen lukkes ikke')
@@ -163,7 +162,9 @@ await check('Fasene, ordlisten, gravferdssjekken, lenkene og logoen til forsiden
   await page.getByRole('button', { name: 'Nei', exact: true }).click()
   await page.getByText('Trolig rett på et redusert beløp').waitFor()
   for (const a of await page.locator('#veiviser .resource-card').all()) assert(await a.getAttribute('target') === '_blank' && (await a.getAttribute('rel')).includes('noopener'), 'ressurslenke')
-  await page.locator('#ctaBtn').click()
+  assert(await page.locator('a#ctaBtn').getAttribute('href') === '/slik-fungerer-det', 'lenken nederst')
+  // Navigering i appen uten ny lasting (som i dialogene): veiviseren skjules, og svarene står når man går tilbake
+  await page.evaluate(() => window.postMessage({ type: 'veiviser-back' }, window.location.origin))
   await page.waitForURL(`${BASE}/`)
   await page.locator('#root h1').waitFor()
   assert(await page.evaluate(() => document.getElementById('veiviser').hidden), 'veiviseren vises under forsiden')
@@ -176,14 +177,63 @@ await check('Fasene, ordlisten, gravferdssjekken, lenkene og logoen til forsiden
   await page.waitForURL(`${BASE}/`)
 }, { loggedIn: false })
 
-await check('Oversikten over fasene: lenken åpner fasen og ruller dit, under linjen øverst', async page => {
+await check('Adresse til en fase (#fase-4): fasen er åpen og står under linjen øverst', async page => {
   await page.goto(`${BASE}/veiviser`)
   await ready(page)
-  await page.locator('#veiviser .phase-overview a[href="#fase-4"]').click()
+  await page.evaluate(() => { window.location.hash = '#fase-4' })
   await page.waitForTimeout(600)
   assert(await page.locator('#fase-4 .phase-head').getAttribute('aria-expanded') === 'true', 'fasen åpnes ikke')
   const pos = await page.evaluate(() => ({ phase: document.getElementById('fase-4').getBoundingClientRect().top, bar: document.getElementById('root').getBoundingClientRect().bottom }))
   assert(pos.phase >= pos.bar - 1 && pos.phase < 300, `fasen står ikke synlig under linjen: ${JSON.stringify(pos)}`)
+}, { loggedIn: false })
+
+// Fasene hadde en fast høyde som kuttet de nederste punktene på mobil, og ordforklaringene havnet utenfor skjermen
+await check('Mobil: alt i fasene vises når de åpnes, og ordforklaringene får plass på skjermen', async page => {
+  await page.goto(`${BASE}/veiviser`)
+  await ready(page)
+  assert(await page.locator('#fase-1 .item-row').first().isVisible() === false, 'innholdet i en lukket fase er synlig')
+  for (const head of await page.locator('#veiviser .phase-head').all()) await head.click()
+  for (const row of await page.locator('#veiviser .item-row').all()) await row.click()
+  const cut = await page.evaluate(() => [...document.querySelectorAll('#veiviser .phase, #veiviser .phase-body, #veiviser .item-detail')].filter(e => e.scrollHeight > e.clientHeight + 1).map(e => e.id || e.className))
+  assert(cut.length === 0, `kuttet innhold: ${cut.join(', ')}`)
+  for (const term of await page.locator('#veiviser .term-btn').all()) {
+    await term.click()
+    const box = await page.locator('#veiviser .term.open .term-def').boundingBox()
+    const width = page.viewportSize().width
+    assert(box && box.x >= 0 && box.x + box.width <= width, `«${await term.innerText()}»: forklaringen går utenfor skjermen (${JSON.stringify(box)}, ${width}px)`)
+    assert(await term.getAttribute('aria-expanded') === 'true', 'ordet sier ikke at det er åpnet')
+  }
+}, { loggedIn: false })
+
+await check('Dobbeltklikk på et svar svarer ikke på det neste spørsmålet, og begrunnelsen ligger sammenslått', async page => {
+  await page.goto(`${BASE}/veiviser`)
+  await ready(page)
+  await page.getByRole('button', { name: 'Start', exact: true }).click()
+  await page.getByRole('button', { name: /Barn av avdøde/ }).click()
+  await page.locator('.aw-date').fill('2026-06-01')
+  await page.getByRole('button', { name: 'Neste' }).click()
+  await page.getByRole('heading', { name: /Bodde avdøde fast i Norge/ }).waitFor()
+  await page.waitForTimeout(700) // siden ruller fram til spørsmålet
+  const why = page.locator('#arvWizard details', { hasText: 'Hvorfor spør vi om dette?' })
+  assert(await why.getAttribute('open') === null, 'begrunnelsen står åpen')
+  const box = await page.locator('.aw-option').first().boundingBox()
+  await page.mouse.move(box.x + 40, box.y + 20)
+  // Et langsomt dobbeltklikk: det neste spørsmålet er vist når det andre trykket kommer
+  await page.mouse.down(); await page.mouse.up()
+  await page.locator('.aw-question[data-q="maritalStatus"]').waitFor()
+  await page.mouse.down(); await page.mouse.up()
+  await page.waitForTimeout(500)
+  const a = await page.evaluate(k => JSON.parse(localStorage.getItem(k)).answers, STORE)
+  assert(a.residence === 'yes' && a.maritalStatus === undefined, `svarene: ${JSON.stringify(a)}`)
+  assert(await page.locator('.aw-question[data-q="maritalStatus"]').count() === 1, 'veiviseren gikk videre av seg selv')
+}, { loggedIn: false })
+
+await check('Feiler demoen fra menyen på veiviseren, får brukeren beskjed', async page => {
+  await page.route('https://test.supabase.co/functions/v1/demo-login', route => route.fulfill({ status: 503, contentType: 'application/json', body: '{}' }))
+  await page.goto(`${BASE}/veiviser`)
+  await ready(page)
+  await page.locator('#root .hdr').getByRole('link', { name: 'Prøv demo' }).click()
+  await page.getByText('Demoen er ikke tilgjengelig akkurat nå', { exact: false }).waitFor()
 }, { loggedIn: false })
 
 await check('Mobil: startkortet står i første skjermbilde', async page => {
@@ -328,7 +378,6 @@ await check('Tilgjengelighet (axe, WCAG 2.2 AA) og tastatur på mobil og PC', as
     await page.goto(`${BASE}/veiviser`)
     await ready(page)
     await page.locator('#veiviser .phase-head').first().click()
-    await page.waitForTimeout(600) // fasen åpnes med en animasjon; elementene overlapper til den er ferdig
     await page.evaluate(() => window.scrollTo(0, 0)) // axe regner ellers linjen øverst som et hinder over knappene
     await page.addScriptTag({ path: AXE })
     const v = await page.evaluate(async () => (await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } }))

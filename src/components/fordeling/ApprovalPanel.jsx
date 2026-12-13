@@ -73,6 +73,11 @@ export default function ApprovalPanel({ estateId, userId, isAdmin, isDemo, close
       </ul>
     </div>
   )
+  // Databasen tillater et forslag når som helst. Er ingenting fordelt, er det ikke noe å godkjenne, så knappen
+  // vises ikke. Er noe ikke avklart, er den ikke hovedknappen, og det sies at det ikke blir med.
+  const left = items.filter(i => i.status !== 'assigned' && !i.disposition).length
+  const nothing = left === items.length
+  const nothingYet = <p className="a-itxt a-muted" style={{ margin: 0 }}>{L('Forslaget kan legges frem når dere har fordelt noe.', 'The proposal can be made when you have distributed something.')}</p>
   const reproposable = status?.outdated || status?.authority_changed || status?.state === 'objected'
 
   return (
@@ -87,7 +92,10 @@ export default function ApprovalPanel({ estateId, userId, isAdmin, isDemo, close
         <>
           <p className="a-itxt" style={{ margin: 0 }}>{L('Ingen forslag er lagt frem ennå.', 'No proposal has been made yet.')}</p>
           {confirmFirst}
-          {isAdmin && !closed && <div><button type="button" className="a-btn" onClick={propose} disabled={busy || unconfirmed.length > 0}>{L('Legg frem forslaget', 'Propose the distribution')}</button></div>}
+          {isAdmin && !closed && (nothing ? nothingYet : <>
+            {left > 0 && <p className="a-itxt" style={{ margin: 0 }}>{L(`${left} ${left === 1 ? 'gjenstand' : 'gjenstander'} er ikke avklart. Legger du frem forslaget nå, blir ${left === 1 ? 'den' : 'de'} ikke med i godkjenningen.`, `${left} ${left === 1 ? 'item is' : 'items are'} not settled. If you make the proposal now, ${left === 1 ? 'it' : 'they'} will not be covered by the approval.`)}</p>}
+            <div><button type="button" className={left > 0 ? 'a-ghost' : 'a-btn'} onClick={propose} disabled={busy || unconfirmed.length > 0}>{L('Legg frem forslaget', 'Propose the distribution')}</button></div>
+          </>)}
         </>
       ) : (
         <div role="status" className="a-sec" style={{ gap: '10px' }}>
@@ -154,8 +162,9 @@ export default function ApprovalPanel({ estateId, userId, isAdmin, isDemo, close
           )}
 
           {reproposable && confirmFirst}
+          {isAdmin && !closed && reproposable && nothing && nothingYet}
           <div className="a-rowb">
-            {isAdmin && !closed && reproposable && unconfirmed.length === 0 && <button type="button" className="a-btn" onClick={propose} disabled={busy}>{L('Legg frem ny versjon', 'Propose a new version')}</button>}
+            {isAdmin && !closed && reproposable && !nothing && unconfirmed.length === 0 && <button type="button" className="a-btn" onClick={propose} disabled={busy}>{L('Legg frem ny versjon', 'Propose a new version')}</button>}
             {!status?.approved_at && (
               <>
                 <a className="a-ghost a-sm" href={`mailto:?subject=${encodeURIComponent(L('Fordelingen i Arvklart', 'The distribution in Arvklart'))}&body=${encodeURIComponent(shareText)}`}>{L('Del lenke på e-post', 'Share link by email')}</a>

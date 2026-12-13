@@ -401,6 +401,41 @@ await check('Sider som ikke er forhåndsrendret (personvern) får sin canonical 
   }
 }, { loggedIn: false })
 
+await check('Forsiden med «reduser bevegelse»: overskriften har et synlig ord i feltet som ellers skifter', async () => {
+  const ctx = await browser.newContext({ reducedMotion: 'reduce' })
+  const page = await ctx.newPage()
+  await page.goto(`${BASE}/`)
+  await page.waitForTimeout(800)
+  const synlige = await page.locator('.ordslot__i').evaluateAll(els => els.filter(e => getComputedStyle(e).opacity === '1').map(e => e.textContent))
+  assert(synlige.length === 1, `synlige ord: ${JSON.stringify(synlige)}`)
+  await ctx.close()
+}, { loggedIn: false })
+
+await check('Mobilmenyen lukkes med et trykk utenfor', async page => {
+  await page.goto(`${BASE}/om-oss`)
+  const menu = page.locator('.hdr .menu')
+  await menu.locator('summary').click()
+  await menu.locator('.menu__panel').waitFor()
+  const { width, height } = page.viewportSize()
+  await page.mouse.click(width / 2, height - 20)
+  assert(await menu.getAttribute('open') === null, 'menyen står åpen')
+}, { loggedIn: false })
+
+await check('Personvern og innlogging har vei tilbake til nettsiden', async page => {
+  await page.goto(`${BASE}/personvern`)
+  await page.locator('.hdr .brand').click()
+  await page.waitForURL(`${BASE}/`)
+  await page.goto(`${BASE}/logg-inn`)
+  await page.getByRole('link', { name: '← Til forsiden' }).click()
+  await page.waitForURL(`${BASE}/`)
+}, { loggedIn: false })
+
+await check('Innlogget på /personvern: appens toppfelt, ikke nettsidens meny i tillegg', async page => {
+  await page.goto(`${BASE}/personvern`)
+  await page.locator('.tb-logo').first().waitFor()
+  assert(await page.locator('.hdr').count() === 0, 'to menyer')
+})
+
 await browser.close()
 console.log(results.join('\n'))
 process.exit(results.some(r => r.startsWith('FAIL')) ? 1 : 0)

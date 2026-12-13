@@ -140,8 +140,13 @@ function setAnswer(id, value) {
 }
 
 // ── Navigasjon ───────────────────────────────────────────────
+// Et svar fører rett til neste spørsmål. Trykk nummer to i et dobbeltklikk treffer da det nye spørsmålet, så trykk på
+// svaralternativer regnes ikke de første øyeblikkene etter at et spørsmål er vist.
+const SETTLE_MS = 350
+let shownAt = 0
 function go(view, current) {
   state.view = view
+  shownAt = performance.now()
   if (current !== undefined) state.current = current
   error = null
   needsAck = false
@@ -215,6 +220,7 @@ function renderIntro() {
   return introHtml(Object.keys(state.answers).length > 0)
 }
 
+// Antallet spørsmål avhenger av svarene og vokser underveis, så det oppgis ikke. Linjen og delene viser hvor langt man er.
 function renderProgress(qs, idx, q, a) {
   const activeSections = SECTIONS.filter(s => qs.some(x => x.section === s.id))
   const pctDone = Math.round((idx / qs.length) * 100)
@@ -223,8 +229,7 @@ function renderProgress(qs, idx, q, a) {
   return `
   <div class="aw-progress" aria-label="${tr('Fremdrift', 'Progress')}">
     <div class="aw-progress-top">
-      <span>${tr(`Steg ${idx + 1} av ${qs.length}`, `Step ${idx + 1} of ${qs.length}`)}</span>
-      <span class="aw-progress-section">${esc(field(SECTIONS.find(s => s.id === q.section), 'label') || '')}</span>
+      <span>${tr(`Spørsmål ${idx + 1}`, `Question ${idx + 1}`)}</span>
     </div>
     <div class="aw-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pctDone}"><span style="width:${pctDone}%"></span></div>
     <ol class="aw-steps">${activeSections.map(s => {
@@ -239,10 +244,33 @@ function renderProgress(qs, idx, q, a) {
   </div>`
 }
 
-function renderLearnMore(q, facts, a) {
+// Begrunnelsen («Hvorfor spør vi om dette?»). Ved spørsmål med ferdige svar ligger den sammenslått under svarene, så
+// spørsmålet og valgene er det første man ser. Skal man fylle ut noe, står den over feltene: der sier den hva som skal inn.
+const whyFolded = q => q.type === 'single'
+const whyText = (q, facts) => rich((w => typeof w === 'function' ? w(facts) : w)(field(q, 'why')), facts)
+
+function learnMoreFor(q, facts, a) {
   const lm = q.learnMore
-  if (!lm || (!lm.text && !lm.sources?.length)) return ''
-  if (lm.showIf && !evaluate(lm.showIf, { answers: a, facts })) return ''
+  if (!lm || (!lm.text && !lm.sources?.length)) return null
+  return lm.showIf && !evaluate(lm.showIf, { answers: a, facts }) ? null : lm
+}
+
+// «Les mer» uten egen tittel utdyper begrunnelsen og står i samme boks; med egen tittel er det en egen forklaring
+function renderWhy(q, facts, a) {
+  const lm = learnMoreFor(q, facts, a)
+  const same = lm && !lm.title
+  return `
+  <details class="aw-more">
+    <summary>${tr('Hvorfor spør vi om dette?', 'Why do we ask this?')}</summary>
+    <p>${whyText(q, facts)}</p>
+    ${same && lm.text ? `<p>${rich(field(lm, 'text'), facts)}</p>` : ''}
+    ${same ? sourceLinks(lm.sources) : ''}
+  </details>${same ? '' : renderLearnMore(q, facts, a)}`
+}
+
+function renderLearnMore(q, facts, a) {
+  const lm = learnMoreFor(q, facts, a)
+  if (!lm) return ''
   return `
   <details class="aw-more">
     <summary>${esc(fill(field(lm, 'title') || tr('Les mer', 'Read more'), facts))}</summary>
@@ -262,11 +290,11 @@ function renderQuestion(q, facts, a) {
   <div class="aw-card aw-question" data-q="${q.id}">
     ${renderProgress(qs, idx, q, a)}
     <h3 class="aw-title" tabindex="-1" data-autofocus>${rich(titleFor(q, facts), facts)}</h3>
-    <p class="aw-why"><span>${tr('Hvorfor spør vi om dette?', 'Why do we ask this?')}</span> ${rich((w => typeof w === 'function' ? w(facts) : w)(field(q, 'why')), facts)}</p>
+    ${whyFolded(q) ? '' : `<p class="aw-why">${whyText(q, facts)}</p>`}
     <div class="aw-input">${renderInput(q, facts, a)}</div>
     ${error ? `<p class="aw-error" role="alert">${esc(error)}</p>` : ''}
     ${renderFlags(flags, facts, acked)}
-    ${renderLearnMore(q, facts, a)}
+    ${whyFolded(q) ? renderWhy(q, facts, a) : renderLearnMore(q, facts, a)}
     <div class="aw-nav">
       <button type="button" class="aw-btn ghost" data-action="prev">${ICON.back} ${tr('Tilbake', 'Back')}</button>
       <button type="button" class="aw-btn primary" data-action="next">${state.returnTo ? tr('Lagre endringen', 'Save the change') : isLast ? tr('Se resultatet', 'See the result') : tr('Neste', 'Next')} ${ICON.arrow}</button>
@@ -719,8 +747,10 @@ function renderResult() {
 
   const situation = `
     <div class="aw-block">
-      <h3>${tr('Din situasjon', 'Your situation')}</h3>
-      ${r.situation.map(t => `<p>${rich(t, facts)}</p>`).join('')}
+      <details class="aw-method">
+        <summary><h3>${tr('Din situasjon', 'Your situation')}</h3></summary>
+        ${r.situation.map(t => `<p>${rich(t, facts)}</p>`).join('')}
+      </details>
       ${r.assumptions.length ? `<div class="aw-assumptions"><h4>${tr('Dette har vi lagt til grunn', 'What we have assumed')}</h4><ul>${r.assumptions.map(a => `<li>${rich(field(a, 'text'), facts)}${a.questionId ? ` <button type="button" class="aw-link inline" data-action="edit" data-q="${a.questionId}">${tr('Endre svar', 'Change answer')}</button>` : ''}</li>`).join('')}</ul></div>` : ''}
     </div>`
 
@@ -753,7 +783,7 @@ function renderResult() {
   const steps = `
     <div class="aw-block">
       <h3>${tr('Dette bør dere gjøre nå', 'What you should do now')}</h3>
-      <ol class="aw-timeline">${r.nextSteps.map(s => `<li><div><h4>${esc(fill(field(s, 'title'), facts))}</h4><p>${rich(field(s, 'text'), facts)}</p>${sourceLine(s.sources)}</div></li>`).join('')}</ol>
+      <ol class="aw-timeline">${r.nextSteps.map((s, i) => `<li><details${i === 0 ? ' open' : ''}><summary><h4>${esc(fill(field(s, 'title'), facts))}</h4></summary><p>${rich(field(s, 'text'), facts)}</p>${sourceLine(s.sources)}</details></li>`).join('')}</ol>
     </div>`
 
   const method = `
@@ -868,6 +898,7 @@ root.addEventListener('click', e => {
     case 'open': toHost({ type: 'veiviser-navigate', path }); break
     case 'resultView': state.resultView = value; save(); render(); break
     case 'choose':
+      if (performance.now() - shownAt < SETTLE_MS) break
       setAnswer(q.id, value)
       render()
       // Gir svaret et varsel, blir brukeren stående til hen har trykket «OK» på det
@@ -876,6 +907,7 @@ root.addEventListener('click', e => {
       setTimeout(() => { if (state.view === 'question' && state.current === q.id) nextQuestion() }, 220)
       break
     case 'toggle': {
+      if (performance.now() - shownAt < SETTLE_MS) break
       let arr = Array.isArray(state.answers[q.id]) ? [...state.answers[q.id]] : []
       if (arr.includes(value)) arr = arr.filter(x => x !== value)
       else if (q.exclusive && value === q.exclusive) arr = [value]
@@ -917,6 +949,14 @@ document.addEventListener('click', e => {
     root.querySelectorAll('.aw-term').forEach(t => t.setAttribute('aria-expanded', 'false'))
   }
 })
+
+// Utskrift: alt som er slått sammen, åpnes, så ingenting mangler på papiret, og lukkes igjen etterpå
+let openedForPrint = []
+window.addEventListener('beforeprint', () => {
+  openedForPrint = [...root.querySelectorAll('details:not([open])')]
+  openedForPrint.forEach(d => { d.open = true })
+})
+window.addEventListener('afterprint', () => { openedForPrint.forEach(d => { d.open = false }); openedForPrint = [] })
 
 // Meldinger fra Arvklart-appen
 window.addEventListener('message', e => {

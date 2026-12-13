@@ -6,6 +6,7 @@ import { useLocation } from 'react-router-dom'
 import { supabase, signIn, signUp } from '../../lib/supabase'
 import { L } from '../../lib/oversettelse/lang'
 import { estatePrice, hasOrderParam, rememberOrderIntent } from '../../lib/betaling/checkoutFlow'
+import { HOME } from '../../lib/navigasjon/routes'
 import TextSizeControl from '../../components/felles/TextSizeControl'
 
 const hasPendingInvite = () => { try { return Boolean(localStorage.getItem('pendingJoinCode')) } catch { return false } }
@@ -78,10 +79,13 @@ export default function LoginPage({ onToast }) {
       <div style={{ flex:1, display:'flex', alignItems:'center', justifyContent:'center', padding:'40px 20px' }}>
         <div style={{ maxWidth:'400px', width:'100%' }}>
           <div style={{ textAlign:'center', marginBottom:'40px' }}>
-            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#2A1D14" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginBottom:'16px' }}>
-              <path d="M12 3v18M7 21h10M5 7h4M15 7h4M5 7L2.5 12a2.5 2.5 0 0 0 5 0L5 7zM19 7l-2.5 5a2.5 2.5 0 0 0 5 0L19 7z"/>
-            </svg>
-            <h1 style={{ fontFamily:"'Bodoni Moda', 'Times New Roman', serif", fontSize:'1.875rem', fontWeight:'400', color:'#2A1D14', marginBottom:'10px' }}>Arvklart</h1>
+            {/* Logoen fører til forsiden, som på resten av nettstedet */}
+            <h1 style={{ margin:'0 0 16px' }}>
+              <a href={HOME} aria-label={L('Arvklart, til forsiden', 'Arvklart, to the home page')} style={{
+                display:'block', width:'190px', height:'50px', margin:'0 auto', background:'#2A1D14',
+                WebkitMask:'url(/nettsted/logo-maske.png) center/contain no-repeat', mask:'url(/nettsted/logo-maske.png) center/contain no-repeat',
+              }} />
+            </h1>
             <p style={{ color:'#4F463A', fontSize:'0.9375rem', lineHeight:'1.6' }}>{L('Registrer, ønsk og fordel innbo og løsøre – samlet og dokumentert', 'Register, wish for and divide household contents – in one place, documented')}</p>
           </div>
 
@@ -167,7 +171,8 @@ export default function LoginPage({ onToast }) {
             {mode==='signup' && (
               <p style={{ textAlign:'center', marginTop:'12px', fontSize:'0.75rem', color:'#4F463A', lineHeight:'1.6' }}>
                 {L('Ved å opprette konto godtar du våre', 'By creating an account you accept our')}{' '}
-                <a href="/personvern" style={{ color:'#2F573E' }}>{L('vilkår og personvernerklæring', 'terms and privacy policy')}</a>.
+                {/* Egen fane, så det som er fylt ut, ikke går tapt */}
+                <a href="/personvern" target="_blank" rel="noopener" style={{ color:'#2F573E' }}>{L('vilkår og personvernerklæring (åpnes i ny fane)', 'terms and privacy policy (opens in a new tab)')}</a>.
               </p>
             )}
 
@@ -178,6 +183,7 @@ export default function LoginPage({ onToast }) {
             </p>
           </div>
 
+          <p style={{ textAlign:'center', marginTop:'20px', fontSize:'0.875rem' }}><a href={HOME} style={{ color:'#4F463A' }}>{L('← Til forsiden', '← To the home page')}</a></p>
           <div style={{ marginTop:'20px' }}><TextSizeControl light /></div>
         </div>
       </div>

@@ -5,6 +5,8 @@ import { L, isEn, getLang } from '../../lib/oversettelse/lang'
 import { PRIVACY_UPDATED } from '../../lib/personvern/privacy'
 import { estatePrice } from '../../lib/betaling/checkoutFlow'
 import { ConsentSettings } from '../../components/felles/AnalyticsConsent'
+import { DemoError, SiteHeader } from '../../nettsted/SiteLayout'
+import useDemo from '../../nettsted/useDemo'
 
 const updatedText = () => new Date(`${PRIVACY_UPDATED}T12:00:00`).toLocaleDateString(getLang() === 'en' ? 'en-GB' : 'nb-NO', { day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -15,7 +17,18 @@ const updatedText = () => new Date(`${PRIVACY_UPDATED}T12:00:00`).toLocaleDateSt
 // Samme opplysninger står i bunnteksten på de offentlige sidene (src/nettsted/SiteLayout.jsx).
 const COMPANY = { name: 'Arvklart AS', orgnr: '938 816 085' }
 
-export default function PrivacyPage() {
+// Utloggede får den samme menyen øverst som på de andre offentlige sidene (som på /veiviser). Innloggede har TopBar.
+function PublicHeader() {
+  const demo = useDemo()
+  return (
+    <div className="ak ak-js" lang={isEn() ? 'en' : 'nb'}>
+      <SiteHeader demo={demo} current="/personvern" fylt />
+      <div className="wrap" data-tema="lys"><DemoError demo={demo} center /></div>
+    </div>
+  )
+}
+
+export default function PrivacyPage({ header = false }) {
   const [tab, setTab] = useState(() => window.location.hash === '#vilkar' ? 'terms' : 'privacy')
 
   const switchTab = (key) => {
@@ -31,6 +44,8 @@ export default function PrivacyPage() {
   const ps = { fontSize: '0.9375rem', color: '#2A1D14', marginBottom: '12px' }
   const lis = { fontSize: '0.9375rem', color: '#2A1D14', marginBottom: '6px' }
   return (
+    <>
+    {header && <PublicHeader />}
     <div style={s}>
       <h1 style={{ fontFamily: "'Bodoni Moda', 'Times New Roman', serif", fontSize: '1.75rem', fontWeight: '400', color: '#2A1D14', marginBottom: '6px' }}>{L('Juridisk', 'Legal')}</h1>
       <p style={{ color: '#4F463A', fontSize: '0.875rem', marginBottom: '28px' }}>{L(`Sist oppdatert: ${updatedText()}`, `Last updated: ${updatedText()}`)}</p>
@@ -119,5 +134,6 @@ export default function PrivacyPage() {
         </div>
       )}
     </div>
+    </>
   )
 }
