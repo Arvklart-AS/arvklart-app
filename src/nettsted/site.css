@@ -257,14 +257,18 @@
 .ak .hero h1 .ln{display:block}
 .ak .ord{color:var(--ordfarge)}
 /* Ordskiftet: uttrykkene ligger oppå hverandre i samme rute, så plassen til det lengste er reservert
-   og ingenting flytter seg. Siste bytte (Rotator.jsx) og toningen her er ferdige innen fem sekunder
-   (WCAG 2.2.2). Uten JavaScript og ved «reduser bevegelse» står det første fast. */
+   og ingenting flytter seg. Det gamle ordet toner ut før det nye er helt inne. Tempoet står i Rotator.jsx.
+   Uten JavaScript og ved «reduser bevegelse» står det første fast. */
 .ak .ordslot{display:inline-grid;justify-items:center;vertical-align:top}
-.ak .ordslot__i{grid-area:1/1;white-space:nowrap;opacity:0;transform:translateY(.1em);transition:opacity .35s ease,transform .45s var(--myk)}
-.ak .ordslot__i:first-child,.ak-js .ordslot__i.aktiv{opacity:1;transform:none}
-.ak-js .ordslot__i:first-child:not(.aktiv){opacity:0;transform:translateY(.1em)}
-.ak-js .ordslot__i.aktiv{transition:opacity .5s ease .12s,transform .5s var(--myk) .12s}
-.ak-js .ordslot__i.ut{opacity:0;transform:translateY(-.06em)}
+.ak .ordslot__i{grid-area:1/1;white-space:nowrap;opacity:0;transform:translateY(.1em);transition:opacity .45s ease,transform .5s var(--myk)}
+.ak .ordslot__i.aktiv{opacity:1;transform:none;transition:opacity .7s ease .3s,transform .7s var(--myk) .3s}
+.ak .ordslot__i.ut{transform:translateY(-.06em)}
+/* Knappen som stanser ordskiftet (WCAG 2.2.2), nede til høyre over kurven, utenfor flyten.
+   Uten JavaScript er det ingenting å stanse */
+.ak .ordknapp{position:absolute;right:clamp(20px,4vw,64px);bottom:calc(var(--kurve) + 14px);display:grid;place-items:center;width:44px;height:44px;padding:0;background:none;border:1px solid var(--rule);border-radius:50%;color:var(--muted);cursor:pointer;visibility:hidden;transition:color .2s,border-color .2s}
+.ak-js .ordknapp{visibility:visible}
+.ak .ordknapp:hover{color:var(--ink);border-color:var(--muted)}
+.ak .ordknapp:focus-visible{border-radius:50%}
 .ak .hero__p{font-size:clamp(1.125rem,1.6vw,1.3125rem);line-height:1.6;color:var(--muted);max-width:34em;margin:0 auto}
 .ak .hero__knapper{display:flex;justify-content:center;align-items:center;gap:16px 20px;margin-top:40px;flex-wrap:wrap}
 .ak .hero__mikro{margin-top:30px;display:flex;justify-content:center;align-items:center;gap:8px 26px;flex-wrap:wrap;font-size:.9375rem;color:var(--muted)}
@@ -576,5 +580,6 @@
 
 /* Bevegelse: ingen animasjon ved «reduser bevegelse» */
 @media (prefers-reduced-motion: reduce){
+  .ak .ordknapp{display:none}
   .ak *,.ak *::before,.ak *::after{animation:none!important;transition-duration:.01ms!important;transition-delay:0s!important}
 }
