@@ -1,12 +1,11 @@
 // Startkortet i arveveiviseren («Hvem arver – og hvor mye?»). Egen fil uten nettleser-API-er, så byggesteget
-// (src/seo/veiviserHost.js) kan legge det samme kortet ferdig inn i /veiviser. Teksten er flyttet uendret fra ui.js.
+// (src/seo/veiviserHost.js) kan legge det samme kortet ferdig inn i /veiviser.
 import { tr, isEn } from './i18n.js'
 import { ICON } from './icons.js'
 
 export function introHtml(hasProgress = false) {
   return `
   <div class="aw-card aw-intro">
-    <span class="eyebrow">${tr('Arveveiviser', 'Inheritance guide')}</span>
     <h2>${tr('Hvem arver – og hvor mye?', 'Who inherits – and how much?')}</h2>
     <p>${tr('Svar på noen enkle spørsmål om familien og økonomien. Du får en oversikt over hvem som arver, omtrent hvor mye hver får, og hva dere bør gjøre nå.', 'Answer a few simple questions about the family and finances. You get an overview of who inherits, roughly how much each person gets, and what you should do now.')}</p>
     ${isEn() ? '<p class="aw-hint aw-hint-box">This guide explains Norwegian inheritance law. It is a translation for guidance only; the Norwegian version is the authoritative one.</p>' : ''}

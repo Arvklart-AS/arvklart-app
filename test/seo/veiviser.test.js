@@ -1,5 +1,5 @@
 // /veiviser med veiviseren direkte i siden (src/seo/veiviserHost.js): HTML-en byggesteget lager, har all teksten fra
-// fasiten (test/testdata/veiviser-tekst.json, tatt fra main før ombyggingen), og CSS-en fra rammen gjelder bare inne i
+// fasiten (test/testdata/veiviser-tekst.json, se «kilde» i fila), og CSS-en fra rammen gjelder bare inne i
 // #veiviser med samme innbyrdes rangering som før. Nettleseren testes i test/e2e/veiviser.mjs.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'

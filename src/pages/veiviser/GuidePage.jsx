@@ -13,7 +13,7 @@ import { L, isEn } from '../../lib/oversettelse/lang'
 import { HOME, LANDING_STATE } from '../../lib/navigasjon/routes'
 import { usePageData } from '../../seo/pageData'
 // Samme header som de andre offentlige sidene — komponenten deles, den kopieres ikke
-import { SiteHeader } from '../../nettsted/SiteLayout'
+import { DemoError, SiteHeader } from '../../nettsted/SiteLayout'
 import { useHydrated } from '../../nettsted/useHydrated'
 import useDemo from '../../nettsted/useDemo'
 
@@ -290,6 +290,7 @@ export default function GuidePage({ standalone = false, session = null, onToast 
         <div className={`ak${hydrated ? ' ak-js' : ''}`} lang={isEn() ? 'en' : 'nb'}>
           <a className="skip" href="#veiviser">{L('Hopp til veiviseren', 'Skip to the guide')}</a>
           <SiteHeader demo={demo} current="/veiviser" fylt />
+          <div className="wrap" data-tema="lys"><DemoError demo={demo} center /></div>
         </div>
       )}
       {bar}

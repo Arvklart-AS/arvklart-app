@@ -1,4 +1,5 @@
 import { L } from '../lib/oversettelse/lang'
+import { estatePrice } from '../lib/betaling/checkoutFlow'
 
 // SPØRSMÅL OG SVAR
 // <details>/<summary>, så siden virker uten JavaScript. Spørsmål 02 står åpent fra starten, slik
@@ -6,7 +7,7 @@ import { L } from '../lib/oversettelse/lang'
 //
 // Svarene er kontrollert mot koden: invitasjonen deles av et menneske (InviteCard), deltakeren
 // logger inn med den registrerte e-posten (join_estate), og fordelingsverdien settes av
-// administrator (set_agreed_values). Se docs/ny-offentlig-nettside.md.
+// administrator (set_agreed_values). Prisen er den samme som i vilkårene på /personvern. Se docs/ny-offentlig-nettside.md.
 const SPM = () => [
   {
     q: L('Kan jeg prøve uten å opprette en konto?', 'Can I try it without creating an account?'),
@@ -22,6 +23,13 @@ const SPM = () => [
       'Whoever creates the estate registers the names and email addresses of the others. Arvklart writes an invitation message with a link, which you send on yourself. The person invited logs in with that same email address.',
     ),
     open: true,
+  },
+  {
+    q: L('Hva koster det?', 'What does it cost?'),
+    a: L(
+      `Et bo koster ${estatePrice()}. Det er et engangsbeløp for hele boet, ikke et abonnement. De som blir invitert, betaler ingenting, og demoen er gratis.`,
+      `An estate costs ${estatePrice()}. That is a one-off payment for the whole estate, not a subscription. The people you invite pay nothing, and the demo is free.`,
+    ),
   },
   {
     q: L('Må vi sette en pris på alle tingene?', 'Do we have to put a price on everything?'),

@@ -271,6 +271,8 @@ const version = { id: 'v-1', estate_id: EST, version_no: 1, created_at: now, app
 const st = (state, heirs, extra = {}) => ({ body: { id: 'v-1', version_no: 1, state, outdated: false, approved_at: null, created_at: now, required: 2, approved: heirs.filter(h => h.decision === 'approve').length, objections: 0, heirs, ...extra } })
 const hMe = (extra = {}) => ({ heir_id: H1, name: 'Test', user_id: UID, representative: null, decision: null, ...extra })
 const hKari = (extra = {}) => ({ heir_id: H2, name: 'Kari', user_id: U2, representative: null, decision: 'approve', at: now, responder: U2, responder_email: 'kari@test.no', via_representative: false, ...extra })
+// «Hvem godkjenner fordelingen» på «Bo og familie»: valgene per arving ligger sammenslått
+const openDeciders = page => page.locator('summary', { hasText: /^(Endre hvem som godkjenner|Vis hver arving)/ }).click()
 const f6 = (extra = {}) => ({ ...overview, heirs: heirsF6, ...extra })
 
 await check('F6 Admin legger frem forslag (propose_distribution) når ingen forslag finnes', async page => {
@@ -278,10 +280,28 @@ await check('F6 Admin legger frem forslag (propose_distribution) når ingen fors
   await page.goto(`${BASE}/estate/${EST}/fordeling`)
   await page.getByRole('heading', { name: 'Godkjenning', exact: true }).waitFor()
   await page.getByText(/Arvklart verifiserer ikke identitet med BankID/).waitFor()
-  await page.getByRole('button', { name: 'Legg frem forslaget' }).click()
+  // Maleriet er ikke avklart: det sies at det ikke blir med, og knappen er ikke hovedknappen
+  await page.getByText('1 gjenstand er ikke avklart. Legger du frem forslaget nå, blir den ikke med i godkjenningen.').waitFor()
+  const legg = page.getByRole('button', { name: 'Legg frem forslaget' })
+  assert(/a-ghost/.test(await legg.getAttribute('class')), 'hovedknapp selv om noe ikke er avklart')
+  await legg.click()
   await page.getByText(/Forslaget er lagt frem/).waitFor()
   assert(rpc.some(c => c.name === 'propose_distribution' && c.body.p_estate === EST), 'propose_distribution ble ikke kalt')
 }, { fixtures: f6({ distribution_versions: [] }), rpc: { propose_distribution: { body: { id: 'v-1', version_no: 1 } } } })
+
+await check('F6 Ingenting er fordelt: forslaget kan ikke legges frem ennå, og det sies hvorfor', async page => {
+  await page.goto(`${BASE}/estate/${EST}/fordeling`)
+  await page.getByText('Forslaget kan legges frem når dere har fordelt noe.').waitFor()
+  assert(await page.getByRole('button', { name: 'Legg frem forslaget' }).count() === 0, 'tomt forslag kunne legges frem')
+}, { fixtures: f6({ items: contested.items, distribution_versions: [] }) })
+
+await check('F6 Alt er avklart: «Legg frem forslaget» er hovedknappen', async page => {
+  await page.goto(`${BASE}/estate/${EST}/fordeling`)
+  const legg = page.getByRole('button', { name: 'Legg frem forslaget' })
+  await legg.waitFor()
+  assert(/a-btn/.test(await legg.getAttribute('class')), 'ikke hovedknapp når alt er avklart')
+  assert(await page.getByText(/ikke avklart\. Legger du frem/).count() === 0, 'sier at noe ikke er avklart')
+}, { fixtures: f6({ items: overview.items.filter(i => i.status === 'assigned' || i.disposition), distribution_versions: [] }) })
 
 await check('F6 Beslutningstaker godkjenner for seg selv; delvis fordeling sies tydelig', async page => {
   const { rpc } = watch(page)
@@ -338,6 +358,10 @@ await check('F6 Arvinger: admin kan bare be om at en beslutningstaker tas ut, og
   const { rpc } = watch(page)
   await page.goto(`${BASE}/estate/${EST}/heirs`)
   await page.getByRole('heading', { name: 'Hvem godkjenner fordelingen' }).waitFor()
+  // Arvingene står som kort over; her står navnene i én setning, og valgene er sammenslått
+  await page.getByText('Fordelingen er godkjent når Test og Kari har godkjent den.').waitFor()
+  assert(!await page.getByRole('button', { name: 'Be om at arvingen ikke skal godkjenne' }).isVisible(), 'valgene er åpne fra start')
+  await openDeciders(page)
   const kariRow = page.locator('li', { hasText: 'Kari' }).filter({ hasText: 'Skal godkjenne' })
   await kariRow.getByRole('button', { name: 'Be om at arvingen ikke skal godkjenne' }).click()
   await kariRow.getByLabel('Begrunnelse (vises for alle)').fill('Kari har gitt avkall på arv')
@@ -362,6 +386,7 @@ await check('F6 Arvinger: en annen beslutningstaker kan bekrefte en representasj
 
 await check('F6 Bekreftet fullmakt vises som registrert og bekreftet av familien, ikke juridisk kontrollert', async page => {
   await page.goto(`${BASE}/estate/${EST}/heirs`)
+  await openDeciders(page)
   await page.getByText('Bekreftet av en annen beslutningstaker i Arvklart.').waitFor()
   await page.getByText(/Arvklart har ikke kontrollert fullmakten eller vergemålet juridisk/).waitFor()
   assert(!(await page.getByText(/juridisk (verifisert|godkjent|gyldig)/i).count()), 'fullmakten framstilles som juridisk verifisert')
@@ -373,7 +398,8 @@ await check('F6 Representant svarer «som registrert representant»', async page
   assert(!(await page.getByText(/bekreftet representant\)/).count()), 'gammel tekst «som bekreftet representant» vises')
 }, { fixtures: f6({ distribution_versions: [version], heirs: [...heirsF6, { id: 'heir-gunn', estate_id: EST, name: 'Gunn', email: null, relationship: 'Barn', percentage: 0, user_id: null, must_approve: true, created_at: now }], heir_representatives: [{ id: 'rep-1', estate_id: EST, heir_id: 'heir-gunn', user_id: UID, kind: 'fullmakt', basis: 'Skriftlig fullmakt datert 1. oktober', created_by: U2, verified_at: now, verified_by: U2, revoked_at: null }] }),
   rpc: { distribution_status: st('pending', [hMe(), hKari(), { heir_id: 'heir-gunn', name: 'Gunn', user_id: null, representative: { id: 'rep-1', user_id: UID, kind: 'fullmakt' }, decision: null }]) } })
-await check('F6 Arvinger: administrator som selv er arving kobler kontoen sin («Dette er meg») via join_estate', async page => {
+// Administratoren får det samme i boksen øverst på siden (testet lenger ned), ikke også i listen
+await check('F6 Arvinger: en arving kobler kontoen sin («Dette er meg») via join_estate; listen åpner seg selv', async page => {
   const { rpc } = watch(page)
   await page.goto(`${BASE}/estate/${EST}/heirs`)
   await page.getByText(/E-posten din står på denne arvingen/).waitFor()
@@ -382,13 +408,13 @@ await check('F6 Arvinger: administrator som selv er arving kobler kontoen sin (�
   assert(rpc.some(x => x.name === 'join_estate' && x.body.p_code === 'ABC123'), 'join_estate ble ikke kalt med boets kode')
   const v = await axe(page)
   assert(!v.length, v.join('; '))
-}, { fixtures: f6({ heirs: [{ ...heirsF6[0], user_id: null }, heirsF6[1]] }), rpc: { join_estate: { body: [{ estate_id: EST, estate_name: 'Testbo' }] } } })
+}, { fixtures: asMember(f6({ heirs: [{ ...heirsF6[0], user_id: null }, heirsF6[1]] })), rpc: { join_estate: { body: [{ estate_id: EST, estate_name: 'Testbo' }] } } })
 
 await check('F6 Arvinger: e-post på flere arvinger kan ikke kobles, og det forklares', async page => {
   await page.goto(`${BASE}/estate/${EST}/heirs`)
   await page.getByText(/E-posten din står på flere arvinger/).first().waitFor()
   assert(!(await page.getByRole('button', { name: 'Dette er meg – koble kontoen min' }).count()), 'knappen vises selv om e-posten er tvetydig')
-}, { fixtures: f6({ heirs: [{ ...heirsF6[0], user_id: null }, heirsF6[1], { ...heirsF6[0], id: 'h-dup', name: 'Test 2', user_id: null }] }) })
+}, { fixtures: asMember(f6({ heirs: [{ ...heirsF6[0], user_id: null }, heirsF6[1], { ...heirsF6[0], id: 'h-dup', name: 'Test 2', user_id: null }] })) })
 
 // ── Tildeling til personen (20261021) ────────────────────────────────────────────
 const gunn = { id: 'heir-gunn', estate_id: EST, name: 'Gunn', email: null, relationship: 'Barn', percentage: 0, user_id: null, created_at: now }
@@ -427,6 +453,7 @@ await check('Fordelingen: tildelt person uten konto vises med navn; administrato
 await check('Arvinger: mottakerstatus vises per person; administrator kan registrere en rådgiver som mottaker', async page => {
   const { rpc } = watch(page)
   await page.goto(`${BASE}/estate/${EST}/heirs`)
+  await openDeciders(page)
   const row = page.getByRole('listitem').filter({ hasText: 'Advokat Rolf' })
   await row.getByText('Får ikke gjenstander').waitFor()
   await row.getByRole('button', { name: 'Endre' }).click()

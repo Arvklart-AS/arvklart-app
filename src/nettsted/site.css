@@ -262,7 +262,6 @@
 .ak-js .ordslot__i.ut{opacity:0;transform:translateY(-.06em)}
 .ak .hero__p{font-size:clamp(1.125rem,1.6vw,1.3125rem);line-height:1.6;color:var(--muted);max-width:34em;margin:0 auto}
 .ak .hero__knapper{display:flex;justify-content:center;align-items:center;gap:16px 20px;margin-top:40px;flex-wrap:wrap}
-.ak .hero__knapper .lenke{margin-left:12px}
 .ak .hero__mikro{margin-top:30px;display:flex;justify-content:center;align-items:center;gap:8px 26px;flex-wrap:wrap;font-size:.9375rem;color:var(--muted)}
 .ak .hero__mikro > span{display:inline-flex;align-items:center;gap:9px}
 .ak .hero__mikro svg{color:var(--ikon);flex:none}
@@ -367,7 +366,8 @@
 .ak .side-h1{font-size:clamp(2.625rem,5.2vw,4.5rem);line-height:1.04;letter-spacing:-.025em;max-width:14ch;margin:0 0 26px}
 .ak .side-ingress{font-size:clamp(1.1875rem,1.6vw,1.375rem);line-height:1.6;color:var(--muted);max-width:36em;margin:0}
 .ak .fakta{display:flex;flex-wrap:wrap;gap:6px 0;margin:30px 0 0;padding:0;list-style:none;font-size:1rem;color:var(--muted)}
-.ak .fakta li+li::before{content:"·";margin:0 14px;color:var(--aksent)}
+/* Prikken står etter punktet, så en ny linje aldri begynner med den */
+.ak .fakta li:not(:last-child)::after{content:"·";margin:0 14px;color:var(--aksent)}
 .ak .side-lenker{display:flex;flex-wrap:wrap;align-items:center;gap:14px 34px;margin-top:34px}
 .ak .lys-del{padding:calc(var(--kurve) + 56px) 0 calc(var(--sek-pad) + var(--kurve))}
 
@@ -408,7 +408,7 @@
 .ak .sf-kropp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(32px,5vw,80px);align-items:start}
 .ak .sf-tekst p{margin:0 0 16px;color:var(--muted);max-width:44ch}
 .ak .sf-handling{display:flex;flex-wrap:wrap;align-items:center;gap:16px 30px;margin-top:30px}
-.ak .sf-mer-knapp{display:inline-flex;align-items:center;gap:10px;font:500 1rem var(--sans);color:var(--ink);background:none;border:0;padding:6px 0;cursor:pointer;text-decoration:none}
+.ak .sf-mer-knapp{display:inline-flex;align-items:center;gap:10px;font:500 1rem var(--sans);color:var(--ink);background:none;border:0;padding:6px 0;cursor:pointer;text-decoration:none;text-align:left}
 .ak .sf-mer-knapp span{text-decoration:underline;text-decoration-color:var(--aksent);text-decoration-thickness:1px;text-underline-offset:7px}
 .ak .sf-mer-knapp::before{content:"+";display:inline-block;width:14px;font:400 1.375rem/1 var(--sans);color:var(--aksent)}
 .ak .sf-mer-knapp[aria-expanded=true]::before{content:"–"}
@@ -427,7 +427,6 @@
 .ak .sf-trinn li:last-child::after{display:none}
 .ak .sf-trinn b{display:block;font:400 1.3125rem/1.25 var(--serif);font-optical-sizing:none;color:var(--ink);margin-bottom:6px}
 .ak .sf-trinn p{margin:0 0 4px;font-size:1.03125rem;color:var(--muted);max-width:none}
-.ak .sf-trinn span{font:600 .71875rem var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--aksent);margin-right:8px}
 /* Figurene: tegnet etter demoen, i sidens stil */
 .ak .sf-figs{display:grid;gap:30px;justify-items:start}
 .ak .sf-fig{margin:0;width:100%}
@@ -441,11 +440,12 @@
 .ak .mk__small--top{margin-top:20px!important}
 .ak .mk__p{font-size:.90625rem;color:rgba(244,242,235,.78);margin:0 0 16px!important}
 .ak .mk__rad{display:flex;align-items:center;gap:10px}
+.ak .mk__knapp + .mk__p{margin-top:18px!important}
 .ak .mk__mellom{justify-content:space-between}
 .ak .mk__flis{display:grid;place-content:center;justify-items:center;gap:4px;width:96px;height:84px;border:1.5px dashed rgba(210,222,186,.5);font:500 .75rem var(--sans);color:#F4F2EB}
 .ak .mk__flis b{font:400 1.375rem/1 var(--sans);color:#D2DEBA}
 .ak .mk__felt{border-bottom:1px solid rgba(210,222,186,.5);padding:6px 0 10px;color:rgba(244,242,235,.55)}
-.ak .mk__chip{font:500 .78125rem var(--sans);border:1px solid rgba(244,242,235,.35);padding:5px 12px;border-radius:99px;white-space:nowrap;color:#F4F2EB}
+.ak .mk__chip{font:500 .78125rem var(--sans);border:1px solid rgba(244,242,235,.35);padding:5px 12px;border-radius:99px;white-space:nowrap;flex:none;color:#F4F2EB}
 .ak .mk__chip--v{background:#D2DEBA;border-color:#D2DEBA;color:#1B3527}
 .ak .mk__knapp{display:inline-block;font:500 .875rem var(--sans);border:1px solid rgba(244,242,235,.4);padding:10px 18px;border-radius:99px;color:#F4F2EB;white-space:nowrap}
 .ak .mk__knapp--v{background:#D2DEBA;border-color:#D2DEBA;color:#1B3527}
@@ -454,7 +454,8 @@
 .ak .mk__gj .mk__rad{flex-wrap:wrap}
 .ak .mk__galleri{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .ak .mk__galleri b{display:block;font:400 .9375rem/1.2 var(--serif);font-optical-sizing:none;margin:8px 0 2px}
-.ak .mk__galleri span{font-size:.75rem;color:rgba(244,242,235,.65)}
+/* Bare navnene under bildet: merket «2 vil ha» på bildet har sin egen mørke tekst */
+.ak .mk__galleri > div > span{font-size:.75rem;color:rgba(244,242,235,.65)}
 .ak .mk__bilde{position:relative;aspect-ratio:1;background:#10251A center/cover}
 .ak .mk__bilde--lys{background-color:#F4F2EB;background-size:contain;background-repeat:no-repeat}
 .ak .mk__merke{position:absolute;left:6px;top:6px;font:600 .6875rem var(--sans);background:#D2DEBA;color:#1B3527;padding:2px 8px;border-radius:99px}
@@ -505,7 +506,13 @@
   .ak .nav,.ak .hdr__bestill{display:none}
   .ak .menu{display:block}
   .ak .hdr__in{gap:12px}
-  .ak .faq__in,.ak .vei__in,.ak .slik-kort__in,.ak .sf-kropp,.ak .sf-sammen__in{grid-template-columns:minmax(0,1fr)}
+  .ak .faq__in,.ak .vei__in,.ak .slik-kort__in,.ak .sf-sammen__in{grid-template-columns:minmax(0,1fr)}
+  /* Én kolonne: teksten, så bildene, så «Neste». Med bildene sist ville «Neste» tatt brukeren forbi dem */
+  .ak .sf-kropp{display:flex;flex-direction:column;align-items:stretch;gap:0}
+  .ak .sf-tekst{display:contents}
+  .ak .sf-figs{order:1;margin-top:14px}
+  .ak .sf-handling{order:2;align-self:flex-start}
+  .ak .sf-mer{order:3}
   .ak .slik-kort__in{gap:20px}
   .ak .vei__fig{order:2}
   .ak .team{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -531,7 +538,6 @@
   .ak .hero__mikro svg{display:inline-block;vertical-align:-4px;margin-right:8px}
   .ak .hero{padding:112px 0 calc(72px + var(--kurve))}
   .ak .hero__knapper{gap:14px;margin-top:32px}
-  .ak .hero__knapper .lenke{margin-left:0;flex-basis:100%}
   /* «Prøv demo» og «Bestill her» står ved siden av hverandre på vanlige telefoner */
   .ak .hero__knapper .btn--stor,.ak .cta__knapper .btn--stor{padding:0 22px;min-height:54px}
   .ak .hero .over::before{display:none}

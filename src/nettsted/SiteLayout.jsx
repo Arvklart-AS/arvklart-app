@@ -86,8 +86,14 @@ export function SiteHeader({ demo, current, onFront = false, fylt = false, logge
       const el = menu.current
       if (e.key === 'Escape' && el?.open) { el.open = false; el.querySelector('summary')?.focus() }
     }
+    // Et trykk utenfor menyen lukker den også
+    const onDown = (e) => { if (menu.current?.open && !menu.current.contains(e.target)) menu.current.open = false }
     document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
+    document.addEventListener('pointerdown', onDown)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('pointerdown', onDown)
+    }
   }, [])
 
   useEffect(() => {

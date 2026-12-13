@@ -51,6 +51,9 @@ export default function EstateItemsPage({ session, onToast, isDemo }) {
   const bodyRef = useRef(null)
   const [confirmItem, setConfirmItem] = useState(null)
   const [deleting, setDeleting] = useState(false)
+  // Søk, filtre og «Analyse» ligger bak «Søk og filtrer» på mobil. Åpent fra start når adressen har et utvalg
+  // fanene ikke viser, så det synes hvorfor listen er kortere.
+  const [showFilters, setShowFilters] = useState(() => params.has('sok') || params.has('kategori') || (params.has('vis') && !TABS.includes(filterByKey(params.get('vis')).key)))
   const scrollKey = `bo_gjenstander_scroll_${id}`
   const ready = !loading && !!extras
 
@@ -123,6 +126,7 @@ export default function EstateItemsPage({ session, onToast, isDemo }) {
     ? filterItems(effItems, { vis: 'alle', category, query }, userId, effPasses).filter(i => kept.includes(i.id) || baseList.includes(i))
     : baseList
   const narrowed = category !== 'alle' || query.trim() !== ''
+  const filterCount = (query.trim() ? 1 : 0) + (category !== 'alle' ? 1 : 0) + (TABS.includes(vis) ? 0 : 1)
   const isAdmin = myRole === 'admin'
   const members = extras?.members || []
   const heirs = extras?.heirs || []
@@ -437,8 +441,8 @@ export default function EstateItemsPage({ session, onToast, isDemo }) {
     <div className="a-side">
       <StepTop estateId={id} userId={userId} isDemo={isDemo} step={2} />
       <PageHead eye={L('Steg 2', 'Step 2')} title={L('Gjenstander', 'Items')}
-        intro={L('Her samler dere alt som skal fordeles. Alle kan legge inn gjenstander med bilde. Gå gjennom hver gjenstand og trykk «Vil ha» eller «Nei takk». Vil du ha noe, kan du skrive hvorfor, så de andre forstår hva det betyr for deg.',
-          'This is where you gather everything to be distributed. Everyone can add items with a photo. Go through each item and tap «Want» or «No thanks». If you want something, you can say why, so the others understand what it means to you.')}>
+        intro={L('Alle kan legge inn gjenstander med bilde. Trykk «Vil ha» eller «Nei takk» på hver gjenstand. Vil du ha noe, kan du skrive hvorfor.',
+          'Everyone can add items with a photo. Tap «Want» or «No thanks» on each item. If you want something, you can say why.')}>
         {isDemo
           ? <Link to={`/estate/${id}/add`} className="a-ghost">{L('Prøv AI-verdivurdering', 'Try AI valuation')}</Link>
           : <Link to={`/estate/${id}/legg-til`} className="a-ghost">{L('+ Legg til gjenstander', '+ Add items')}</Link>}
@@ -468,10 +472,16 @@ export default function EstateItemsPage({ session, onToast, isDemo }) {
                   </button>
                 ))}
               </div>
+              {/* Bare på mobil (appCss.js); ellers står søket og filtrene alltid under */}
+              {mode !== 'analyse' && (
+                <button type="button" className="a-ghost a-selbtn a-filtbtn" aria-expanded={showFilters} aria-controls="a-filtre" onClick={() => setShowFilters(!showFilters)}>
+                  {L('Søk og filtrer', 'Search and filter')}{filterCount > 0 && ` (${filterCount})`}
+                </button>
+              )}
             </div>
           </div>
 
-          <div className="a-filt" role="search">
+          <div id="a-filtre" className={showFilters || mode === 'analyse' ? 'a-filt on' : 'a-filt'} role="search">
             {mode !== 'analyse' && <>
               <input type="search" className="a-sok" value={query} onChange={e => setParam('sok', e.target.value, '')}
                 aria-label={L('Søk i boet', 'Search the estate')} placeholder={L('Søk etter gjenstand…', 'Search for an item…')} />

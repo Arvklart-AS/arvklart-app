@@ -2,7 +2,7 @@
 // Brukes av byggesteget (src/seo/vitePlugin.js), bare i Node.
 //
 // Kilden er rammen /arveveiviser/ramme.html (samme markering og CSS som brukerne har sett i iframen) og
-// innholdsmodulene i public/arveveiviser: sections.js (avsenderlinjen, oversikten og de fem fasene, ordlisten og ressursene) og intro.js
+// innholdsmodulene i public/arveveiviser: sections.js (avsenderlinjen, de fem fasene, ordlisten og ressursene) og intro.js
 // (startkortet i veiviseren). Byggesteget fyller dem inn i HTML-en; teksten skrives ikke om. I nettleseren kobler
 // page.js og ui.js på knappene og tar over veiviseren, og GuidePage (appen) snakker med den i samme vindu
 // (data-veiviser-host) i stedet for gjennom iframen.
@@ -110,14 +110,13 @@ export async function veiviserHostParts(root = process.cwd()) {
   if (!noscript) throw new Error('veiviser: fant ikke #arvWizard')
   markup = markup.replace(noscript[0], () => `<div id="arvWizard" data-prerendered>${noscript[1]}${introHtml(false)}</div>`)
   markup = fill(markup, '<div class="byline" id="bylineWrap">', s.bylineHtml())
-  markup = fill(markup, '<div id="phaseOverviewWrap">', s.phaseOverviewHtml())
   markup = fill(markup, '<div class="timeline" id="timelineWrap">', s.timelineHtml())
   markup = fill(markup, '<div class="glossary-grid" id="glossaryWrap">', s.glossaryHtml())
   markup = fill(markup, '<div id="resourcesWrap">', s.resourcesHtml())
-  // Knappen nederst: samme tekst som rammen får fra /veiviser (page.js med ?back=home)
-  const cta = '<span id="ctaLabel" data-en="Back to the estate">Tilbake til boet</span>'
-  if (!markup.includes(cta)) throw new Error('veiviser: fant ikke #ctaLabel')
-  markup = markup.replace(cta, '<span id="ctaLabel" data-en="Back to the home page">Tilbake til hjemmesiden</span>')
+  // Nederst: lenken til «Slik fungerer det» i stedet for «Tilbake til boet» (som page.js gjør i rammen med ?back=home)
+  const cta = markup.match(/<button class="cta-btn" id="ctaBtn"[\s\S]*?<\/button>/)
+  if (!cta) throw new Error('veiviser: fant ikke #ctaBtn')
+  markup = markup.replace(cta[0], () => s.ctaLinkHtml())
 
   const hostCss = [
     // Appens nullstilling (index.html: * { margin: 0; padding: 0 }) gjelder ikke i veiviseren, som i rammen

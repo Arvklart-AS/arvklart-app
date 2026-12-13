@@ -205,21 +205,17 @@ const DELER = () => [
       'Two of the three heirs want the oil painting. Here are the four steps, as they look in the tool.')],
     trinn: [
       [L('Du svarer «Vil ha»', 'You answer «Want it»'),
-        L('Du trykker «Vil ha» ved maleriet.', 'You press «Want it» by the painting.'),
         L('Svaret registreres på deg. Du kan skrive hvorfor gjenstanden betyr noe for deg, men du må ikke.',
           'The answer is registered to you. You can write why the item matters to you, but you do not have to.')],
       [L('Flere vil ha det samme', 'Several want the same thing'),
-        L('Kari og Lars har svart det samme på maleriet.', 'Kari and Lars have given the same answer on the painting.'),
-        L('Gjenstanden merkes «2 vil ha» i galleriet, med navnene på dem som har svart. Filteret «Ettertraktede» samler alle slike gjenstander.',
-          'The item is marked «2 want it» in the gallery, with the names of those who answered. The «Contested» filter gathers every item like it.')],
+        L('Gjenstanden merkes «2 vil ha», med navnene på dem som har svart.',
+          'The item is marked «2 want it», with the names of those who answered.')],
       [L('Begrunnelsene står side om side', 'The explanations sit side by side'),
-        L('Dere åpner maleriet og leser hva hver av dere har skrevet.', 'You open the painting and read what each of you has written.'),
-        L('Arvklart ber dere snakke sammen først, og viser begrunnelsene ved siden av hverandre i stedet for i hver sin samtale. Hver av dere kan trekke sitt eget ønske.',
-          'Arvklart asks you to talk it over first, and shows the explanations next to each other instead of in separate conversations. Each of you can withdraw your own wish.')],
+        L('Arvklart ber dere snakke sammen først. Hver av dere kan trekke sitt eget ønske.',
+          'Arvklart asks you to talk it over first. Each of you can withdraw your own wish.')],
       [L('Dere velger en fordelingsmåte', 'You choose a method'),
-        L('Blir dere ikke enige, åpner administrator «Løsningsmetoder».', 'If you cannot agree, the administrator opens «Methods».'),
-        L('Ingen metode starter av seg selv. Administrator gjennomfører den valgte metoden, og resultatet er et forslag dere kan justere før det registreres.',
-          'No method starts on its own. The administrator carries out the chosen method, and the result is a proposal you can adjust before it is registered.')],
+        L('Blir dere ikke enige, gjennomfører administrator metoden dere velger. Resultatet er et forslag dere kan justere før det registreres.',
+          'If you cannot agree, the administrator carries out the method you choose. The result is a proposal you can adjust before it is registered.')],
     ],
     figs: [
       {
@@ -330,13 +326,7 @@ function Apen({ d, i, alle, neste, mer, onMer, onNeste, demo }) {
             {d.p.map(t => <p key={t}>{t}</p>)}
             {d.trinn && (
               <ol className="sf-trinn">
-                {d.trinn.map(([t, gjor, skjer]) => (
-                  <li key={t}>
-                    <b>{t}</b>
-                    <p><span>{L('Du gjør', 'You do')}</span>{gjor}</p>
-                    <p><span>{L('Da skjer', 'What happens')}</span>{skjer}</p>
-                  </li>
-                ))}
+                {d.trinn.map(([t, tekst]) => <li key={t}><b>{t}</b><p>{tekst}</p></li>)}
               </ol>
             )}
             {!alle && (
@@ -467,8 +457,8 @@ export default function HowItWorksPage({ loggedIn = false }) {
           )}</p>
           <DemoCta demo={demo} className="btn btn--stor" />
           <DemoError demo={demo} center />
-          <p className="cta__liten">{L('Ingen registrering. Du utforsker et offentlig eksempelbo.', 'No sign-up. You explore a public example estate.')}{' '}
-            <a className="lenke" href="/kontakt">{L('Spør oss om noe', 'Ask us something')}</a>.</p>
+          <p className="cta__liten">{L('Lurer du på noe?', 'Have a question?')}{' '}
+            <a className="lenke" href="/kontakt">{L('Kontakt oss', 'Contact us')}</a>.</p>
         </div>
       </section>
 
