@@ -5,7 +5,7 @@
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
-export const headingId = (text) => text.toLowerCase()
+const headingId = (text) => text.toLowerCase()
   .replace(/æ/g, 'ae').replace(/ø/g, 'o').replace(/å/g, 'a')
   .normalize('NFKD').replace(/[̀-ͯ]/g, '')
   .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')

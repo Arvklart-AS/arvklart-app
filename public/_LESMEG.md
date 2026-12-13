@@ -7,7 +7,7 @@ Beskrivelsesfilene (`_LESMEG.md`) publiseres ikke; byggesteget fjerner dem (`src
 | Fil eller mappe | Innhold |
 |-----------------|---------|
 | `arveveiviser/` | Arveveiviseren (vanlig JavaScript, ingen React) |
-| `nettsted/` | Skjermbilder, portretter, logo og produktfilm til markedssidene |
+| `nettsted/` | Portretter, bilder, logo og produktfilm til markedssidene |
 | `fonter/` | Bodoni Moda (selvhostet) med lisens |
 | `404.html` | Siden for ukjente adresser og utkast (HTTP 404) |
 | `seo-early.js` | Kjører før appen på forhåndsrendrede sider: skjuler den norske teksten for engelsk og innloggede til appen tar over |

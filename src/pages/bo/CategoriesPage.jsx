@@ -1,13 +1,12 @@
 // Kategoriene i et bo (/estate/:id/categories): legg til og fjern. Bare administratorer kan fjerne (håndheves i databasen).
 import { useEffect, useState } from 'react'
-import { Link, useParams, useNavigate } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { L } from '../../lib/oversettelse/lang'
 import { categoryLabel } from '../../lib/bo/categories'
 import { Overline } from '../../components/felles/UI'
 
 export default function CategoriesPage({ onToast }) {
-  const navigate = useNavigate()
   const { id } = useParams()
   const [categories, setCategories] = useState([])
   const [newLabel, setNewLabel] = useState('')

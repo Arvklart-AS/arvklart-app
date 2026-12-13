@@ -14,6 +14,5 @@ testes i Node (`test/functions/`). Utrulling og flagg står i [supabase/_LESMEG.
 | `founder-delete` | Sletting av bo eller konto fra founder-dashboardet |
 | `cleanup-closed-estates` | Sletting av avsluttede bo. **Ikke i drift** |
 | `cleanup-orphan-images` | Manuell opprydding av foreldreløse bilder |
-| `migrate-legacy-images` | Engangsjobb: flyttet eldre bilder inn i boets mappe |
 
 Funksjoner som koster penger (AI), krever innlogget bruker.

@@ -1,6 +1,6 @@
 // «Dokumenthvelv» (/estate/:id/documents): dokumentene i boet, i mapper, i den private bøtten estate-docs.
 import { useEffect, useState, useRef } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { supabase, getEstateMembers } from '../../lib/supabase'
 import { L, locale } from '../../lib/oversettelse/lang'
 import { Modal, Overline } from '../../components/felles/UI'
@@ -30,7 +30,6 @@ async function openDocument(doc, onToast, download = false) {
 
 export default function DocumentVaultPage({ session, onToast }) {
   const { id } = useParams()
-  const navigate = useNavigate()
   const [docs, setDocs] = useState([])
   const [activeFolder, setActiveFolder] = useState('all')
   const [uploading, setUploading] = useState(false)

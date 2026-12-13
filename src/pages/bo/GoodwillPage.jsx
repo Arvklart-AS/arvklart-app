@@ -1,6 +1,6 @@
 // «Oppgaver og bidrag» (/estate/:id/goodwill): praktiske oppgaver (rydding, søppelkjøring) og hvem som har gjort hva.
 import { useEffect, useState } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { supabase, getEstateMembers } from '../../lib/supabase'
 import { L, locale } from '../../lib/oversettelse/lang'
 import { Overline } from '../../components/felles/UI'
@@ -21,7 +21,6 @@ const logText = d => d?.replace(/^Fullførte: /, L('Fullførte: ', 'Completed: '
 
 export default function GoodwillPage({ session, onToast }) {
   const { id } = useParams()
-  const navigate = useNavigate()
   const [members, setMembers] = useState([])
   const [chores, setChores] = useState([])
   const [goodwillLog, setGoodwillLog] = useState([])
