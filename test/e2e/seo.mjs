@@ -408,7 +408,24 @@ await check('Forsiden med «reduser bevegelse»: overskriften har et synlig ord 
   await page.waitForTimeout(800)
   const synlige = await page.locator('.ordslot__i').evaluateAll(els => els.filter(e => getComputedStyle(e).opacity === '1').map(e => e.textContent))
   assert(synlige.length === 1, `synlige ord: ${JSON.stringify(synlige)}`)
+  assert(!await page.locator('.ordknapp').isVisible(), 'knappen vises uten at noe beveger seg')
   await ctx.close()
+}, { loggedIn: false })
+
+await check('Forsiden: ordskiftet kan stanses og startes igjen, og får plass på smal skjerm', async page => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto(`${BASE}/`)
+  const ord = () => page.locator('.ordslot__i.aktiv').textContent()
+  const forst = await ord()
+  await page.waitForFunction(o => document.querySelector('.ordslot__i.aktiv').textContent !== o, forst)
+  await page.getByRole('button', { name: 'Stans ordene som skifter i overskriften' }).click()
+  const stanset = await ord()
+  await page.waitForTimeout(3600) // lenger enn ett uttrykk står (TEMPO i src/nettsted/Rotator.jsx)
+  assert(await ord() === stanset, `ordet skiftet fra «${stanset}» til «${await ord()}» etter at det var stanset`)
+  await page.getByRole('button', { name: 'Vis ordene som skifter i overskriften' }).click()
+  await page.waitForFunction(o => document.querySelector('.ordslot__i.aktiv').textContent !== o, stanset)
+  const utenfor = await page.locator('.ordslot__i').evaluateAll(els => els.filter(e => { const r = e.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth }).map(e => e.textContent))
+  assert(utenfor.length === 0, `får ikke plass: ${utenfor}`)
 }, { loggedIn: false })
 
 await check('Mobilmenyen lukkes med et trykk utenfor', async page => {

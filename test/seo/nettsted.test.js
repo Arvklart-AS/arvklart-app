@@ -262,20 +262,21 @@ test('alle fire sidene er oversatt: ingen av dem mangler L()', () => {
   assert.match(read('src/nettsted/SiteLayout.jsx'), /lang=\{isEn\(\) \? 'en' : 'nb'\}/)
 })
 
-test('ordskiftet er ferdig innen fem sekunder (WCAG 2.2.2), så det trengs ingen pauseknapp', () => {
+test('ordskiftet går i rolig tempo, én runde, og kan stanses (WCAG 2.2.2)', () => {
   const rot = read('src/nettsted/Rotator.jsx')
-  const bytter = rot.match(/const BYTTER = \[([\d, ]+)\]/)[1].split(',').map(Number)
   const css = read('src/nettsted/site.css')
-  const toning = css.match(/\.ordslot__i\.aktiv\{transition:opacity ([\d.]+)s ease ([\d.]+)s,transform ([\d.]+)s var\(--myk\) ([\d.]+)s\}/).slice(1).map(Number)
-  const ferdig = Math.max(...bytter) + 1000 * Math.max(toning[0] + toning[1], toning[2] + toning[3])
-  assert.ok(ferdig < 5000, `ordskiftet varer i ${ferdig} ms`)
-  // Ingen løkke, og ingen annen bevegelse på forsiden som går av seg selv
-  assert.doesNotMatch(rot, /setInterval/)
-  assert.doesNotMatch(css, /animation:[^;}]*infinite/)
-  // Slutter på uttrykket som er overskriftens tilgjengelige tekst
-  assert.equal(bytter.length, 3)
+  const tempo = +rot.match(/const TEMPO = (\d+)/)[1]
+  assert.ok(tempo >= 2500 && tempo <= 4000, `hvert uttrykk står i ${tempo} ms`)
+  // Uttrykkene finnes på begge språk, og ingen er lengre enn det skriftstørrelsen på mobil er regnet ut fra
+  const ord = [...rot.match(/const ORD = \(\) => \[([\s\S]*?)\n\]/)[1].matchAll(/L\('([^']+)', (?:'([^']+)'|"([^"]+)")\)/g)].map(m => [m[1], m[2] || m[3]])
+  assert.ok(ord.length >= 6, `${ord.length} uttrykk`)
+  for (const o of ord.flat()) assert.ok(o.length <= 'pappas platesamling'.length, `«${o}» er for langt`)
+  // Runden varer i mer enn fem sekunder, så knappen som stanser den, må stå på forsiden
+  assert.match(read('src/pages/offentlig/LandingPage.jsx'), /<OrdskiftKnapp gaar=\{gaar\} veksle=\{veksle\} \/>/)
+  assert.match(rot, /if \(neste === 0\) setGaar\(false\)/)
   assert.match(rot, /prefers-reduced-motion: reduce/)
-  assert.doesNotMatch(rot + read('src/pages/offentlig/LandingPage.jsx'), /(Start|Pause) ordskiftet/)
+  // Ingen annen bevegelse på forsiden som går av seg selv
+  assert.doesNotMatch(css, /animation:[^;}]*infinite/)
 })
 
 test('portrettene på «Om oss» finnes i full oppløsning, og største bredde stemmer med filen', () => {

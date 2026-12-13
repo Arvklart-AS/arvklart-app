@@ -41,8 +41,8 @@ forbeholdene der gjelder fortsatt. Det som er nytt:
 - **Forsiden:** hero med ordskiftet (nå en rolig krysstoning), filmen som et stillbilde
   (`Signature.jsx`) som åpner filmen i en dialog (`FilmDialog.jsx`), «Slik fungerer det» i kort form, spørsmål og svar, veiviseren med en tegnet
   telefon, og «Prøv det selv». Produktreisen, teamet og den faste demoknappen på mobil er tatt ut.
-  Ordskiftet går én runde når siden åpnes og er ferdig innen fem sekunder, og silkefoldene i bakgrunnen
-  står stille. Derfor er det ingen pauseknapp (12.12.2026, se punkt 2.2).
+  Ordskiftet går én runde gjennom åtte uttrykk når siden åpnes, tre sekunder på hvert, og knappen nede til
+  høyre i heroen stanser det (13.12.2026, se punkt 2.2). Silkefoldene i bakgrunnen står stille.
 - **«Slik fungerer det»:** én linje man følger del for del. Delen man er på, er åpen; de man har
   lest, ligger på den mørke silken over, og de som kommer, står som rader under. Utdypingen åpnes med
   «Les mer». Uten JavaScript står alle fire delene åpne, med utdypingen, så søkemotorene leser alt.
@@ -75,7 +75,7 @@ src/nettsted/                 felles grunnlag for de offentlige sidene
   site.css                all CSS, avgrenset til rotklassen «.ak»
   SiteLayout.jsx          header, meny, bunntekst, demoknapp, hoppelenke, språkvalg
   PageHero.jsx            sidetopp med brødsmule (undersidene)
-  Rotator.jsx             ordskiftet i overskriften, én runde (WCAG 2.2.2)
+  Rotator.jsx             ordskiftet i overskriften, én runde, og knappen som stanser det (WCAG 2.2.2)
   Signature.jsx           overgangen fra mørke til lys, med enhetsgruppen
   Journey.jsx             produktreisen, fire steg
   Faq.jsx                 spørsmål og svar
@@ -130,10 +130,14 @@ begrunnelsen er valgfri; en gjenstand kan legges inn uten bilde; alle medlemmer 
 
 ### 2.2 Pause/start for ordskiftet (WCAG 2.2.2)
 
-> **Erstattet 12.12.2026.** Knappen er fjernet. Kravet gjelder bevegelse som varer i mer enn fem
-> sekunder; ordskiftet går nå én runde og er ferdig før det, og silkefoldene står stille.
-> `test/seo/nettsted.test.js` regner ut varigheten og feiler hvis den kommer over fem sekunder. Går
-> ordskiftet i løkke igjen, må knappen tilbake. Teksten under beskriver den gamle løsningen.
+> **Erstattet 13.12.2026.** Fra 12.12.2026 var runden presset inn under fem sekunder for å slippe
+> knappen. Det gikk for fort til å lese. Nå går ordskiftet én runde gjennom åtte uttrykk med tre sekunder
+> på hvert (ca. 24 sekunder) og ender på det første. Da gjelder kravet, og knappen er tilbake:
+> `OrdskiftKnapp` i `src/nettsted/Rotator.jsx`, et lite ikon nede til høyre i heroen. Den stanser
+> runden, fortsetter den, og starter en ny når den er ferdig. Navnet sier hva et trykk gjør («Stans …» eller
+> «Vis ordene som skifter i overskriften»), uten `aria-pressed`. Uten JavaScript og ved «reduser bevegelse»
+> vises den ikke. `test/seo/nettsted.test.js` og `test/e2e/seo.mjs` sjekker tempoet, knappen og at uttrykkene
+> får plass på 320 px. Teksten under beskriver den første løsningen.
 
 `RotatorPause` i `src/nettsted/Rotator.jsx`, plassert i heroen ved siden av «Ingen registrering».
 

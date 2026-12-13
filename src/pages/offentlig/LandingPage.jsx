@@ -1,7 +1,7 @@
 import SiteLayout, { BestillCta, DemoCta, DemoError } from '../../nettsted/SiteLayout'
 import useDemo from '../../nettsted/useDemo'
 import useBestill from '../../nettsted/useBestill'
-import Rotator from '../../nettsted/Rotator'
+import Rotator, { OrdskiftKnapp, useOrdskifte } from '../../nettsted/Rotator'
 import Signature from '../../nettsted/Signature'
 import Faq from '../../nettsted/Faq'
 import { Check } from '../../nettsted/icons'
@@ -22,6 +22,7 @@ import { estatePrice } from '../../lib/betaling/checkoutFlow'
 export default function LandingPage({ loggedIn = false }) {
   const demo = useDemo({ loggedIn })
   const bestill = useBestill({ loggedIn })
+  const { naa, gaar, veksle } = useOrdskifte()
 
   return (
     <SiteLayout current={HOME} demo={demo} loggedIn={loggedIn}>
@@ -37,7 +38,7 @@ export default function LandingPage({ loggedIn = false }) {
               Det tilgjengelige navnet er riktig uansett, men teksten leses også av søkemotorer. */}
           <h1 id="h1">
             <span className="ln">{L('Fordel', 'Divide')}</span>{' '}
-            <span className="ln ord"><Rotator /></span>{' '}
+            <span className="ln ord"><Rotator naa={naa} /></span>{' '}
             <span className="ln">{L('med én felles oversikt', 'with one shared overview')}</span>
           </h1>
           <p className="hero__p">{L(
@@ -54,6 +55,8 @@ export default function LandingPage({ loggedIn = false }) {
             <span><Check />{L(`Eget bo: ${estatePrice()}, engangsbeløp`, `Your own estate: ${estatePrice()}, one-off payment`)}</span>
           </div>
         </div>
+        {/* Runden i overskriften varer i mer enn fem sekunder og må kunne stanses (WCAG 2.2.2) */}
+        <OrdskiftKnapp gaar={gaar} veksle={veksle} />
       </section>
 
       {/* ============ FILMEN ============ */}

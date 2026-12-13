@@ -9,7 +9,7 @@ gjelder bare inne i rotklassen `.ak`. Bakgrunnen står i `docs/ny-offentlig-nett
 - `Signature.jsx` – filmen på forsiden: stillbildet og «Se video»
 - `filmer.js` – filene til de to filmene på norsk og engelsk, og valget mellom 16:9 og 4:5
 - `FilmDialog.jsx` – dialogen filmene spilles i (forsiden og «Slik fungerer det»)
-- `Rotator.jsx` – ordskiftet i overskriften (én runde, ferdig innen fem sekunder)
+- `Rotator.jsx` – ordskiftet i overskriften (én rolig runde) og knappen som stanser det
 - `Faq.jsx` – spørsmål og svar
 - `icons.jsx` – ikonene
 - `useDemo.js` – «Prøv demo»; `useBestill.js` – «Bestill her» (innlogging, så «Nytt bo» og betaling); `useHydrated.js` – sant når React har tatt over
