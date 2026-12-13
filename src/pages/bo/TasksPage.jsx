@@ -1,6 +1,6 @@
 // «Oppgaveliste» (/estate/:id/tasks): det praktiske i et dødsbo som sjekkliste, med standardoppgaver, ansvarlig og frist.
 import { useEffect, useState } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { supabase, getEstateMembers } from '../../lib/supabase'
 import { isOverdue, formatDateOnly } from '../../lib/oversettelse/format'
 import { L } from '../../lib/oversettelse/lang'
@@ -58,7 +58,6 @@ const CATEGORY_COLORS = {
 
 export default function TasksPage({ session, onToast, isDemo }) {
   const { id } = useParams()
-  const navigate = useNavigate()
   const [tasks, setTasks] = useState([])
   const [members, setMembers] = useState([])
   const [loading, setLoading] = useState(true)

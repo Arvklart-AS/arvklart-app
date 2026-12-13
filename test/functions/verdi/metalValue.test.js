@@ -2,7 +2,7 @@
 // henter prisen (scripts/metal-price.mjs). Lagringen av svaret testes i test/lib/verdi/metalValue.test.js.
 import { test, describe } from 'node:test'
 import assert from 'node:assert/strict'
-import { parseMetal, metalValue, weightIncludesOther, STAMP_CHOICES, MAX_PRICE_AGE_DAYS } from '../../../supabase/functions/_shared/verdi/metalValue.ts'
+import { parseMetal, metalValue, weightIncludesOther, MAX_PRICE_AGE_DAYS } from '../../../supabase/functions/_shared/verdi/metalValue.ts'
 import { METAL_PRICES } from '../../../supabase/functions/_shared/verdi/metalPrices.ts'
 import { pricesFrom, fileContent } from '../../../scripts/metal-price.mjs'
 

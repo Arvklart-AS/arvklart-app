@@ -89,7 +89,6 @@ export default function ConflictPage({ session, onToast, isDemo }) {
 
   // Ønskene er registrert av kontoer (medlemmer); fordelingen går til personene på listen som kan få
   // gjenstander (src/lib/fordeling/recipients.js), også personer uten konto. Brukerrollen gir ingen rett til gjenstander.
-  const getMember = (userId) => members.find(m => m.user_id === userId)
   const nameOf = makeNameOf(members)
   const memberIndex = (userId) => Math.max(0, members.findIndex(m => m.user_id === userId))
   const people = recipientsOf(heirs)
