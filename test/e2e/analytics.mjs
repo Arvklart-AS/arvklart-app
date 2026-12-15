@@ -39,6 +39,7 @@ await check('Ny besøkende: spørsmålet vises på forsiden, og ingenting hentes
   const godta = await banner(page).getByRole('button', { name: 'Godta' }).boundingBox()
   const avsla = await banner(page).getByRole('button', { name: 'Avslå' }).boundingBox()
   assert(Math.abs(godta.height - avsla.height) < 1 && Math.abs(godta.width - avsla.width) < 2, 'Godta og Avslå er ikke like store')
+  assert(godta.x > avsla.x, '«Godta» skal stå til høyre for «Avslå»')
   noErrors(w)
 }, { loggedIn: false, consent: null })
 
