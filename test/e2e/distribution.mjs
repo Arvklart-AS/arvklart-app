@@ -235,7 +235,7 @@ const overview = {
 }
 await check('F5 Fordelingen: per arving med sum og avvik fra lik andel, det som ikke er avklart, og utkast som PDF', async page => {
   await page.goto(`${BASE}/estate/${EST}/fordeling`)
-  await page.getByRole('heading', { name: 'Protokoll og godkjenning', level: 1 }).waitFor()
+  await page.getByRole('heading', { name: 'Godkjenning og avslutting', level: 1 }).waitFor()
   // «Venter»: hver knapp åpner en forklaring med status og veien videre
   const svar = page.getByRole('button', { name: 'Alle må svare på gjenstandene' })
   await svar.click()

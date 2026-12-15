@@ -111,7 +111,7 @@ const MOCK = {
   </>),
   dok: () => (<>
     <p className="mk__over">{L('Steg 4', 'Step 4')}</p>
-    <p className="mk__h">{L('Protokoll og godkjenning', 'Record and approval')}</p>
+    <p className="mk__h">{L('Godkjenning og avslutting', 'Approval and closing')}</p>
     <p className="mk__p">{L('Alt er foreløpig til alle har godkjent fordelingen.', 'Everything is provisional until everyone has approved the division.')}</p>
     <div className="mk__linje"><span>Kari Hansen</span><span>Oljemaleri av blomster</span></div>
     <div className="mk__linje"><span>Mona Hansen-Dahl</span><span>Middagsservise</span></div>
@@ -262,8 +262,8 @@ const DELER = () => [
     ],
     figs: [{
       k: 'dok', cls: 'sf-fig--mid',
-      alt: L('Fra demoen: «Protokoll og godkjenning» med hvem som får hva, det som ikke er avklart, knappen «Last ned utkast (PDF)» og teksten om godkjenning uten BankID.',
-        'From the demo: «Record and approval» with who gets what, what is not settled, the «Download draft (PDF)» button and the text about approval without BankID.'),
+      alt: L('Fra demoen: «Godkjenning og avslutting» med hvem som får hva, det som ikke er avklart, knappen «Last ned utkast (PDF)» og teksten om godkjenning uten BankID.',
+        'From the demo: «Approval and closing» with who gets what, what is not settled, the «Download draft (PDF)» button and the text about approval without BankID.'),
       cap: L('Utkastet til protokoll, som også kan lastes ned som PDF.', 'The draft record, which can also be downloaded as a PDF.'),
     }],
     merT: L('Hva «godkjent» betyr i Arvklart', 'What «approved» means in Arvklart'),

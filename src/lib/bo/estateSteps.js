@@ -1,5 +1,5 @@
 // De fire stegene i et bo, slik appen viser dem på oversikten, i fremdriftslinjen øverst på stegsidene og i
-// statuspanelet bak navneknappen: 01 Bo og familie, 02 Gjenstander, 03 Fordel, 04 Protokoll og godkjenning.
+// statuspanelet bak navneknappen: 01 Bo og familie, 02 Gjenstander, 03 Fordel, 04 Godkjenning og avslutting.
 // Ren logikk uten Supabase og React (testet i test/lib/bo/estateSteps.test.js).
 //
 // Hvert steg har en fremdrift (fill, 0–100) for hele familien og en status for brukeren selv:
@@ -86,7 +86,7 @@ export function estateSteps({ estateId, userId, items: all = [], extras, approva
     : st('wait', L(`${f.unresolved} ikke avklart`, `${f.unresolved} not settled`), L('Venter', 'Waiting'))
   const distDone = f.allAnswered && !f.unresolved
 
-  // 04 Protokoll og godkjenning
+  // 04 Godkjenning og avslutting
   const a = approval || null
   const recordFill = a?.state === 'approved' ? 100 : a && ['pending', 'objected', 'not_digitally_approvable'].includes(a.state) ? pct(a.approved, a.total) : 0
   const record = !f.ready || !a ? loading
@@ -101,7 +101,7 @@ export function estateSteps({ estateId, userId, items: all = [], extras, approva
     { key: 'family', n: '01', title: L('Bo og familie', 'Estate and family'), short: L('Bo og familie', 'Family'), desc: L('Hvem som arver, hvem som godkjenner, og invitasjoner.', 'Who inherits, who approves, and invitations.'), fill: familyFill, status: family },
     { key: 'items', n: '02', title: L('Gjenstander', 'Items'), short: L('Gjenstander', 'Items'), desc: L('Legg inn alle gjenstandene som skal fordeles, og registrer hva du ønsker deg.', 'Add all the items to be distributed, and register what you would like.'), fill: itemsFill, status: itemsStatus },
     { key: 'distribute', n: '03', title: L('Fordel', 'Distribute'), short: L('Fordel', 'Distribute'), desc: L('Fordel det flere ønsker, og bestem hva som skjer med resten.', 'Distribute what several want, and decide what happens to the rest.'), fill: distFill, status: dist },
-    { key: 'record', n: '04', title: L('Protokoll og godkjenning', 'Record and approval'), short: L('Protokoll', 'Record'), desc: L('Alle godkjenner fordelingen, og dere får en protokoll.', 'Everyone approves the distribution, and you get a record.'), fill: recordFill, status: record },
+    { key: 'record', n: '04', title: L('Godkjenning og avslutting', 'Approval and closing'), short: L('Godkjenning og avslutting', 'Approval and closing'), desc: L('Alle godkjenner fordelingen, og dere får en protokoll.', 'Everyone approves the distribution, and you get a record.'), fill: recordFill, status: record },
   ].map(s => ({ ...s, path: stepPath(estateId, s.key) }))
 }
 
