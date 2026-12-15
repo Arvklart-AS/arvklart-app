@@ -37,25 +37,26 @@ export default function AnalyticsConsent({ loggedIn }) {
   if (consent !== null || loggedIn || !pageFor(pathname)) return null
   return (
     // Plasseringen (fixed, side og bunn) ligger i index.html under «.consent-ask», så den kan
-    // tilpasses skjermbredden og de faste knappene på de offentlige sidene. Logikken og de to like
-    // tydelige valgene er uendret.
+    // tilpasses skjermbredden og de faste knappene på de offentlige sidene. Kompakt med vilje (kort
+    // tekst, lave knapper), så det dekker lite av siden på mobil. «Godta» og «Avslå» er like store og
+    // like utformet; «Avslå» står til venstre og «Godta» til høyre.
     <section className="consent-ask" aria-label={L('Informasjonskapsler', 'Cookies')} style={{
       background: '#F7F6EF', color: '#2A1D14', border: '1px solid rgba(42, 29, 20, 0.16)', borderRadius: '0',
-      boxShadow: '0 8px 32px rgba(0,0,0,0.18)', padding: '18px 20px', fontFamily: 'Karla, sans-serif',
+      boxShadow: '0 6px 24px rgba(0,0,0,0.16)', padding: '12px 14px', fontFamily: 'Karla, sans-serif',
     }}>
-      <h2 style={{ fontFamily: "'Bodoni Moda', 'Times New Roman', serif", fontOpticalSizing: 'none', fontWeight: 400, fontSize: '1.125rem', marginBottom: '8px' }}>{L('Tillater du statistikk?', 'Do you allow statistics?')}</h2>
-      <p style={{ fontSize: '0.875rem', lineHeight: 1.55, color: '#4F463A', marginBottom: '14px' }}>
+      <p style={{ fontSize: '0.8125rem', lineHeight: 1.45, color: '#4F463A', marginBottom: '10px' }}>
+        <strong style={{ color: '#2A1D14', fontWeight: 600 }}>{L('Tillater du statistikk?', 'Do you allow statistics?')}</strong>{' '}
         {L(
-          'Med samtykket ditt bruker vi Google Analytics til å se hvordan de offentlige sidene brukes. Det lagrer informasjonskapsler og sender opplysninger om besøket til Google. Appen og boene måles aldri.',
-          'With your consent, we use Google Analytics to see how the public pages are used. This stores cookies and sends information about the visit to Google. The app and the estates are never measured.',
+          'Vi bruker Google Analytics på de offentlige sidene. Det lagrer informasjonskapsler og sender opplysninger om besøket til Google. Appen måles aldri.',
+          'We use Google Analytics on the public pages. This stores cookies and sends information about the visit to Google. The app is never measured.',
         )}{' '}
         <a href="/personvern#informasjonskapsler" style={{ color: '#2F573E' }}>{L('Les mer', 'Read more')}</a>
       </p>
-      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-        {[['granted', L('Godta', 'Accept')], ['denied', L('Avslå', 'Decline')]].map(([choice, label]) => (
+      <div style={{ display: 'flex', gap: '8px' }}>
+        {[['denied', L('Avslå', 'Decline')], ['granted', L('Godta', 'Accept')]].map(([choice, label]) => (
           <button key={choice} onClick={() => setConsent(choice)} style={{
-            flex: '1 1 120px', minHeight: '44px', padding: '10px 18px', borderRadius: '999px', cursor: 'pointer',
-            background: '#24392A', color: '#F4F2EB', border: 'none', fontFamily: 'Karla, sans-serif', fontSize: '0.9375rem', fontWeight: 500,
+            flex: '1 1 0', minHeight: '36px', padding: '6px 14px', borderRadius: '999px', cursor: 'pointer',
+            background: '#24392A', color: '#F4F2EB', border: 'none', fontFamily: 'Karla, sans-serif', fontSize: '0.875rem', fontWeight: 500,
           }}>{label}</button>
         ))}
       </div>

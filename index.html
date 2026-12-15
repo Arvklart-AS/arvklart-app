@@ -29,10 +29,10 @@
       /* Samtykkespørsmålet (src/components/felles/AnalyticsConsent.jsx). Plasseringen ligger her, ikke i
          komponenten, så den kan ta hensyn til skjermbredden og til de faste knappene på de
          offentlige sidene. Innholdet og de to valgene er uendret. */
-      .consent-ask { position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 10000; max-width: 440px; }
+      .consent-ask { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 10000; max-width: 440px; }
       /* Brede skjermer: til høyre, der markedssidene har luft, og smalere, så det ikke når inn
          over kontrollene i heroen. Til venstre dekket det faktaraden på «Slik fungerer det». */
-      @media (min-width: 760px) { .consent-ask { left: auto; right: 24px; bottom: 24px; max-width: 380px; } }
+      @media (min-width: 760px) { .consent-ask { left: auto; right: 24px; bottom: 24px; max-width: 360px; } }
       /* Markedssidene (.ak): spørsmålet står øverst, rett under den klebrige headeren
          (74 px, 62 px under 981 px), ikke nederst. Nederst dekket det i full bredde hele
          lenkelisten i bunnteksten og pauseknappen i heroen på mobil, og plassen som måtte
