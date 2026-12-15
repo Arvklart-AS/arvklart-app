@@ -48,7 +48,7 @@ export function StepTop({ estateId, userId, isDemo, step }) {
 
 // Mens statusen hentes: de fire stegene uten tall
 const PLACEHOLDER = () => [
-  [L('Bo og familie', 'Family'), 'heirs'], [L('Gjenstander', 'Items'), 'gjenstander'], [L('Fordel', 'Distribute'), 'conflicts'], [L('Protokoll', 'Record'), 'fordeling'],
+  [L('Bo og familie', 'Family'), 'heirs'], [L('Gjenstander', 'Items'), 'gjenstander'], [L('Fordel', 'Distribute'), 'conflicts'], [L('Godkjenning og avslutting', 'Approval and closing'), 'fordeling'],
 ].map(([short], i) => ({ key: String(i), short, fill: 0, status: { kind: 'wait', text: '…', short: '…' } }))
 
 // Sidehodet: overlinje («Steg 2»), overskrift, innledning og knapper til høyre

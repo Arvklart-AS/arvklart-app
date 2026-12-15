@@ -3,8 +3,8 @@ import { useEstateStatus } from '../../hooks/useEstateStatus'
 import { L, locale } from '../../lib/oversettelse/lang'
 import { APP_HOME } from '../../lib/navigasjon/routes'
 
-// Oversikten i et bo (app-designet fra 11.12.2026): de fire stegene (Bo og familie, Gjenstander, Fordel, Protokoll
-// og godkjenning) som store rader, der steget dere er på er mørkt («Her er dere nå»), og «Ditt neste steg» med én
+// Oversikten i et bo (app-designet fra 11.12.2026): de fire stegene (Bo og familie, Gjenstander, Fordel, Godkjenning
+// og avslutting) som store rader, der steget dere er på er mørkt («Her er dere nå»), og «Ditt neste steg» med én
 // knapp. Stegene og statusen kommer fra src/lib/bo/estateSteps.js og estateOverview.js (useEstateStatus), de samme
 // som fremdriftslinjen øverst på stegsidene og statuspanelet bak navneknappen viser.
 // «Praktisk» (sjekkliste, oppgaver, dokumenter, veiviser) ligger i toppfeltet, og «Administrer boet» her øverst.

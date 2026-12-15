@@ -17,7 +17,7 @@ const count = n => L(`${n} ${n === 1 ? 'gjenstand' : 'gjenstander'}`, `${n} ${n 
 const firstName = n => (n || '').trim().split(/\s+/)[0] || n
 const listNames = list => list.slice(0, 4).map(i => i.title).join(', ') + (list.length > 4 ? L(` og ${list.length - 4} til`, ` and ${list.length - 4} more`) : '')
 
-// Steg 4 «Protokoll og godkjenning» (/estate/:id/fordeling, app-designet fra 11.12.2026): hva som gjenstår før
+// Steg 4 «Godkjenning og avslutting» (/estate/:id/fordeling, app-designet fra 11.12.2026): hva som gjenstår før
 // forslaget kan legges frem (hver «Venter»-knapp åpner en forklaring med status og vei videre), utkastet til
 // protokoll per arving, forslag og godkjenning (F6), og protokollen som PDF (utkast, endelig fra det godkjente
 // forslaget, eller papirversjon når forslaget ikke kan godkjennes digitalt). Verdiutjevningen er beslutningsstøtte.
@@ -153,7 +153,7 @@ export default function DistributionPage({ session, onToast, isDemo }) {
   return (
     <div className="a-side">
       <StepTop estateId={id} userId={userId} isDemo={isDemo} step={4} />
-      <PageHead eye={L('Steg 4', 'Step 4')} title={L('Protokoll og godkjenning', 'Record and approval')}
+      <PageHead eye={L('Steg 4', 'Step 4')} title={L('Godkjenning og avslutting', 'Approval and closing')}
         intro={L('Her ser dere hele fordelingen samlet: hvem som får hva, og hva det er verdt. Når alt er avklart, legger administratoren frem forslaget. Fordelingen er ferdig når alle har godkjent den, og protokollen kan lastes ned som PDF.',
           'Here you see the whole distribution together: who gets what, and what it is worth. When everything is settled, the administrator makes the proposal. The distribution is done when everyone has approved it, and the record can be downloaded as a PDF.')} />
 
