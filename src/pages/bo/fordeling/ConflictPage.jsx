@@ -386,7 +386,7 @@ export default function ConflictPage({ session, onToast, isDemo }) {
       )}
 
       {!isAdmin && items.length > 0 && (
-        <p className="a-itxt">{L('Alle har tatt stilling. Det er administratoren av boet som gjennomfører loddtrekning eller fordeling, gjerne mens dere er samlet.', 'Everyone has decided. The estate administrator carries out the draw or distribution, ideally while you are together.')}</p>
+        <p className="a-itxt">{L('Alle har tatt stilling. Administratoren gjennomfører den metoden dere er blitt enige om, gjerne mens dere er samlet.', 'Everyone has decided. The administrator carries out the method you have agreed on, ideally while you are together.')}</p>
       )}
 
       {contested.length > 0 && outsideList.length > 0 && (
@@ -411,7 +411,7 @@ export default function ConflictPage({ session, onToast, isDemo }) {
           {isAdmin && mode === 'snake' && !draftStarted && items.length > 0 && (
             <div className="a-box a-sec" style={{ gap: '12px' }}>
               <h3 style={{ fontSize: '1.125rem' }}>{L('Rekkefølge', 'Picking order')}</h3>
-              <p className="a-itxt" style={{ margin: 0 }}>{L('Den som velger sist i én runde, velger først i neste. Slik blir det rettferdig for alle.', 'Whoever chooses last in one round chooses first in the next. That way it is fair to everyone.')}</p>
+              <p className="a-itxt" style={{ margin: 0 }}>{L('Den som velger sist i én runde, velger først i neste. Slik veksler det hvem som velger først.', 'Whoever chooses last in one round chooses first in the next. That way the first pick alternates.')}</p>
               <ol className="a-order">
                 {snakeOrderIds.map((pid, i) => <li key={pid}><span className="a-muted">{i + 1}.</span><Ini name={getPerson(pid)?.name} index={personIndex(pid)} />{getPerson(pid)?.name || '?'}</li>)}
               </ol>

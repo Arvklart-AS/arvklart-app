@@ -16,8 +16,8 @@ export const CONTACT_EMAIL = 'admin@arvklart.no'
 export const DEFAULT_META = {
   title: 'Arvklart — Arvefordeling gjort enklere',
   title_en: 'Arvklart — Inheritance distribution made simpler',
-  description: 'Arvklart hjelper familier med å fordele arv på en ryddig, inkluderende og rettferdig måte.',
-  description_en: 'Arvklart helps families distribute an inheritance in an orderly, inclusive and fair way.',
+  description: 'Arvklart hjelper familier med å få oversikt over innbo og løsøre, se hvem som ønsker hva, og dokumentere fordelingen de blir enige om.',
+  description_en: 'Arvklart helps families get an overview of household contents and belongings, see who wants what, and document the division they agree on.',
 }
 
 // De fire markedssidene fra integrasjonspakken (19.11.2026) finnes på norsk og engelsk gjennom

@@ -12,7 +12,7 @@ import { jsPDF } from 'jspdf'
 import { L, locale } from '../oversettelse/lang.js'
 import { formatNOK } from '../oversettelse/format.js'
 import { itemValue } from './distribution.js'
-import { diffText } from './distributionSummary.js'
+import { diffText, noteText } from './distributionSummary.js'
 import { dispositionLabel } from './dispositionLabels.js'
 
 const BLEKK = '#1F2326' // produktpaletten (lys), som i appen
@@ -23,7 +23,8 @@ const STREK = '#CFC8BA'
 const clean = s => String(s ?? '').replace(/[^\u0000-ÿ–—‘’“”•…€]/g, '')
 const fmtDate = v => new Date(v).toLocaleString(locale(), { dateStyle: 'long', timeStyle: 'short' })
 
-export function buildDistributionPdf({ estateName, summary, kind = 'draft', generatedAt = new Date(), version = null, deciders = [] }) {
+// notes: assignmentNotes() fra fordelingsloggen (valgfri) – hvordan hver gjenstand ble tildelt
+export function buildDistributionPdf({ estateName, summary, kind = 'draft', generatedAt = new Date(), version = null, deciders = [], notes = null }) {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
   const M = 20
   const W = doc.internal.pageSize.getWidth() - M * 2
@@ -72,7 +73,10 @@ export function buildDistributionPdf({ estateName, summary, kind = 'draft', gene
   for (const h of summary.perHeir) {
     text(`${h.name}: ${h.items.length} ${h.items.length === 1 ? L('gjenstand', 'item') : L('gjenstander', 'items')} · ${formatNOK(h.sum)}${h.unknown ? ` + ${h.unknown} ${L('uten verdi', 'without value')}` : ''}`, { bold: true, color: BLEKK, gap: 0.5 })
     if (summary.totalKnown > 0) text(diffText(h, summary), { size: 9, color: SKIFER, gap: 0.8 })
-    for (const i of h.items) text(`• ${i.title} – ${value(i)}`, { indent: 4, gap: 0.3 })
+    for (const i of h.items) {
+      const how = noteText(notes?.get(i.id))
+      text(`• ${i.title} – ${value(i)}${how ? ` (${how})` : ''}`, { indent: 4, gap: 0.3 })
+    }
     y += 2
   }
 

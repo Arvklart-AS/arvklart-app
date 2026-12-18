@@ -95,3 +95,41 @@ export function snapshotInput(snapshot = {}) {
     estate: { shares_confirmed: snapshot.shares_confirmed, split_mode: snapshot.split_mode },
   }
 }
+
+// Hvordan hver gjenstand ble tildelt, fra fordelingsloggen (estate_events: 'assigned' og 'lottery_draw'), til
+// protokollen: metoden i siste tildeling, hvor mange ganger det er trukket lodd, og om den som tildelte, selv er
+// mottakeren. before (ISO-tid) tar bare med hendelser fram til forslaget ble lagt frem (øyeblikksbildet).
+export function assignmentNotes(events = [], { before = null } = {}) {
+  const notes = new Map()
+  const upTo = e => !before || !e.created_at || e.created_at <= before
+  const ordered = [...events].filter(upTo).sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')) || (a.id || 0) - (b.id || 0))
+  for (const e of ordered) {
+    if (!e.item_id) continue
+    const n = notes.get(e.item_id) || { method: null, draws: 0, self: false }
+    if (e.kind === 'lottery_draw') n.draws += 1
+    if (e.kind === 'assigned') {
+      n.method = e.data?.method || null
+      n.self = !!e.actor && !!e.data?.to && e.actor === e.data.to
+    }
+    notes.set(e.item_id, n)
+  }
+  return notes
+}
+
+const METHOD_TEXT = {
+  manual: () => L('tildelt manuelt', 'assigned manually'),
+  single: () => L('bare én ønsket den', 'only one person wanted it'),
+  lottery: () => L('loddtrekning', 'lottery'),
+  snake: () => L('vekslende runder', 'alternating rounds'),
+  equal: () => L('jevn verdifordeling', 'even value split'),
+}
+
+// «loddtrekning, trukket 3 ganger» – eller null når loggen ikke sier noe (eldre tildelinger)
+export function noteText(n) {
+  if (!n) return null
+  const parts = []
+  if (n.method && METHOD_TEXT[n.method]) parts.push(METHOD_TEXT[n.method]())
+  if (n.draws > 1) parts.push(L(`trukket ${n.draws} ganger`, `drawn ${n.draws} times`))
+  if (n.self) parts.push(L('tildelt av mottakeren selv', 'assigned by the recipient themselves'))
+  return parts.length ? parts.join(', ') : null
+}
