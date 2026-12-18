@@ -73,6 +73,10 @@ await check('F1 Tildeling fra gjenstandssiden går via assign_items (manuelt), a
   await page.goto(`${BASE}/estate/${EST}/item/${ITEM}`)
   await page.getByRole('button', { name: /^Tildel/ }).first().click()
   await page.getByRole('button', { name: /Kari/ }).first().click()
+  // Begge ønsker gjenstanden: tildelingen krever et ekstra trykk med navnene
+  await page.getByText(/Flere ønsker den: .*Kari/).waitFor()
+  assert(!rpc.some(c => c.name === 'assign_items'), 'tildelt uten bekreftelse, selv om flere ønsker gjenstanden')
+  await page.getByRole('button', { name: 'Tildel til Kari' }).click()
   await page.getByText('Gjenstand tildelt').waitFor()
   const assign = rpc.find(c => c.name === 'assign_items')
   assert(assign?.body.p_method === 'manual' && assign.body.p_assignments[0].item_id === ITEM && assign.body.p_assignments[0].heir_id === H2, `feil kall: ${JSON.stringify(assign?.body)}`)
@@ -233,7 +237,7 @@ const overview = {
     item('u-2', 'Kristallglass', { interests: [], disposition: 'donate' }),
   ],
 }
-await check('F5 Fordelingen: per arving med sum og avvik fra lik andel, det som ikke er avklart, og utkast som PDF', async page => {
+await check('F5 Fordelingen: per arving med sum (uten avvik når andelene ikke er bekreftet), det som ikke er avklart, og utkast som PDF', async page => {
   await page.goto(`${BASE}/estate/${EST}/fordeling`)
   await page.getByRole('heading', { name: 'Godkjenning og avslutting', level: 1 }).waitFor()
   // «Venter»: hver knapp åpner en forklaring med status og veien videre
@@ -246,15 +250,25 @@ await check('F5 Fordelingen: per arving med sum og avvik fra lik andel, det som 
   assert(await svar.getAttribute('aria-expanded') === 'true', '«Venter»-knappen sier ikke at forklaringen er åpen')
   await info.getByRole('button', { name: 'Lukk' }).click()
   await info.waitFor({ state: 'detached' })
-  // Hvem får hva (liste per arving på mobil): sum og forskjell mot lik andel (4 000 kr fordelt, 2 000 kr hver)
-  await page.locator('.a-ovr').filter({ hasText: 'Kari' }).getByText(/−\s1\s000\skr/).waitFor()
-  await page.locator('.a-ovr').filter({ hasText: 'Test' }).getByText(/\+\s1\s000\skr/).waitFor()
+  // Hvem får hva (liste per arving på mobil): summen, men ingen forskjell mot «lik andel» – like andeler antas ikke
+  await page.locator('.a-ovr').filter({ hasText: 'Kari' }).getByText(/1\s000\skr/).first().waitFor()
+  await page.locator('.a-ovr').filter({ hasText: 'Test' }).getByText(/3\s000\skr/).first().waitFor()
+  await page.getByText(/Arveandelene er ikke bekreftet, så avvik fra andelene vises ikke/).waitFor()
+  assert(!(await page.getByText(/[−+]\s1\s000\skr/).count()), 'avvik vist uten bekreftede andeler')
   await page.getByText(/Kristallglass \(gis bort\)/).waitFor()
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Last ned utkast (PDF)' }).click()])
   assert(/^fordeling-utkast-\d{4}-\d{2}-\d{2}\.pdf$/.test(download.suggestedFilename()), `filnavn: ${download.suggestedFilename()}`)
   const v = await axe(page)
   assert(!v.length, v.join('; '))
 }, { fixtures: overview })
+
+await check('F5 Med bekreftede andeler (50/50) vises avviket fra andelen', async page => {
+  await page.goto(`${BASE}/estate/${EST}/fordeling`)
+  await page.getByRole('heading', { name: 'Godkjenning og avslutting', level: 1 }).waitFor()
+  await page.locator('.a-ovr').filter({ hasText: 'Kari' }).getByText(/−\s1\s000\skr/).waitFor()
+  await page.locator('.a-ovr').filter({ hasText: 'Test' }).getByText(/\+\s1\s000\skr/).waitFor()
+  assert(!(await page.getByText(/Arveandelene er ikke bekreftet/).count()), 'merknaden om ubekreftede andeler vises selv om de er bekreftet')
+}, { fixtures: { ...overview, estates: [{ ...FIXTURES.estates[0], shares_confirmed: true, split_mode: 'custom' }], estate_members: overview.estate_members.map(m => ({ ...m, estates: { ...m.estates, shares_confirmed: true, split_mode: 'custom' } })) } })
 
 await check('F5 Avslutt boet: påminnelse om å se fordelingen og laste ned protokollen', async page => {
   await page.goto(`${BASE}/estate/${EST}/admin`)
