@@ -26,3 +26,13 @@ test('papirversjon har signaturfelt; endelig versjon sier registrert godkjenning
   const final = textOf(buildDistributionPdf({ estateName: 'Testbo', summary, kind: 'final', deciders: [{ name: 'Kari', statusText: 'Godkjent' }] }))
   assert.ok(final.includes('registrert sin godkjenning i Arvklart') && !final.includes('UTKAST') && !/elektronisk(e)? signatur/.test(final))
 })
+
+test('ubesvart står som ubesvart, aldri som «ingen ønsker den»', () => {
+  const list = [...items, { id: 'd', title: 'Lampe', interests: [] }, { id: 'e', title: 'Kommode', interests: [] }]
+  const passes = [{ item_id: 'e', user_id: 'k' }, { item_id: 'e', user_id: 'l' }]
+  const pdf = textOf(buildDistributionPdf({ estateName: 'Testbo', summary: summarizeDistribution({ items: list, members, heirs, passes }), kind: 'draft' }))
+  // Tankestreken kommer ikke med i PDF-teksten, derfor \s+.?
+  assert.match(pdf, /Lampe\s+.?\s*ingen har meldt ønske ennå; ikke alle har svart/)
+  assert.match(pdf, /Kommode\s+.?\s*alle har sagt nei takk; ikke bestemt/)
+  assert.ok(!pdf.includes('ingen ønsker den'))
+})

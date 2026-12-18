@@ -52,10 +52,33 @@ test('ingen vil ha, ikke avklart og om fordelingen er komplett', () => {
     it('c', { disposition: null, marked_for_disposal: true }),
     it('d', { interests: [{ user_id: 'k' }, { user_id: 'l' }] }),
   ]
-  const s = summarizeDistribution({ items, members, heirs })
-  assert.deepEqual([s.unwanted.sell.length, s.unwanted.undecided.length, s.pending.length, s.complete], [1, 1, 1, false])
-  const done = summarizeDistribution({ items: [items[0], items[1]], members, heirs })
+  // Alle medlemmene (også administratoren uten arv) har sagt nei takk til c
+  const passes = ['k', 'l', 'adm'].map(user_id => ({ item_id: 'c', user_id }))
+  const s = summarizeDistribution({ items, members, heirs, passes })
+  assert.deepEqual([s.unwanted.sell.length, s.unwanted.undecided.length, s.unanswered.length, s.pending.length, s.complete], [1, 1, 0, 1, false])
+  const done = summarizeDistribution({ items: [items[0], items[1]], members, heirs, passes })
   assert.equal(done.complete, true)
+})
+
+test('ubesvart er aldri «nei takk»: uten svar fra alle står gjenstanden som ubesvart', () => {
+  const items = [it('c')]
+  const some = summarizeDistribution({ items, members, heirs, passes: [{ item_id: 'c', user_id: 'k' }] })
+  assert.deepEqual([some.unwanted.undecided.length, some.unanswered.length, some.complete], [0, 1, false])
+  // Uten opplysninger om «nei takk» (øyeblikksbildet av et forslag) er gjenstanden ubesvart, ikke uønsket
+  const unknown = summarizeDistribution({ items, members, heirs })
+  assert.deepEqual([unknown.unwanted.undecided.length, unknown.unanswered.length], [0, 1])
+})
+
+test('en mottaker som ikke er med i boet, har ikke kunnet svare', () => {
+  const hs = [...heirs, { id: 'G', name: 'Gunn', user_id: null, email: 'gunn@x', relationship: 'Barn' }, { id: 'R', name: 'Rolf', relationship: 'Advokat' }]
+  const passes = ['k', 'l', 'adm'].map(user_id => ({ item_id: 'c', user_id }))
+  const s = summarizeDistribution({ items: [it('c')], members, heirs: hs, passes })
+  assert.deepEqual(s.withoutAccount.map(h => h.name), ['Gunn'], 'rådgiveren er ingen mottaker og telles ikke')
+  assert.deepEqual([s.unwanted.undecided.length, s.unanswered.length], [0, 1])
+  // Gunn blir med (e-posten stemmer): da er gjenstanden avklart når alle har sagt nei takk
+  const withGunn = [...members, { user_id: 'g', profiles: { display_name: 'Gunn', email: 'Gunn@x ' } }]
+  const joined = summarizeDistribution({ items: [it('c')], members: withGunn, heirs: hs, passes: [...passes, { item_id: 'c', user_id: 'g' }] })
+  assert.deepEqual([joined.withoutAccount.length, joined.unwanted.undecided.length, joined.unanswered.length], [0, 1, 0])
 })
 
 test('protokollen fra et godkjent forslag bruker øyeblikksbildet (personer), og eldre bilder med kontonavn', async () => {

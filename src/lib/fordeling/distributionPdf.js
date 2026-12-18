@@ -54,7 +54,8 @@ export function buildDistributionPdf({ estateName, summary, kind = 'draft', gene
   text(L('Verdiene er fordelingsverdier familien har satt, adskilt fra AI-anslag. Verdiutjevningen er beslutningsstøtte, ikke en juridisk fasit. Godkjenningene er registrert i Arvklart av innloggede brukere (e-post og passord). Arvklart verifiserer ikke identitet med BankID. Fullmakter og vergemål er registrert og bekreftet av familien selv; Arvklart har ikke kontrollert dem.',
     'The values are distribution values set by the family, separate from AI estimates. The value balance is decision support, not a legal answer. Approvals are registered in Arvklart by signed-in users (email and password). Arvklart does not verify identity with BankID. Powers of attorney and guardianships are registered and confirmed by the family itself; Arvklart has not checked them.'), { size: 9, color: SKIFER, gap: 2 })
 
-  const notSettled = summary.pending.length + summary.unwanted.undecided.length
+  const unanswered = summary.unanswered || []
+  const notSettled = summary.pending.length + summary.unwanted.undecided.length + unanswered.length
   if (notSettled) {
     text(L(`Delvis fordeling: ${notSettled} ${notSettled === 1 ? 'gjenstand er' : 'gjenstander er'} ikke avklart og omfattes ikke av denne fordelingen (se siste avsnitt).`,
       `Partial distribution: ${notSettled} ${notSettled === 1 ? 'item is' : 'items are'} not settled and not covered by this distribution (see the last section).`), { bold: true, color: BLEKK, gap: 2 })
@@ -81,7 +82,9 @@ export function buildDistributionPdf({ estateName, summary, kind = 'draft', gene
   if (notSettled) {
     heading(L('Ikke avklart – omfattes ikke av godkjenningen', 'Not settled – not covered by the approval'))
     for (const i of summary.pending) text(`• ${i.title} – ${L('ønskes av', 'wanted by')} ${(i.interests || []).length}`, { indent: 4, gap: 0.3 })
-    for (const i of summary.unwanted.undecided) text(`• ${i.title} – ${L('ingen ønsker den; ikke bestemt', 'no one wants it; not decided')}`, { indent: 4, gap: 0.3 })
+    for (const i of summary.unwanted.undecided) text(`• ${i.title} – ${L('alle har sagt nei takk; ikke bestemt', 'everyone has said no thanks; not decided')}`, { indent: 4, gap: 0.3 })
+    // Manglende svar er aldri «nei takk»
+    for (const i of unanswered) text(`• ${i.title} – ${L('ingen har meldt ønske ennå; ikke alle har svart', 'no one has registered a wish yet; not everyone has answered')}`, { indent: 4, gap: 0.3 })
   }
 
   if (deciders.length) {

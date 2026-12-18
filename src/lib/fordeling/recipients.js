@@ -14,6 +14,12 @@ export const receivesItems = h => (h?.receives_items ?? !ADVISOR_RELATIONSHIPS.i
 
 export const recipientsOf = (heirs = []) => heirs.filter(receivesItems)
 
+// Mottakere som ikke er med i boet (ingen konto koblet på id eller e-post, eller tilgangen er fjernet). De har
+// ikke kunnet si «vil ha» eller «nei takk», så det som står som avklart, er bare avklart blant medlemmene.
+const normEmail = e => (e || '').trim().toLowerCase()
+export const recipientsWithoutAccount = (members = [], heirs = []) => recipientsOf(heirs).filter(h => !members.some(m =>
+  (h.user_id && m.user_id === h.user_id) || (h.email && normEmail(m.profiles?.email) === normEmail(h.email))))
+
 // Personen gjenstanden er tildelt: assigned_heir_id, eller (eldre data/øyeblikksbilder) kontoen via heirs.user_id
 export function recipientOf(item, heirs = []) {
   if (item?.assigned_heir_id) return heirs.find(h => h.id === item.assigned_heir_id) || null

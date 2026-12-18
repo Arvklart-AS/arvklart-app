@@ -74,7 +74,7 @@ const MOCK = {
       <span className="mk__chip mk__chip--v">{L('Alle', 'All')}</span>
       <span className="mk__chip">{L('Mine ønsker', 'My wishes')}</span>
       <span className="mk__chip">{L('Ettertraktede', 'Contested')}</span>
-      <span className="mk__chip">{L('Ingen vil ha', 'Unwanted')}</span>
+      <span className="mk__chip">{L('Ingen ønsker ennå', 'No wishes yet')}</span>
       <span className="mk__chip">{L('Tildelt', 'Assigned')}</span>
     </div>
     <div className="mk__galleri">
@@ -174,8 +174,8 @@ const DELER = () => [
       },
       {
         k: 'galleri', cls: 'sf-fig--bred',
-        alt: L('Fra demoen: gjenstandene i boet med valgene Alle, Mine ønsker, Ettertraktede, Ingen vil ha og Tildelt.',
-          'From the demo: the items in the estate with the choices All, My wishes, Contested, Unwanted and Assigned.'),
+        alt: L('Fra demoen: gjenstandene i boet med valgene Alle, Mine ønsker, Ettertraktede, Ingen ønsker ennå og Tildelt.',
+          'From the demo: the items in the estate with the choices All, My wishes, Contested, No wishes yet and Assigned.'),
         cap: L(
           'Galleriet kan filtreres på dine egne svar, på hva flere har sagt ja til, hva noen vil ha, hva ingen har sagt ja til, og hva som allerede er tildelt.',
           'The gallery can be filtered by your own answers, by what several people have said yes to, what someone wants, what no one has said yes to, and what has already been allocated.',
@@ -246,10 +246,10 @@ const DELER = () => [
       [L('Et manglende svar er ikke et nei', 'A missing answer is not a no'),
         L('Skal en gjenstand fordeles med en av metodene, må svarene fra dem det gjelder være på plass først. Har noen ikke svart ennå, er ikke gjenstanden klar.',
           'Before an item can be divided with one of the methods, the answers from those concerned have to be in. If someone has not answered yet, the item is not ready.')],
-      // «Ingen vil ha» teller gjenstander uten interesser, også de ubesvarte (itemFilters.js)
-      [L('«Ingen vil ha» betyr to ting', '«Unwanted» covers two things'),
-        L('Filteret samler både det alle har sagt nei takk til, og det ingen har rukket å svare på. Hvem som mangler, ser den som administrerer boet.',
-          'The filter covers both what everyone has declined and what no one has got round to answering. Whoever administers the estate can see who is missing.')],
+      // «Ingen ønsker ennå» teller gjenstander uten interesser, også de ubesvarte (itemFilters.js); protokollen skiller dem
+      [L('«Ingen ønsker ennå» betyr to ting', '«No wishes yet» covers two things'),
+        L('Filteret samler både det alle har sagt nei takk til, og det ingen har rukket å svare på. Hvem som mangler, ser den som administrerer boet. I protokollen står de to hver for seg.',
+          'The filter covers both what everyone has declined and what no one has got round to answering. Whoever administers the estate can see who is missing. In the record the two are listed separately.')],
     ],
   },
   {

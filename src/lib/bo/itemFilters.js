@@ -19,7 +19,9 @@ export const ITEM_FILTERS = [
   { key: 'mine', label: () => L('Mine ønsker', 'My wishes'), test: (i, userId) => wantedBy(i, userId) },
   { key: 'ettertraktede', label: () => L('Ettertraktede', 'Contested'), test: i => isContested(i) },
   { key: 'noen-vil-ha', label: () => L('Noen vil ha', 'Wanted'), test: i => (i.interests?.length || 0) > 0 },
-  { key: 'ingen-vil-ha', label: () => L('Ingen vil ha', 'Unwanted'), test: i => i.status !== 'assigned' && !i.interests?.length },
+  // Uten ønsker: både det alle har sagt nei takk til og det som ikke er besvart. Navnet sier ikke «ingen vil ha»,
+  // fordi manglende svar aldri er «nei takk». Nøkkelen er uendret, så gamle lenker virker.
+  { key: 'ingen-vil-ha', label: () => L('Ingen ønsker ennå', 'No wishes yet'), test: i => i.status !== 'assigned' && !i.interests?.length },
   { key: 'tildelt', label: () => L('Tildelt', 'Assigned'), test: i => i.status === 'assigned' },
 ]
 

@@ -690,7 +690,7 @@ function Analytics({ items, categories }) {
     { key: 'assigned', label: L('Tildelt', 'Assigned'), n: b.assigned, color: '#2F573E' },
     { key: 'contested', label: L('Ettertraktet', 'Contested'), n: b.contested, color: '#654527' },
     { key: 'single', label: L('Én vil ha', 'One wants it'), n: b.single, color: '#9CC7AA' },
-    { key: 'none', label: L('Ingen vil ha', 'No one wants it'), n: b.none, color: '#F7F6EF' },
+    { key: 'none', label: L('Ingen ønsker ennå', 'No wishes yet'), n: b.none, color: '#F7F6EF' },
   ]
 
   return (

@@ -66,7 +66,7 @@ export default function DistributionPage({ session, onToast, isDemo }) {
   const need = {
     svar: !f.allAnswered,
     flere: !f.allAnswered || s.pending.length > 0,
-    ingen: !f.allAnswered || s.unwanted.undecided.length > 0,
+    ingen: !f.allAnswered || s.unwanted.undecided.length > 0 || s.unanswered.length > 0,
   }
   const todo = [
     ['svar', L('Alle må svare på gjenstandene', 'Everyone must answer on the items')],
@@ -142,6 +142,9 @@ export default function DistributionPage({ session, onToast, isDemo }) {
         <li><span>{L('Bestemt', 'Decided')}</span><b className="pd">{all - u.undecided.length}</b></li>
         <li><span>{L('Gjenstår', 'Remaining')}</span><b className="pw">{u.undecided.length}</b></li>
         {u.undecided.length > 0 && <li className="pl">{listNames(u.undecided)}</li>}
+        {/* Ubesvart er aldri «nei takk»: uten ønsker, men noen på listen har ikke kunnet svare */}
+        {s.unanswered.length > 0 && <li><span>{L('Ingen ønsker ennå, men ikke alle har svart', 'No wishes yet, but not everyone has answered')}</span><b className="pw">{count(s.unanswered.length)}</b></li>}
+        {s.unanswered.length > 0 && <li className="pl">{listNames(s.unanswered)}</li>}
       </> : <li><span>{L('Status', 'Status')}</span><b className="pw">{L('Kan starte når alle har svart', 'Can start when everyone has answered')}</b></li>,
       act: f.allAnswered || !mineMissing ? <Link className="a-btn a-sm" to={`/estate/${id}/ingen-vil-ha`}>{L('Gå til Fordel →', 'Go to Distribute →')}</Link> : <Link className="a-btn a-sm" to={answerLink}>{L('Svar på gjenstandene først →', 'Answer on the items first →')}</Link>,
     }

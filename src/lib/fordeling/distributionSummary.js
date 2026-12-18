@@ -6,9 +6,12 @@
 import { L } from '../oversettelse/lang.js'
 import { formatNOK } from '../oversettelse/format.js'
 import { itemValue, confirmedWeights } from './distribution.js'
-import { recipientsOf, recipientOf } from './recipients.js'
+import { recipientsOf, recipientOf, recipientsWithoutAccount } from './recipients.js'
+import { pendingMembersFor } from '../bo/estateProgress.js'
 
-export function summarizeDistribution({ items = [], members = [], heirs = [], estate = null }) {
+// passes («nei takk») skiller «alle har sagt nei takk» fra «ikke alle har svart». Uten passes (øyeblikksbildet av et
+// forslag lagrer dem ikke) regnes en gjenstand uten ønsker som ubesvart: manglende svar er aldri «nei takk».
+export function summarizeDistribution({ items = [], members = [], heirs = [], estate = null, passes = null }) {
   // Per person på listen som kan få gjenstander (også uten konto). Brukerrollen teller ikke: en administrator
   // vises bare når hen står på listen. Fra eldre data kan en tildeling peke på en konto uten person på
   // listen; den vises da under kontonavnet, så ingenting forsvinner.
@@ -49,11 +52,20 @@ export function summarizeDistribution({ items = [], members = [], heirs = [], es
   const unwanted = open.filter(i => !i.interests?.length)
   const byDisp = d => unwanted.filter(i => (i.disposition || null) === d)
   const pending = open.filter(i => i.interests?.length)
+  // Uten disponering: «alle har sagt nei takk» bare når alle medlemmer som skal ta stilling, har sagt det, og ingen
+  // mottaker står utenfor boet (de har ikke kunnet svare). Ellers er gjenstanden ubesvart.
+  const withoutAccount = recipientsWithoutAccount(members, heirs)
+  const allSaidNo = i => Array.isArray(passes) && !withoutAccount.length && pendingMembersFor(i, members, passes, heirs).length === 0
+  const noDecision = byDisp(null)
+  const undecided = noDecision.filter(allSaidNo)
+  const unanswered = noDecision.filter(i => !allSaidNo(i))
   return {
     perHeir, totalKnown, weighted: !!weights,
-    unwanted: { sell: byDisp('sell'), donate: byDisp('donate'), discard: byDisp('discard'), undecided: byDisp(null) },
+    unwanted: { sell: byDisp('sell'), donate: byDisp('donate'), discard: byDisp('discard'), undecided },
+    unanswered, // ingen har sagt «vil ha», men ikke alle har svart (eller det er ukjent)
+    withoutAccount, // mottakere som ikke er med i boet og ikke har kunnet svare
     pending, // ønsket av noen, men ikke tildelt ennå
-    complete: pending.length === 0 && byDisp(null).length === 0,
+    complete: pending.length === 0 && noDecision.length === 0,
     hasRecipients: people.length > 0,
     itemCount: items.length,
   }
