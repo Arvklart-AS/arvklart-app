@@ -39,13 +39,14 @@ export function summarizeDistribution({ items = [], members = [], heirs = [], es
     return { ...h, sum: known.reduce((a, i) => a + itemValue(i), 0), unknown: h.items.length - known.length }
   })
   const totalKnown = perHeir.reduce((a, h) => a + h.sum, 0)
+  // Avvik regnes bare mot arveandeler administratoren har bekreftet for innbo og løsøre. Uten dem antar vi ikke
+  // like andeler (ektefelle, felleseie og testament kan gi helt andre andeler): share, target og diff er null.
   const weights = confirmedWeights(heirs, estate)
-  const shareBase = people.length || perHeir.length
   for (const h of perHeir) {
-    const share = weights ? (weights[h.heir_id] || 0) : (h.receives ? 1 / shareBase : 0)
+    const share = weights ? (weights[h.heir_id] || 0) : null
     h.share = share
-    h.target = Math.round(totalKnown * share)
-    h.diff = Math.round(h.sum - h.target)
+    h.target = share === null ? null : Math.round(totalKnown * share)
+    h.diff = share === null ? null : Math.round(h.sum - h.target)
   }
 
   const open = items.filter(i => i.status !== 'assigned')
@@ -72,10 +73,11 @@ export function summarizeDistribution({ items = [], members = [], heirs = [], es
   }
 }
 
-// «ca. 4 000 kr mer enn en lik andel» – bare som beslutningsstøtte. Små avvik (under 2 % av totalen
-// eller 100 kr) regnes som på linje.
-export function diffText(h, { totalKnown, weighted }) {
-  const of = weighted ? L('sin andel', 'their share') : L('en lik andel', 'an equal share')
+// «ca. 4 000 kr mer enn sin andel» – bare som beslutningsstøtte, og bare med bekreftede andeler (ellers null).
+// Små avvik (under 2 % av totalen eller 100 kr) regnes som på linje.
+export function diffText(h, { totalKnown }) {
+  if (h.diff === null || h.diff === undefined) return null
+  const of = L('sin andel', 'their share')
   const tolerance = Math.max(100, totalKnown * 0.02)
   if (Math.abs(h.diff) <= tolerance) return L(`på linje med ${of}`, `in line with ${of}`)
   const amount = formatNOK(Math.abs(h.diff))

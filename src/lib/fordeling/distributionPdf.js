@@ -70,9 +70,12 @@ export function buildDistributionPdf({ estateName, summary, kind = 'draft', gene
   }
 
   heading(L('Gjenstander per arving', 'Items per heir'))
+  if (!summary.weighted) text(L('Arveandelene er ikke bekreftet for innbo og løsøre, så protokollen viser ikke avvik fra noen andel. Verdien av innboet er ikke hele arveoppgjøret.',
+    'The inheritance shares have not been confirmed for household contents, so the record shows no deviation from any share. The value of the contents is not the whole estate settlement.'), { size: 9, color: SKIFER, gap: 1.5 })
   for (const h of summary.perHeir) {
     text(`${h.name}: ${h.items.length} ${h.items.length === 1 ? L('gjenstand', 'item') : L('gjenstander', 'items')} · ${formatNOK(h.sum)}${h.unknown ? ` + ${h.unknown} ${L('uten verdi', 'without value')}` : ''}`, { bold: true, color: BLEKK, gap: 0.5 })
-    if (summary.totalKnown > 0) text(diffText(h, summary), { size: 9, color: SKIFER, gap: 0.8 })
+    const vs = summary.totalKnown > 0 ? diffText(h, summary) : null
+    if (vs) text(vs, { size: 9, color: SKIFER, gap: 0.8 })
     for (const i of h.items) {
       const how = noteText(notes?.get(i.id))
       text(`• ${i.title} – ${value(i)}${how ? ` (${how})` : ''}`, { indent: 4, gap: 0.3 })

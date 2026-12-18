@@ -8,7 +8,7 @@ const members = [{ user_id: 'k', profiles: { display_name: 'Kari', email: 'k@x' 
 const heirs = [{ id: 'K', name: 'Kari', user_id: 'k', relationship: 'Barn' }, { id: 'L', name: 'Lars', user_id: 'l', relationship: 'Barn' }]
 const it = (id, extra) => ({ id, title: id, interests: [], ...extra })
 
-test('per person: sum av kjente fordelingsverdier, ukjente telles for seg, avvik fra lik andel', () => {
+test('per person: sum av kjente fordelingsverdier, ukjente telles for seg; uten bekreftede andeler antas ikke like andeler', () => {
   const items = [
     it('a', { status: 'assigned', assigned_heir_id: 'K', assigned_to: 'k', agreed_value: 3000 }),
     it('b', { status: 'assigned', assigned_heir_id: 'L', agreed_value: 1000 }),
@@ -17,9 +17,8 @@ test('per person: sum av kjente fordelingsverdier, ukjente telles for seg, avvik
   const s = summarizeDistribution({ items, members, heirs })
   const kari = s.perHeir.find(h => h.heir_id === 'K'), lars = s.perHeir.find(h => h.heir_id === 'L')
   assert.deepEqual([kari.sum, lars.sum, lars.unknown, s.totalKnown], [3000, 1000, 1, 4000])
-  assert.deepEqual([kari.target, kari.diff, lars.diff], [2000, 1000, -1000])
-  assert.match(diffText(kari, s), /^ca\. .*1.?000.* mer enn en lik andel$/)
-  assert.match(diffText(lars, s), /mindre enn en lik andel$/)
+  assert.deepEqual([kari.share, kari.target, kari.diff, lars.diff], [null, null, null, null])
+  assert.equal(diffText(kari, s), null)
   assert.equal(s.weighted, false)
   assert.ok(!s.perHeir.some(h => h.name === 'Admin uten arv'), 'administrator som ikke står på listen, er ikke med')
 })
@@ -43,6 +42,10 @@ test('vektet mål bare med bekreftede andeler; små avvik er på linje', () => {
   const s = summarizeDistribution({ items, members, heirs: hs, estate: { shares_confirmed: true, split_mode: 'custom' } })
   assert.equal(s.weighted, true)
   assert.equal(diffText(s.perHeir.find(h => h.heir_id === 'K'), s), 'på linje med sin andel')
+  // 75/25 av 4 000 kr: Lars har 1 000 kr, som er hans andel; flytt 1 000 kr til Kari, og avviket vises
+  const skew = summarizeDistribution({ items: [it('a', { status: 'assigned', assigned_heir_id: 'K', agreed_value: 4000 })], members, heirs: hs, estate: { shares_confirmed: true, split_mode: 'custom' } })
+  assert.match(diffText(skew.perHeir.find(h => h.heir_id === 'K'), skew), /^ca\. .*1.?000.* mer enn sin andel$/)
+  assert.match(diffText(skew.perHeir.find(h => h.heir_id === 'L'), skew), /mindre enn sin andel$/)
 })
 
 test('ingen vil ha, ikke avklart og om fordelingen er komplett', () => {
