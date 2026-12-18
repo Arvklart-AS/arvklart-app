@@ -198,7 +198,7 @@ export default function GuidePage({ standalone = false, session = null, onToast 
           const saved = await doSave(id, request)
           if (saved) {
             const text = saved.heirsKept
-              ? L('Lagret! Stegene dere bør gjøre er oppdatert i boet. Arvingene er ikke endret, fordi veiviseren ikke kan beregne fordelingen ennå.', 'Saved! The steps you should take have been updated in the estate. The heirs were not changed, because the guide cannot calculate the distribution yet.')
+              ? L('Lagret! Stegene dere bør gjøre er oppdatert i boet. Arvingene er ikke endret, fordi veiviseren ikke kan beregne fordelingen ennå. Har dere lagret andeler fra veiviseren tidligere, kan de være feil: sjekk dem under «Bo og familie».', 'Saved! The steps you should take have been updated in the estate. The heirs were not changed, because the guide cannot calculate the distribution yet. If you saved shares from the guide earlier, they may be wrong: check them under «Estate and family».')
               : L(`Lagret! ${saved.heirs} arvinger og stegene dere bør gjøre er oppdatert i boet.`, `Saved! ${saved.heirs} heirs and the steps you should take have been updated in the estate.`)
             toFrame({ type: 'veiviser-saved', ok: true, estate, savedAt: saved.savedAt, text })
           }
