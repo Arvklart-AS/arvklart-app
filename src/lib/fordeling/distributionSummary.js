@@ -54,7 +54,8 @@ export function summarizeDistribution({ items = [], members = [], heirs = [], es
   const pending = open.filter(i => i.interests?.length)
   // Uten disponering: «alle har sagt nei takk» bare når alle medlemmer som skal ta stilling, har sagt det, og ingen
   // mottaker står utenfor boet (de har ikke kunnet svare). Ellers er gjenstanden ubesvart.
-  const withoutAccount = recipientsWithoutAccount(members, heirs)
+  // Bare med dagens medlemmer og svar (passes); øyeblikksbildet har ikke medlemslisten
+  const withoutAccount = Array.isArray(passes) ? recipientsWithoutAccount(members, heirs) : []
   const allSaidNo = i => Array.isArray(passes) && !withoutAccount.length && pendingMembersFor(i, members, passes, heirs).length === 0
   const noDecision = byDisp(null)
   const undecided = noDecision.filter(allSaidNo)

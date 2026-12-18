@@ -36,3 +36,12 @@ test('ubesvart står som ubesvart, aldri som «ingen ønsker den»', () => {
   assert.match(pdf, /Kommode\s+.?\s*alle har sagt nei takk; ikke bestemt/)
   assert.ok(!pdf.includes('ingen ønsker den'))
 })
+
+test('personer på listen som ikke er med i boet, nevnes i utkastet, men ikke fra øyeblikksbildet', async () => {
+  const { snapshotInput } = await import('../../../src/lib/fordeling/distributionSummary.js')
+  const hs = [...heirs, { id: 'G', name: 'Gunn', email: 'gunn@x', relationship: 'Barn' }]
+  const live = textOf(buildDistributionPdf({ estateName: 'Testbo', summary: summarizeDistribution({ items, members, heirs: hs, passes: [] }), kind: 'draft' }))
+  assert.match(live, /Gunn står på listen, men er ikke med i boet i Arvklart/)
+  const snap = textOf(buildDistributionPdf({ estateName: 'Testbo', summary: summarizeDistribution(snapshotInput({ heirs: hs, items: [] })), kind: 'final' }))
+  assert.doesNotMatch(snap, /ikke med i boet/)
+})

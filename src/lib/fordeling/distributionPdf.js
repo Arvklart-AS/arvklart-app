@@ -55,6 +55,13 @@ export function buildDistributionPdf({ estateName, summary, kind = 'draft', gene
     'The values are distribution values set by the family, separate from AI estimates. The value balance is decision support, not a legal answer. Approvals are registered in Arvklart by signed-in users (email and password). Arvklart does not verify identity with BankID. Powers of attorney and guardianships are registered and confirmed by the family itself; Arvklart has not checked them.'), { size: 9, color: SKIFER, gap: 2 })
 
   const unanswered = summary.unanswered || []
+  // Personer på listen som ikke er med i boet, har ikke kunnet registrere ønsker (bare kjent fra dagens data)
+  const outside = summary.withoutAccount || []
+  if (outside.length) {
+    const names = outside.map(h => h.name).join(', ')
+    text(L(`${names} står på listen, men er ikke med i boet i Arvklart og har ikke registrert ønsker der.`,
+      `${names} ${outside.length === 1 ? 'is' : 'are'} on the list, but ${outside.length === 1 ? 'has' : 'have'} not joined the estate in Arvklart and ${outside.length === 1 ? 'has' : 'have'} not registered wishes there.`), { bold: true, color: BLEKK, gap: 2 })
+  }
   const notSettled = summary.pending.length + summary.unwanted.undecided.length + unanswered.length
   if (notSettled) {
     text(L(`Delvis fordeling: ${notSettled} ${notSettled === 1 ? 'gjenstand er' : 'gjenstander er'} ikke avklart og omfattes ikke av denne fordelingen (se siste avsnitt).`,
