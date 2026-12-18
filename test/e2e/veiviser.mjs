@@ -384,7 +384,7 @@ await check('F11: lagret svar med et barn som er dødt, uten spørsmålet om fle
   const text = await page.locator('#arvWizard').innerText()
   assert(text.includes('Vi trenger litt mer informasjon'), 'ikke blokkert')
   assert(text.includes('Svar på spørsmålet om flere ledd'), 'blokkeringen om flere ledd mangler')
-  assert(!/\d[\d ]* kr/.test(text), 'viser beløp selv om beregningen er blokkert')
+  assert(!/\d[\d ]* kr(?!, engangsbeløp)/.test(text), 'viser beløp selv om beregningen er blokkert') // prisen for et bo («Ta vare på resultatet») er ikke et arvebeløp
   await page.locator('#arvWizard [data-action="edit"][data-q="deeperDescendants"]').click()
   await page.getByText('Er noen av barnebarna også døde, og etterlot de seg egne barn?').waitFor()
   await page.locator('#arvWizard button.aw-option[data-value="no"]').click()
@@ -399,7 +399,7 @@ await check('F14: lagret «Ja, forskudd» uten gavetidspunkt gir ingen fordeling
   await ready(page)
   const text = await page.locator('#arvWizard').innerText()
   assert(text.includes('Vi kan ikke beregne fordelingen mellom barna sikkert'), 'blokkeringen om forskudd mangler')
-  assert(!/\d[\d ]* kr/.test(text), 'viser beløp selv om beregningen er blokkert')
+  assert(!/\d[\d ]* kr(?!, engangsbeløp)/.test(text), 'viser beløp selv om beregningen er blokkert') // prisen for et bo («Ta vare på resultatet») er ikke et arvebeløp
   await page.locator('#arvWizard [data-action="edit"][data-q="advancementTiming"]').click()
   await page.getByText('Når ble gavene gitt?').waitFor()
   await page.locator('#arvWizard button.aw-option[data-value="before2021"]').click()
