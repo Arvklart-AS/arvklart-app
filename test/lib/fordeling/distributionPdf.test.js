@@ -26,3 +26,41 @@ test('papirversjon har signaturfelt; endelig versjon sier registrert godkjenning
   const final = textOf(buildDistributionPdf({ estateName: 'Testbo', summary, kind: 'final', deciders: [{ name: 'Kari', statusText: 'Godkjent' }] }))
   assert.ok(final.includes('registrert sin godkjenning i Arvklart') && !final.includes('UTKAST') && !/elektronisk(e)? signatur/.test(final))
 })
+
+test('ubesvart står som ubesvart, aldri som «ingen ønsker den»', () => {
+  const list = [...items, { id: 'd', title: 'Lampe', interests: [] }, { id: 'e', title: 'Kommode', interests: [] }]
+  const passes = [{ item_id: 'e', user_id: 'k' }, { item_id: 'e', user_id: 'l' }]
+  const pdf = textOf(buildDistributionPdf({ estateName: 'Testbo', summary: summarizeDistribution({ items: list, members, heirs, passes }), kind: 'draft' }))
+  // Tankestreken kommer ikke med i PDF-teksten, derfor \s+.?
+  assert.match(pdf, /Lampe\s+.?\s*ingen har meldt ønske ennå; ikke alle har svart/)
+  assert.match(pdf, /Kommode\s+.?\s*alle har sagt nei takk; ikke bestemt/)
+  assert.ok(!pdf.includes('ingen ønsker den'))
+})
+
+test('personer på listen som ikke er med i boet, nevnes i utkastet, men ikke fra øyeblikksbildet', async () => {
+  const { snapshotInput } = await import('../../../src/lib/fordeling/distributionSummary.js')
+  const hs = [...heirs, { id: 'G', name: 'Gunn', email: 'gunn@x', relationship: 'Barn' }]
+  const live = textOf(buildDistributionPdf({ estateName: 'Testbo', summary: summarizeDistribution({ items, members, heirs: hs, passes: [] }), kind: 'draft' }))
+  assert.match(live, /Gunn står på listen, men er ikke med i boet i Arvklart/)
+  const snap = textOf(buildDistributionPdf({ estateName: 'Testbo', summary: summarizeDistribution(snapshotInput({ heirs: hs, items: [] })), kind: 'final' }))
+  assert.doesNotMatch(snap, /ikke med i boet/)
+})
+
+test('protokollen viser metoden, antall loddtrekninger og tildeling til seg selv, fra loggen', async () => {
+  const { assignmentNotes } = await import('../../../src/lib/fordeling/distributionSummary.js')
+  const events = [
+    { id: 1, item_id: 'a', kind: 'lottery_draw', created_at: '2026-12-01T10:00:00Z', data: {} },
+    { id: 2, item_id: 'a', kind: 'lottery_draw', created_at: '2026-12-01T10:01:00Z', data: {} },
+    { id: 3, item_id: 'a', kind: 'assigned', actor: 'k', created_at: '2026-12-01T10:02:00Z', data: { method: 'lottery', to: 'k' } },
+    // Etter at forslaget ble lagt frem: tas ikke med i protokollen fra øyeblikksbildet
+    { id: 4, item_id: 'a', kind: 'lottery_draw', created_at: '2026-12-05T10:00:00Z', data: {} },
+  ]
+  const notes = assignmentNotes(events, { before: '2026-12-02T00:00:00Z' })
+  assert.deepEqual(notes.get('a'), { method: 'lottery', draws: 2, self: true })
+  assert.equal(assignmentNotes(events).get('a').draws, 3)
+  const pdf = textOf(buildDistributionPdf({ estateName: 'Testbo', summary: summarizeDistribution({ items, members, heirs }), kind: 'draft', notes }))
+  assert.ok(pdf.includes('loddtrekning, trukket 2 ganger, tildelt av mottakeren selv'))
+  // Uten logg (eldre tildelinger) står gjenstanden som før
+  const plain = textOf(buildDistributionPdf({ estateName: 'Testbo', summary: summarizeDistribution({ items, members, heirs }), kind: 'draft' }))
+  assert.doesNotMatch(plain, /loddtrekning, trukket/)
+})

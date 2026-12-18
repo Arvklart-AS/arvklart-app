@@ -112,7 +112,7 @@ Tre påstander stemte ikke med koden. De er rettet, ikke erstattet med nye løft
 
 I tillegg, der begrensningen er relevant for leseren:
 
-* På «Slik fungerer det» §4 står det nå uttrykkelig at **«Ingen vil ha» samler både det alle har
+* På «Slik fungerer det» §4 står det nå uttrykkelig at **«Ingen ønsker ennå» (før «Ingen vil ha») samler både det alle har
   sagt nei takk til og det ingen har rukket å svare på** (`getStatusBreakdown` i
   `estateProgress.js` teller gjenstander uten interesser), og at den som administrerer boet ser
   hvem som mangler.

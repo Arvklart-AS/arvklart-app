@@ -21,7 +21,7 @@ import OverviewTable from '../../../components/fordeling/OverviewTable'
 import SingleAssign from '../../../components/fordeling/SingleAssign'
 import { StepTop, PageHead, StatusIcon, Ini, names } from '../../../components/felles/Steps'
 import { makeNameOf } from '../../../lib/fordeling/eventText'
-import { recipientsOf, recipientIdOf, interestedPeople, personOfUser } from '../../../lib/fordeling/recipients'
+import { recipientsOf, recipientIdOf, interestedPeople, personOfUser, recipientsWithoutAccount } from '../../../lib/fordeling/recipients'
 
 // null når gjenstanden ikke har en verdi som kan leses som kroner
 const formatNOK = (v) => (parseNOK(v) === null ? null : formatAmount(v))
@@ -314,6 +314,8 @@ export default function ConflictPage({ session, onToast, isDemo }) {
   }
 
   const tabs = <FordelTabs estateId={id} current={tab} contested={facts.contested} unwanted={facts.unwanted} />
+  // Personer på listen som ikke er med i boet, har ikke kunnet svare: «avklart» gjelder bare medlemmene
+  const outsideList = recipientsWithoutAccount(members, heirs)
 
   if (tab === 'oversikt') return (
     <div className="a-side">
@@ -384,9 +386,13 @@ export default function ConflictPage({ session, onToast, isDemo }) {
       )}
 
       {!isAdmin && items.length > 0 && (
-        <p className="a-itxt">{L('Alle har tatt stilling. Det er administratoren av boet som gjennomfører loddtrekning eller fordeling, gjerne mens dere er samlet.', 'Everyone has decided. The estate administrator carries out the draw or distribution, ideally while you are together.')}</p>
+        <p className="a-itxt">{L('Alle har tatt stilling. Administratoren gjennomfører den metoden dere er blitt enige om, gjerne mens dere er samlet.', 'Everyone has decided. The administrator carries out the method you have agreed on, ideally while you are together.')}</p>
       )}
 
+      {contested.length > 0 && outsideList.length > 0 && (
+        <p className="a-note" role="status">{L(`${outsideList.map(h => h.name).join(', ')} står på listen, men er ikke med i boet og har ikke kunnet svare. At alle har tatt stilling, gjelder bare dem som er med. Snakk med ${outsideList.length === 1 ? 'hen' : 'dem'}, eller inviter ${outsideList.length === 1 ? 'hen' : 'dem'}, før dere fordeler.`,
+          `${outsideList.map(h => h.name).join(', ')} ${outsideList.length === 1 ? 'is' : 'are'} on the list, but ${outsideList.length === 1 ? 'has' : 'have'} not joined the estate and could not answer. «Everyone has decided» only covers those who have joined. Talk to them, or invite them, before you distribute.`)}</p>
+      )}
       {contested.length > 0 && <MethodBand mode={mode} onPick={isAdmin && items.length ? setMode : undefined} />}
 
       {(contested.length > 0 || Object.keys(withdrawn).length > 0) ? (
@@ -405,7 +411,7 @@ export default function ConflictPage({ session, onToast, isDemo }) {
           {isAdmin && mode === 'snake' && !draftStarted && items.length > 0 && (
             <div className="a-box a-sec" style={{ gap: '12px' }}>
               <h3 style={{ fontSize: '1.125rem' }}>{L('Rekkefølge', 'Picking order')}</h3>
-              <p className="a-itxt" style={{ margin: 0 }}>{L('Den som velger sist i én runde, velger først i neste. Slik blir det rettferdig for alle.', 'Whoever chooses last in one round chooses first in the next. That way it is fair to everyone.')}</p>
+              <p className="a-itxt" style={{ margin: 0 }}>{L('Den som velger sist i én runde, velger først i neste. Slik veksler det hvem som velger først.', 'Whoever chooses last in one round chooses first in the next. That way the first pick alternates.')}</p>
               <ol className="a-order">
                 {snakeOrderIds.map((pid, i) => <li key={pid}><span className="a-muted">{i + 1}.</span><Ini name={getPerson(pid)?.name} index={personIndex(pid)} />{getPerson(pid)?.name || '?'}</li>)}
               </ol>

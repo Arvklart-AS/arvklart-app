@@ -8,7 +8,7 @@ const members = [{ user_id: 'k', profiles: { display_name: 'Kari', email: 'k@x' 
 const heirs = [{ id: 'K', name: 'Kari', user_id: 'k', relationship: 'Barn' }, { id: 'L', name: 'Lars', user_id: 'l', relationship: 'Barn' }]
 const it = (id, extra) => ({ id, title: id, interests: [], ...extra })
 
-test('per person: sum av kjente fordelingsverdier, ukjente telles for seg, avvik fra lik andel', () => {
+test('per person: sum av kjente fordelingsverdier, ukjente telles for seg; uten bekreftede andeler antas ikke like andeler', () => {
   const items = [
     it('a', { status: 'assigned', assigned_heir_id: 'K', assigned_to: 'k', agreed_value: 3000 }),
     it('b', { status: 'assigned', assigned_heir_id: 'L', agreed_value: 1000 }),
@@ -17,9 +17,8 @@ test('per person: sum av kjente fordelingsverdier, ukjente telles for seg, avvik
   const s = summarizeDistribution({ items, members, heirs })
   const kari = s.perHeir.find(h => h.heir_id === 'K'), lars = s.perHeir.find(h => h.heir_id === 'L')
   assert.deepEqual([kari.sum, lars.sum, lars.unknown, s.totalKnown], [3000, 1000, 1, 4000])
-  assert.deepEqual([kari.target, kari.diff, lars.diff], [2000, 1000, -1000])
-  assert.match(diffText(kari, s), /^ca\. .*1.?000.* mer enn en lik andel$/)
-  assert.match(diffText(lars, s), /mindre enn en lik andel$/)
+  assert.deepEqual([kari.share, kari.target, kari.diff, lars.diff], [null, null, null, null])
+  assert.equal(diffText(kari, s), null)
   assert.equal(s.weighted, false)
   assert.ok(!s.perHeir.some(h => h.name === 'Admin uten arv'), 'administrator som ikke står på listen, er ikke med')
 })
@@ -43,6 +42,10 @@ test('vektet mål bare med bekreftede andeler; små avvik er på linje', () => {
   const s = summarizeDistribution({ items, members, heirs: hs, estate: { shares_confirmed: true, split_mode: 'custom' } })
   assert.equal(s.weighted, true)
   assert.equal(diffText(s.perHeir.find(h => h.heir_id === 'K'), s), 'på linje med sin andel')
+  // 75/25 av 4 000 kr: Lars har 1 000 kr, som er hans andel; flytt 1 000 kr til Kari, og avviket vises
+  const skew = summarizeDistribution({ items: [it('a', { status: 'assigned', assigned_heir_id: 'K', agreed_value: 4000 })], members, heirs: hs, estate: { shares_confirmed: true, split_mode: 'custom' } })
+  assert.match(diffText(skew.perHeir.find(h => h.heir_id === 'K'), skew), /^ca\. .*1.?000.* mer enn sin andel$/)
+  assert.match(diffText(skew.perHeir.find(h => h.heir_id === 'L'), skew), /mindre enn sin andel$/)
 })
 
 test('ingen vil ha, ikke avklart og om fordelingen er komplett', () => {
@@ -52,10 +55,33 @@ test('ingen vil ha, ikke avklart og om fordelingen er komplett', () => {
     it('c', { disposition: null, marked_for_disposal: true }),
     it('d', { interests: [{ user_id: 'k' }, { user_id: 'l' }] }),
   ]
-  const s = summarizeDistribution({ items, members, heirs })
-  assert.deepEqual([s.unwanted.sell.length, s.unwanted.undecided.length, s.pending.length, s.complete], [1, 1, 1, false])
-  const done = summarizeDistribution({ items: [items[0], items[1]], members, heirs })
+  // Alle medlemmene (også administratoren uten arv) har sagt nei takk til c
+  const passes = ['k', 'l', 'adm'].map(user_id => ({ item_id: 'c', user_id }))
+  const s = summarizeDistribution({ items, members, heirs, passes })
+  assert.deepEqual([s.unwanted.sell.length, s.unwanted.undecided.length, s.unanswered.length, s.pending.length, s.complete], [1, 1, 0, 1, false])
+  const done = summarizeDistribution({ items: [items[0], items[1]], members, heirs, passes })
   assert.equal(done.complete, true)
+})
+
+test('ubesvart er aldri «nei takk»: uten svar fra alle står gjenstanden som ubesvart', () => {
+  const items = [it('c')]
+  const some = summarizeDistribution({ items, members, heirs, passes: [{ item_id: 'c', user_id: 'k' }] })
+  assert.deepEqual([some.unwanted.undecided.length, some.unanswered.length, some.complete], [0, 1, false])
+  // Uten opplysninger om «nei takk» (øyeblikksbildet av et forslag) er gjenstanden ubesvart, ikke uønsket
+  const unknown = summarizeDistribution({ items, members, heirs })
+  assert.deepEqual([unknown.unwanted.undecided.length, unknown.unanswered.length], [0, 1])
+})
+
+test('en mottaker som ikke er med i boet, har ikke kunnet svare', () => {
+  const hs = [...heirs, { id: 'G', name: 'Gunn', user_id: null, email: 'gunn@x', relationship: 'Barn' }, { id: 'R', name: 'Rolf', relationship: 'Advokat' }]
+  const passes = ['k', 'l', 'adm'].map(user_id => ({ item_id: 'c', user_id }))
+  const s = summarizeDistribution({ items: [it('c')], members, heirs: hs, passes })
+  assert.deepEqual(s.withoutAccount.map(h => h.name), ['Gunn'], 'rådgiveren er ingen mottaker og telles ikke')
+  assert.deepEqual([s.unwanted.undecided.length, s.unanswered.length], [0, 1])
+  // Gunn blir med (e-posten stemmer): da er gjenstanden avklart når alle har sagt nei takk
+  const withGunn = [...members, { user_id: 'g', profiles: { display_name: 'Gunn', email: 'Gunn@x ' } }]
+  const joined = summarizeDistribution({ items: [it('c')], members: withGunn, heirs: hs, passes: [...passes, { item_id: 'c', user_id: 'g' }] })
+  assert.deepEqual([joined.withoutAccount.length, joined.unwanted.undecided.length, joined.unanswered.length], [0, 1, 0])
 })
 
 test('protokollen fra et godkjent forslag bruker øyeblikksbildet (personer), og eldre bilder med kontonavn', async () => {

@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { supabase, getItems } from '../../../lib/supabase'
+import { supabase, getItems, fetchAll } from '../../../lib/supabase'
 import { loadStatusExtras } from '../../../lib/bo/decisions'
 import { decidingMembers, getUndecided } from '../../../lib/bo/estateProgress'
 import { estateFacts } from '../../../lib/bo/estateSteps'
 import { L } from '../../../lib/oversettelse/lang'
-import { summarizeDistribution, snapshotInput } from '../../../lib/fordeling/distributionSummary'
+import { summarizeDistribution, snapshotInput, assignmentNotes } from '../../../lib/fordeling/distributionSummary'
 import { makeNameOf } from '../../../lib/fordeling/eventText'
 import { heirStatusText } from '../../../lib/fordeling/approval'
 import { dispositionLabel } from '../../../lib/fordeling/dispositionLabels'
@@ -55,7 +55,12 @@ export default function DistributionPage({ session, onToast, isDemo }) {
       const summary = fromSnapshot ? summarizeDistribution(snapshotInput(version.snapshot)) : s
       const deciders = (status?.heirs || []).map(h => ({ name: h.name, statusText: pdfKind === 'paper' ? null : heirStatusText(h, nameOf),
         representation: h.representative ? L(`${h.representative.kind === 'verge' ? 'Verge' : 'Fullmektig'}: ${nameOf(h.representative.user_id)}. Registrert i Arvklart og bekreftet av en annen beslutningstaker; fullmakten eller vergemålet er ikke kontrollert juridisk av Arvklart.`, `${h.representative.kind === 'verge' ? 'Guardian' : 'Proxy'}: ${nameOf(h.representative.user_id)}. Registered in Arvklart and confirmed by another decision-maker; the power of attorney or guardianship has not been checked legally by Arvklart.`) : null }))
-      const doc = buildDistributionPdf({ estateName: data.estate?.name, summary, kind: pdfKind, version, deciders })
+      // Hvordan hver gjenstand ble tildelt (metode, antall loddtrekninger), fra loggen som ingen kan endre.
+      // Protokollen fra et forslag tar bare med det som var skjedd da forslaget ble lagt frem.
+      const { data: events } = await fetchAll(() => supabase.from('estate_events').select('id, item_id, kind, data, actor, created_at')
+        .eq('estate_id', id).in('kind', ['assigned', 'lottery_draw']).order('id'))
+      const notes = assignmentNotes(events || [], { before: fromSnapshot ? version.created_at : null })
+      const doc = buildDistributionPdf({ estateName: data.estate?.name, summary, kind: pdfKind, version, deciders, notes })
       doc.save(`${pdfKind === 'final' ? L('fordeling-godkjent', 'distribution-approved') : pdfKind === 'paper' ? L('fordeling-til-signering', 'distribution-for-signing') : L('fordeling-utkast', 'distribution-draft')}-${new Date().toISOString().slice(0, 10)}.pdf`)
     } catch {
       onToast(L('Kunne ikke lage PDF-en. Prøv igjen.', 'Could not create the PDF. Please try again.'), 'error')
@@ -66,7 +71,7 @@ export default function DistributionPage({ session, onToast, isDemo }) {
   const need = {
     svar: !f.allAnswered,
     flere: !f.allAnswered || s.pending.length > 0,
-    ingen: !f.allAnswered || s.unwanted.undecided.length > 0,
+    ingen: !f.allAnswered || s.unwanted.undecided.length > 0 || s.unanswered.length > 0,
   }
   const todo = [
     ['svar', L('Alle må svare på gjenstandene', 'Everyone must answer on the items')],
@@ -142,6 +147,9 @@ export default function DistributionPage({ session, onToast, isDemo }) {
         <li><span>{L('Bestemt', 'Decided')}</span><b className="pd">{all - u.undecided.length}</b></li>
         <li><span>{L('Gjenstår', 'Remaining')}</span><b className="pw">{u.undecided.length}</b></li>
         {u.undecided.length > 0 && <li className="pl">{listNames(u.undecided)}</li>}
+        {/* Ubesvart er aldri «nei takk»: uten ønsker, men noen på listen har ikke kunnet svare */}
+        {s.unanswered.length > 0 && <li><span>{L('Ingen ønsker ennå, men ikke alle har svart', 'No wishes yet, but not everyone has answered')}</span><b className="pw">{count(s.unanswered.length)}</b></li>}
+        {s.unanswered.length > 0 && <li className="pl">{listNames(s.unanswered)}</li>}
       </> : <li><span>{L('Status', 'Status')}</span><b className="pw">{L('Kan starte når alle har svart', 'Can start when everyone has answered')}</b></li>,
       act: f.allAnswered || !mineMissing ? <Link className="a-btn a-sm" to={`/estate/${id}/ingen-vil-ha`}>{L('Gå til Fordel →', 'Go to Distribute →')}</Link> : <Link className="a-btn a-sm" to={answerLink}>{L('Svar på gjenstandene først →', 'Answer on the items first →')}</Link>,
     }

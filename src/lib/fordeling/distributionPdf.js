@@ -12,7 +12,7 @@ import { jsPDF } from 'jspdf'
 import { L, locale } from '../oversettelse/lang.js'
 import { formatNOK } from '../oversettelse/format.js'
 import { itemValue } from './distribution.js'
-import { diffText } from './distributionSummary.js'
+import { diffText, noteText } from './distributionSummary.js'
 import { dispositionLabel } from './dispositionLabels.js'
 
 const BLEKK = '#1F2326' // produktpaletten (lys), som i appen
@@ -23,7 +23,8 @@ const STREK = '#CFC8BA'
 const clean = s => String(s ?? '').replace(/[^\u0000-ÿ–—‘’“”•…€]/g, '')
 const fmtDate = v => new Date(v).toLocaleString(locale(), { dateStyle: 'long', timeStyle: 'short' })
 
-export function buildDistributionPdf({ estateName, summary, kind = 'draft', generatedAt = new Date(), version = null, deciders = [] }) {
+// notes: assignmentNotes() fra fordelingsloggen (valgfri) – hvordan hver gjenstand ble tildelt
+export function buildDistributionPdf({ estateName, summary, kind = 'draft', generatedAt = new Date(), version = null, deciders = [], notes = null }) {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
   const M = 20
   const W = doc.internal.pageSize.getWidth() - M * 2
@@ -54,17 +55,31 @@ export function buildDistributionPdf({ estateName, summary, kind = 'draft', gene
   text(L('Verdiene er fordelingsverdier familien har satt, adskilt fra AI-anslag. Verdiutjevningen er beslutningsstøtte, ikke en juridisk fasit. Godkjenningene er registrert i Arvklart av innloggede brukere (e-post og passord). Arvklart verifiserer ikke identitet med BankID. Fullmakter og vergemål er registrert og bekreftet av familien selv; Arvklart har ikke kontrollert dem.',
     'The values are distribution values set by the family, separate from AI estimates. The value balance is decision support, not a legal answer. Approvals are registered in Arvklart by signed-in users (email and password). Arvklart does not verify identity with BankID. Powers of attorney and guardianships are registered and confirmed by the family itself; Arvklart has not checked them.'), { size: 9, color: SKIFER, gap: 2 })
 
-  const notSettled = summary.pending.length + summary.unwanted.undecided.length
+  const unanswered = summary.unanswered || []
+  // Personer på listen som ikke er med i boet, har ikke kunnet registrere ønsker (bare kjent fra dagens data)
+  const outside = summary.withoutAccount || []
+  if (outside.length) {
+    const names = outside.map(h => h.name).join(', ')
+    text(L(`${names} står på listen, men er ikke med i boet i Arvklart og har ikke registrert ønsker der.`,
+      `${names} ${outside.length === 1 ? 'is' : 'are'} on the list, but ${outside.length === 1 ? 'has' : 'have'} not joined the estate in Arvklart and ${outside.length === 1 ? 'has' : 'have'} not registered wishes there.`), { bold: true, color: BLEKK, gap: 2 })
+  }
+  const notSettled = summary.pending.length + summary.unwanted.undecided.length + unanswered.length
   if (notSettled) {
     text(L(`Delvis fordeling: ${notSettled} ${notSettled === 1 ? 'gjenstand er' : 'gjenstander er'} ikke avklart og omfattes ikke av denne fordelingen (se siste avsnitt).`,
       `Partial distribution: ${notSettled} ${notSettled === 1 ? 'item is' : 'items are'} not settled and not covered by this distribution (see the last section).`), { bold: true, color: BLEKK, gap: 2 })
   }
 
   heading(L('Gjenstander per arving', 'Items per heir'))
+  if (!summary.weighted) text(L('Arveandelene er ikke bekreftet for innbo og løsøre, så protokollen viser ikke avvik fra noen andel. Verdien av innboet er ikke hele arveoppgjøret.',
+    'The inheritance shares have not been confirmed for household contents, so the record shows no deviation from any share. The value of the contents is not the whole estate settlement.'), { size: 9, color: SKIFER, gap: 1.5 })
   for (const h of summary.perHeir) {
     text(`${h.name}: ${h.items.length} ${h.items.length === 1 ? L('gjenstand', 'item') : L('gjenstander', 'items')} · ${formatNOK(h.sum)}${h.unknown ? ` + ${h.unknown} ${L('uten verdi', 'without value')}` : ''}`, { bold: true, color: BLEKK, gap: 0.5 })
-    if (summary.totalKnown > 0) text(diffText(h, summary), { size: 9, color: SKIFER, gap: 0.8 })
-    for (const i of h.items) text(`• ${i.title} – ${value(i)}`, { indent: 4, gap: 0.3 })
+    const vs = summary.totalKnown > 0 ? diffText(h, summary) : null
+    if (vs) text(vs, { size: 9, color: SKIFER, gap: 0.8 })
+    for (const i of h.items) {
+      const how = noteText(notes?.get(i.id))
+      text(`• ${i.title} – ${value(i)}${how ? ` (${how})` : ''}`, { indent: 4, gap: 0.3 })
+    }
     y += 2
   }
 
@@ -81,7 +96,9 @@ export function buildDistributionPdf({ estateName, summary, kind = 'draft', gene
   if (notSettled) {
     heading(L('Ikke avklart – omfattes ikke av godkjenningen', 'Not settled – not covered by the approval'))
     for (const i of summary.pending) text(`• ${i.title} – ${L('ønskes av', 'wanted by')} ${(i.interests || []).length}`, { indent: 4, gap: 0.3 })
-    for (const i of summary.unwanted.undecided) text(`• ${i.title} – ${L('ingen ønsker den; ikke bestemt', 'no one wants it; not decided')}`, { indent: 4, gap: 0.3 })
+    for (const i of summary.unwanted.undecided) text(`• ${i.title} – ${L('alle har sagt nei takk; ikke bestemt', 'everyone has said no thanks; not decided')}`, { indent: 4, gap: 0.3 })
+    // Manglende svar er aldri «nei takk»
+    for (const i of unanswered) text(`• ${i.title} – ${L('ingen har meldt ønske ennå; ikke alle har svart', 'no one has registered a wish yet; not everyone has answered')}`, { indent: 4, gap: 0.3 })
   }
 
   if (deciders.length) {
