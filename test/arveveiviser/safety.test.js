@@ -5,7 +5,7 @@
 // Manglende svar, også i eldre lagrede svar uten de nye spørsmålene, behandles som uavklart – aldri som «Nei».
 import { test, describe } from 'node:test'
 import assert from 'node:assert/strict'
-import { child, sibling, single, married, base, run, byRelation } from './helpers.js'
+import { child, sibling, single, married, base, run, byRelation, ADVANCE_OK, G } from './helpers.js'
 import { visibleQuestions, firstUnanswered } from '../../public/arveveiviser/flow.js'
 
 const ids = a => visibleQuestions(a).map(q => q.id)
@@ -211,5 +211,78 @@ describe('F14: forskudd på arv og gavetidspunkt', () => {
   })
   test('base-svarene er nøytrale', () => {
     assert.equal(base().advancements, undefined)
+  })
+})
+
+describe('C1: pliktdel for dødsfall til og med 1.1.2022 (arveloven § 180 fjerde ledd, arveloven 1972 § 29)', () => {
+  const kids = () => [child(), child()]
+  const withWill = (deathDate, content = ['giveaway']) => single({
+    deathDate, hasChildren: 'yes', children: kids(), testament: 'yes', testamentContent: content,
+    testamentAmount: '2000000', assets: { bank: '3000000' },
+  })
+  for (const d of ['2021-01-01', '2021-06-30', '2022-01-01']) {
+    test(`dødsfall ${d} med testament som gir bort: blokkeres`, () => {
+      const r = run(withWill(d))
+      const b = blocker(r, 'pliktdelOldLaw')
+      assert.ok(b?.hard)
+      assert.match(b.text, /1 000 000 kr/)
+      assert.equal(r.skifte, null)
+    })
+  }
+  test('dødsfall 2.1.2022: de nye reglene, beregnes', () => {
+    const r = run(withWill('2022-01-02'))
+    assert.equal(blocker(r, 'pliktdelOldLaw'), undefined)
+    assert.ok(r.skifte)
+  })
+  test('ulik fordeling mellom barna blokkeres også', () => {
+    assert.ok(blocker(run(withWill('2021-09-01', ['uneven'])), 'pliktdelOldLaw'))
+  })
+  test('uten testament påvirkes ikke beregningen', () => {
+    const r = run(single({ deathDate: '2021-09-01', hasChildren: 'yes', children: kids(), assets: { bank: '3000000' } }))
+    assert.equal(blocker(r, 'pliktdelOldLaw'), undefined)
+    assert.ok(r.skifte)
+  })
+  test('uten barn er det ingen pliktdel å regne på', () => {
+    const r = run(single({ deathDate: '2021-09-01', hasChildren: 'no', parents: 'both', testament: 'yes', testamentContent: ['giveaway'], testamentAmount: '500000', assets: { bank: '3000000' } }))
+    assert.equal(blocker(r, 'pliktdelOldLaw'), undefined)
+  })
+})
+
+describe('C2: forskudd når avdøde satt i uskifte (arveloven 1972 § 39)', () => {
+  const widow = (extra = {}) => {
+    const k = [child({ firstCommon: 'yes' }), child({ firstCommon: 'yes' })]
+    return single({ previousUskifte: 'yes', previousUskifteType: 'married', previousSpouseChildren: 'no', hasChildren: 'yes', children: k, assets: { bank: '2000000' }, ...ADVANCE_OK, advancementAmounts: { [k[0].id]: '300000' }, ...extra })
+  }
+  test('forskudd som skal trekkes fra: blokkeres', () => {
+    const r = run(widow())
+    assert.ok(blocker(r, 'advancementsFromUskifte')?.hard)
+    assert.equal(r.skifte, null)
+  })
+  test('gaver uten beskjed: blokkeres også', () => {
+    assert.ok(blocker(run(widow({ advancements: 'gift', advancementTiming: 'from2021' })), 'advancementsFromUskifte'))
+  })
+  test('ingen forskudd: beregnes som før', () => {
+    const r = run(widow({ advancements: 'no' }))
+    assert.equal(blocker(r, 'advancementsFromUskifte'), undefined)
+    assert.ok(r.skifte)
+  })
+})
+
+describe('C3: særeie som skiftes mens felleseiet holdes i uskifte', () => {
+  const a = (sepAmount, extra = {}) => married({ separateProperty: 'yes', separatePropertyWho: 'deceased', separatePropertyAtDeath: 'no', hasChildren: 'yes', children: [child({ common: 'yes' })], assets: { bank: '2000000', sepDeceasedAssets: String(sepAmount) }, ...extra })
+  const rowsOf = r => r.uskifte.rows.map(x => [x.label, x.amount])
+  test('særeie under 4 G: ektefellen arver mellom 1/4 og hele særeiet, og teksten sier at loven er uklar', () => {
+    const r = run(a(400000))
+    assert.deepEqual(rowsOf(r).slice(1, 4).map(x => x[1]), [100000, 400000, 0])
+    assert.match(r.uskifte.lead, /sier ikke klart om minstearven/)
+  })
+  test('særeie mellom 4 G og 16 G: spennet går fra 1/4 til 4 G', () => {
+    const r = run(a(1000000))
+    assert.deepEqual(rowsOf(r).slice(1, 4).map(x => x[1]), [250000, 4 * G, 1000000 - 4 * G])
+  })
+  test('særeie der 1/4 er mer enn 4 G: ett beløp som før', () => {
+    const r = run(a(4000000))
+    assert.ok(rowsOf(r).some(([l, v]) => /omtrent/.test(l) && v === 1000000))
+    assert.doesNotMatch(r.uskifte.lead, /minstearven/)
   })
 })

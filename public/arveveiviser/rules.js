@@ -260,6 +260,15 @@ export const NOTICES = [
     sources: ['ekteskapsloven_deling'],
   },
 
+  {
+    id: 'marriedDebts', area: 'meaning', level: 'info',
+    when: { fact: 'marriedDebts' },
+    title: 'Vi har trukket all gjeld fra felles formue', title_en: 'We have deducted all debts from the joint property',
+    text: 'Ved delingen trekker hver ektefelle sin egen gjeld fra sin egen formue. Hadde én av dere mer gjeld enn formue, skal ikke den andres formue dekke det, og delingen kan bli en annen enn her. Sjekk hvem som sto som låntaker.', text_en: 'In the division, each spouse deducts their own debts from their own property. If one of you had more debts than property, the other\'s property is not to cover it, and the division may differ from this one. Check who was the borrower.',
+    more: 'Gjeld dere har sammen, fordeles etter hvor mye hver av dere skal bære. Regelen står i ekteskapsloven § 58.', more_en: 'Debts you share are split according to how much each of you is to bear. The rule is in the Marriage Act § 58.',
+    sources: ['ekteskapsloven_deling'],
+  },
+
   // ── Forskudd og tidligere uskifte ──
   {
     id: 'advancements', area: 'meaning', level: 'info',
@@ -283,6 +292,14 @@ export const NOTICES = [
     text: 'Fordi avdøde satt i uskifte, går {firstAmount} til arvingene etter {first}. Bare resten er arv etter avdøde. Felles barn arver fra begge deler, mens barn som bare en av dem hadde, arver fra sin forelders del.', text_en: 'Because the deceased kept an undivided estate, {firstAmount} goes to the heirs of {first}. Only the rest is inheritance from the deceased. Joint children inherit from both parts, while children only one of them had inherit from their own parent\'s part.',
     more: 'Arvingene etter {first}, må være i live nå for å arve – er et barn dødt, arver barnets barn i stedet. {splitRule} Har {first} skrevet testament, kan det endre fordelingen av hens del.', more_en: 'The heirs of {first} must be alive now to inherit – if a child has died, that child\'s children inherit instead. {splitRule} If {first} wrote a will, it can change the distribution of their part.',
     sources: ['arveloven_uskifte_deling', 'arveloven_uskifte_samboer_deling', 'arveloven_uskifte_arvinger'],
+  },
+  {
+    id: 'previousUskifteUnequal', area: 'meaning', level: 'warning',
+    when: { fact: 'previousUskifteMarried' },
+    title: 'Uskifteboet deles ikke alltid likt', title_en: 'The undivided estate is not always split equally',
+    text: 'Vi har delt uskifteboet likt. Det stemmer ikke hvis særeie var med i uskiftet, eller hvis noen fikk arven sin etter {first} mens avdøde levde. Da deles boet etter verdiforholdet, og resultatet her blir feil.', text_en: 'We have split the undivided estate equally. That is not correct if separate property was part of the undivided estate, or if someone received their inheritance from {first} while the deceased was alive. The estate is then divided according to the value ratio, and the result here will be wrong.',
+    more: 'Særeie i uskiftet deles etter verdiforholdet mellom ektefellenes særeie da uskiftet startet, med tillegg av halvparten av felleseiet, hvis ikke ektepakten sier noe annet. Et delvis arveoppgjør underveis skal regnes med i andelsforholdet. Uskifteattesten og papirene fra tingretten kan vise hva som gjelder.', more_en: 'Separate property in the undivided estate is divided according to the value ratio between the spouses\' separate property when it started, plus half of the joint property, unless the marital agreement says otherwise. A partial settlement along the way must be taken into account in the ratio. The certificate (uskifteattest) and the papers from the district court can show what applies.',
+    sources: ['arveloven_uskifte_deling'],
   },
 
   // ── Barn under 18 ──

@@ -69,6 +69,10 @@ export function deriveFacts(a = {}) {
   f.testamentSeparateClause = f.testament && tc.includes('separateClause')
   f.testamentUskifte = f.testament && tc.includes('uskifte')
   f.testamentOther = f.testament && tc.includes('other')
+  // C1: dør arvelateren til og med 1.1.2022, avgjøres pliktdelen etter arveloven 1972 kapittel IV (§ 180 fjerde ledd):
+  // 2/3, men høyst 1 000 000 kr per barns linje. Veiviseren regner med 15 G og beregner derfor ikke.
+  f.pliktdelOldLaw = Boolean(a.deathDate) && a.deathDate >= '2021-01-01' && a.deathDate <= '2022-01-01'
+    && f.hasDescendants && (f.testamentGiveaway || f.testamentUneven || f.testamentToCohabitant)
 
   // Forskudd (F14). Gavetidspunktet avgjør reglene (arveloven § 180 sjette ledd, HR-2025-1182-A):
   //   gitt fra 1.1.2021: § 75, avkorting må være satt som betingelse da gaven ble gitt (muntlig er nok)
@@ -112,6 +116,10 @@ export function deriveFacts(a = {}) {
   f.deadFirstSpouseChild = f.previousUskifte && a.previousSpouseChildren === 'yes' && (a.previousSpouseChildrenList || []).some(c => c.alive === 'no')
   f.deeperFirstSpouseUnresolved = f.deadFirstSpouseChild && a.deeperFirstSpouseDescendants !== 'no'
   f.firstHeirsRelatives = f.previousUskifte && Boolean(a.previousSpouseChildren) && f.firstCommonLines + f.firstOtherLines === 0
+
+  // C2: forskudd fra et bo der avdøde satt i uskifte. Etter arveloven 1972 § 39 skal forskudd fra felleseiet
+  // avkortes i arven etter den som døde først; den nye loven har ingen tilsvarende regel. Beregnes ikke.
+  f.advancementsFromUskifte = f.previousUskifte && f.hasDescendants && ['yes', 'gift'].includes(a.advancements)
 
   f.debtUncertain = a.debtOverview === 'no'
   const circ = Array.isArray(a.circumstances) ? a.circumstances : []

@@ -55,6 +55,9 @@ export function analyze(rawAnswers = {}) {
       toCharity: calc.toCharity > 0,
       skjevdelingResult: Boolean(e.skjevdeling),
       commonNegative: Boolean(e.commonNegative),
+      // C4: gjeld mellom ektefeller. Ekteskapsloven § 58: hver trekker sin egen gjeld fra sin egen formue, og
+      // en ektefelle med mer gjeld enn formue regnes med null. Veiviseren trekker all gjeld fra felles formue.
+      marriedDebts: e.kind === 'married' && e.debts > 0 && !e.commonNegative,
       advancementsApplied: Boolean(calc.advancementResult),
       insolvent: e.insolvent,
       smallEstate: !e.insolvent && deceasedGross - e.funeral <= SMALL_ESTATE_LIMIT && calc.E > 0,
@@ -195,6 +198,20 @@ function collectBlockers(a, f) {
           : 'Whether the gifts are to be deducted from the inheritance depends on when they were given, what the deceased said and, for gifts before 2021, whether the gift was substantial. Answer the question, or get help from a lawyer or the district court before you distribute.',
     })
   }
+  if (f.pliktdelOldLaw) b.push({
+    id: 'pliktdelOldLaw', hard: true, questionId: 'testamentContent', alsoOn: ['deathDate'],
+    sources: ['arveloven_ikraft', 'arveloven_1972_pliktdel'],
+    title: 'Pliktdelen følger den gamle arveloven', title_en: 'The compulsory share follows the old Inheritance Act',
+    text: 'Døde avdøde til og med 1. januar 2022, avgjøres det etter arveloven fra 1972 hvor mye et testament kan gi bort fra barna (arveloven § 180 fjerde ledd). Da er pliktdelen to tredjedeler, men høyst 1 000 000 kr per barn, ikke 15 G som i dag. Veiviseren regner med de nye reglene og beregner derfor ikke fordelingen. Kontakt tingretten eller en advokat.',
+    text_en: 'If the deceased died on or before 1 January 2022, the 1972 Inheritance Act decides how much a will can give away from the children (Inheritance Act § 180 fourth paragraph). The compulsory share is then two thirds, but at most NOK 1,000,000 per child, not 15 G as today. The guide uses the new rules and therefore does not calculate the distribution. Contact the district court or a lawyer.',
+  })
+  if (f.advancementsFromUskifte) b.push({
+    id: 'advancementsFromUskifte', hard: true, questionId: 'advancements', alsoOn: ['previousUskifte'],
+    sources: ['arveloven_avkorting', 'arveloven_1972_felleseie'],
+    title: 'Gaver fra et uskiftebo kan ikke beregnes her', title_en: 'Gifts from an undivided estate cannot be calculated here',
+    text: 'Avdøde satt i uskifte, og barna har fått gaver. Da kan det ha betydning om gaven kom fra felleseiet før eller etter at den første døde, og hvilken av foreldrene gaven skal regnes fra (arveloven 1972 § 39). Veiviseren kan ikke dele gavene mellom de to arveoppgjørene og beregner derfor ikke fordelingen. Få hjelp av en advokat eller tingretten.',
+    text_en: 'The deceased kept an undivided estate, and the children have received gifts. It may then matter whether the gift came from the joint property before or after the first parent died, and which parent the gift is counted from (Inheritance Act 1972 § 39). The guide cannot split the gifts between the two inheritances and therefore does not calculate the distribution. Get help from a lawyer or the district court.',
+  })
   return b
 }
 
@@ -400,8 +417,15 @@ function describeUskifte(u, calc, f, a) {
     rows.push({ label: `Uskifteboet – det ${P} overtar`, amount: u.uskifteValue, kind: 'total' })
     if (u.separateNow) {
       lead += ` Avdødes særeie (${kr(u.separateNow.value)}) er bare med hvis arvingene samtykker eller ektepakten sier det.`
-      rows.push({ label: `Uten samtykke: særeiet gjøres opp nå – ${P} arver omtrent`, amount: u.separateNow.partner })
-      rows.push({ label: `– og ${heirsWord} får omtrent`, amount: u.separateNow.others })
+      if (u.separateNow.range) {
+        lead += ` Loven sier ikke klart om minstearven gjelder når bare særeiet skiftes. Vi viser derfor det laveste og det høyeste ${P} kan arve av særeiet.`
+        rows.push({ label: `Uten samtykke: særeiet gjøres opp nå – ${P} arver minst`, amount: u.separateNow.partner })
+        rows.push({ label: `– og høyst`, amount: u.separateNow.partnerMax })
+        rows.push({ label: `– ${heirsWord} får resten, minst`, amount: u.separateNow.othersMin })
+      } else {
+        rows.push({ label: `Uten samtykke: særeiet gjøres opp nå – ${P} arver omtrent`, amount: u.separateNow.partner })
+        rows.push({ label: `– og ${heirsWord} får omtrent`, amount: u.separateNow.others })
+      }
     }
     now.push(`${Pc} overtar hele felles formue – også den halvdelen som ellers ville vært avdødes – og kan bruke den som ${sin} egen.`)
     now.push(calc.order === 1 ? 'Felles barn får ikke arven sin nå.' : 'Avdødes foreldre eller søsken får ikke arven sin nå.')

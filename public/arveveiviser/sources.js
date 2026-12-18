@@ -33,6 +33,8 @@ export const SOURCES = {
   hr_2025_1182: { title: 'Høyesterett HR-2025-1182-A – avkorting for gaver gitt før 2021', title_en: 'Supreme Court HR-2025-1182-A – avkorting for gifts given before 2021 (in Norwegian)', short: 'HR-2025-1182-A', short_en: 'HR-2025-1182-A', url: 'https://www.domstol.no/globalassets/upload/hret/avgjorelser/2025/juni/hr-2025-1182--a.pdf' },
   arveloven_staten: law(76, 'Når det ikke finnes arvinger', 'When there are no heirs'),
   arveloven_internasjonal: law(78, 'Hvilket lands arvelov gjelder', 'Which country\'s inheritance law applies'),
+  arveloven_1972_pliktdel: { title: 'Arveloven 1972 § 29 – Pliktdel for dødsfall til og med 1. januar 2022', title_en: 'Inheritance Act 1972 § 29 – Compulsory share for deaths up to and including 1 January 2022 (in Norwegian)', short: 'Arveloven 1972 § 29', short_en: 'Inheritance Act 1972 § 29', url: 'https://lovdata.no/lov/1972-03-03-5/§29' },
+  arveloven_1972_felleseie: { title: 'Arveloven 1972 § 39 – Forskudd av felleseie når den ene ektefellen er død', title_en: 'Inheritance Act 1972 § 39 – Advances from joint property when one spouse has died (in Norwegian)', short: 'Arveloven 1972 § 39', short_en: 'Inheritance Act 1972 § 39', url: 'https://lovdata.no/lov/1972-03-03-5/§39' },
   arveloven_ikraft: law(180, 'Hvilke dødsfall den nye arveloven gjelder for', 'Which deaths the new Inheritance Act applies to'),
 
   // ── Arveloven: uskifte ──

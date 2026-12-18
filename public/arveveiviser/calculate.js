@@ -293,10 +293,18 @@ export function calculateUskifte(a, f, G, skifte) {
     // Avdødes særeie inngår bare i uskifte hvis ektepakten sier det eller arvingene samtykker (§ 14 annet ledd).
     // Ellers skiftes særeiet nå. Ektefellen arver da som hovedregel 1/4 av det når det er barn.
     const sep = Math.max(0, e.deceasedSep)
+    // Om minstearven (4 G med barn, 6 G ellers, §§ 9 og 10) gjelder når bare særeiet skiftes og felleseiet
+    // holdes i uskifte, sier ikke loven uttrykkelig. Vi viser derfor et spenn: brøkdelen alene, og brøkdelen
+    // med minstearven (høyst hele særeiet).
+    const share = skifte.order === 1 ? sep / 4 : sep / 2
+    const withMin = Math.max(share, Math.min((skifte.order === 1 ? 4 : 6) * G, sep))
     const sepNow = sep > 0 ? {
       value: round(sep),
-      partner: round(skifte.order === 1 ? sep / 4 : sep / 2),
-      others: round(sep - (skifte.order === 1 ? sep / 4 : sep / 2)),
+      partner: round(share),
+      others: round(sep - share),
+      partnerMax: round(withMin),
+      othersMin: round(sep - withMin),
+      range: round(withMin) > round(share),
     } : null
     const common = Math.max(0, e.commonNet) - e.funeral
     return {
