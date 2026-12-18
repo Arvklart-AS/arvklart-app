@@ -353,6 +353,7 @@ export const NOTICES = [
     more: 'Flere som påtar seg ansvaret, er ansvarlige sammen for hele gjelden. De andre arvingene er bare ansvarlige opp til verdien av det de arver. Er verdiene i boet under tre ganger grunnbeløpet ({g3}), er ansvaret begrenset til det boet eier etter at begravelsen er betalt.', more_en: 'Several people who take on the responsibility are jointly liable for all the debts. The other heirs are only liable up to the value of what they inherit. If the estate\'s assets are worth less than three times the basic amount ({g3}), the liability is limited to what the estate owns once the funeral has been paid.',
     sources: ['arveloven_privat_skifte'],
   },
+  // Gebyrene gjelder 2026 (domstol.no, gebyrsiden). Kontroller dem når satsene for neste år kommer (test/arveveiviser/satser.test.js).
   {
     id: 'debtUncertain', area: 'skifte', level: 'warning',
     when: { fact: 'debtUncertain' },

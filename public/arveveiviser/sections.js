@@ -38,6 +38,7 @@ export function pageSections(en = false) {
     feather: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 3.5c-4 0-13 2-15.5 9.5C3.7 16.7 4 19 4 19s2.3.3 6-1c7.5-2.5 9.5-11.5 9.5-15.5z"/><path d="M4 19l7-7M10 12l2.5-2.5M13.5 8.5 16 6"/></svg>'
   };
 
+  // Gravferdsstønaden fra NAV for 2026. Kontroller beløpet hvert år (test/arveveiviser/satser.test.js).
   const GS_MAKS_2026 = '30 898 kr';
   // Svarverdiene er norske (brukes i logikken under); bare visningen oversettes
   const GS_OPTION_EN = { 'Ja': 'Yes', 'Nei': 'No', 'Vet ikke': "Don't know" };
