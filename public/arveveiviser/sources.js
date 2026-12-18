@@ -63,6 +63,14 @@ export const SOURCES = {
   arveloven_privat_frist: law(117, 'Frist på 60 dager for privat skifte', 'Deadline of 60 days for private settlement'),
   arveloven_skifteattest: law(118, 'Skifteattest', 'Probate certificate (skifteattest)'),
   arveloven_offentlig: law(127, 'Hvem som kan kreve offentlig skifte', 'Who can demand public administration of the estate'),
+  arveloven_overta_eiendeler: law(104, 'Rett til å overta eiendeler og til å kreve dem solgt', 'The right to take over items and to demand that they are sold'),
+  arveloven_verdsetting: law(105, 'Verdien arvingene blir enige om', 'The value the heirs agree on'),
+  arveloven_skiftetakst: law(106, 'Skiftetakst når arvingene ikke blir enige om verdien', 'Court valuation when the heirs cannot agree on the value'),
+  arveloven_oppgjor: law(107, 'Den som overtar mer enn arven, betaler mellomlegget', 'Whoever takes over more than their inheritance pays the difference'),
+  arveloven_overta_saereie_samboer: law(114, 'Ektefellens rett ved særeie, og samboerens rett', 'The spouse\'s right for separate property, and the cohabitant\'s right'),
+  arveloven_enighet: law(120, 'Beslutninger under skiftet krever enighet', 'Decisions during the settlement require agreement'),
+  arveloven_forberedende_rettsmote: law(131, 'Forberedende rettsmøte før offentlig skifte', 'Preparatory court hearing before public administration'),
+  husstandsfellesskapsloven_overta: { title: 'Husstandsfellesskapsloven § 2 – Samboerens rett til å overta bolig og innbo', title_en: 'Household Community Act § 2 – The cohabitant\'s right to take over the home and contents (in Norwegian)', short: 'Husstandsfellesskapsloven § 2', short_en: 'Household Community Act § 2', url: 'https://lovdata.no/lov/1991-07-04-45/§2' },
 
   // ── Ekteskapsloven ──
   ekteskapsloven_saereie: ekt(42, 'Særeie', 'Separate property'),

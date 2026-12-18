@@ -21,3 +21,4 @@ iframe (`ramme.html`) fra et bo og for engelsk.
 
 Ny tekst skrives i `sections.js`/`intro.js`/`questions.js`, aldri i HTML-en. Testene ligger i `test/arveveiviser/`,
 og `test/testdata/veiviser-tekst.json` er fasiten for teksten på `/veiviser`.
+Hva det juridiske innholdet er kontrollert mot, står i `docs/veiviser/kildekontroll-2026-12.md`.
