@@ -16,11 +16,12 @@ function setupGravferdCheck(container){
   const answers = {};
   function renderQuestion(){
     const q = GS_QUESTIONS[step];
-    container.innerHTML = '<div class="gs-quiz"><div class="gs-progress">' + T('Spørsmål ', 'Question ') + (step + 1) + T(' av ', ' of ') + GS_QUESTIONS.length + '</div><div class="gs-question">' + q.text + '</div><div class="gs-options">' + q.options.map(o => '<button type="button" class="gs-option-btn" data-answer="' + o + '">' + T(o, GS_OPTION_EN[o]) + '</button>').join('') + '</div></div>';
+    const text = typeof q.text === 'function' ? q.text(answers) : q.text;
+    container.innerHTML = '<div class="gs-quiz"><div class="gs-progress">' + T('Spørsmål ', 'Question ') + (step + 1) + T(' av ', ' of ') + GS_QUESTIONS.length + '</div><div class="gs-question">' + text + '</div><div class="gs-options">' + q.options.map(o => '<button type="button" class="gs-option-btn" data-answer="' + o + '">' + T(o, GS_OPTION_EN[o]) + '</button>').join('') + '</div></div>';
     container.querySelectorAll('.gs-option-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         answers[q.key] = btn.dataset.answer;
-        if(q.key === 'under18' && answers.under18 === 'Ja'){ container.innerHTML = gsRenderResult(gsVerdict(answers)); wireReset(); return; }
+        if(q.endIf && q.endIf(answers)){ container.innerHTML = gsRenderResult(gsVerdict(answers)); wireReset(); return; }
         step++;
         if(step >= GS_QUESTIONS.length){ container.innerHTML = gsRenderResult(gsVerdict(answers)); wireReset(); } else { renderQuestion(); }
       });

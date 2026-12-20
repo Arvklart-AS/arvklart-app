@@ -73,6 +73,8 @@ Dette dokumentet viser hva som er kontrollert, og mot hvilken kilde. Det gjelder
 | T31 | Fase 1, gravferd | Gravplassloven § 9 | «ektefelle, barn, foreldre, barnebarn, besteforeldre, søsken, søskens barn og foreldres søsken»; skriftlig erklæring; «over 18 år»; ved uenighet avgjør kommunen, og «Avgjørelsen kan ikke påklages» | Avklart |
 | T32 | Fase 1, bankkonto | Avtaleloven § 21 | «Dør fuldmagtsgiveren, gjælder fuldmagten allikevel, forsaavidt ikke særlige grunde viser, at den skal falde bort»; den opphører når boet tas under offentlig skifte | Omskrevet: bankene sperrer vanligvis; spør banken om felleskonti og fullmakt. Bankpraksis er ikke lov og er ikke kontrollert |
 | T33 | Fase 1, gravferdsstønad | NAV | Ikke behovsprøvd når avdøde var under 18 år | Avklart (samme som sjanse-sjekken) |
+| T33b | Sjanse-sjekken for gravferdsstønad | nav.no/gravferd, lest 20.12.2026 | «Hvis avdøde er enslig og formuen er på 30 898 kroner eller mer, har du ikke rett til behovsprøvd gravferdsstønad. Hvis avdøde er gift/har partner/har samboer tas det utgangpunkt samlet formue, men det er fribeløp på 30 898 kroner. Hvis den samlede formuen er på 61 796 kroner eller mer, har du ikke rett …» Forsikring på grunn av dødsfallet og tjenestepensjon for måneden etter trekkes også fra. «Fristen for å søke er senest 6 måneder fra dato for begravelsen, bisettelsen eller seremonien.» | Rettet 20.12.2026: sjekken spør om ektefelle eller samboer og om formuen er over grensen, og sier «Trolig ingen gravferdsstønad» over grensen. Fristen står i sjekken og i fase 1 |
+| T33c | Fase 1, båretransport | nav.no/baretransport, lest 20.12.2026 | «transportavstanden fra dødsstedet til gravplassen være mer enn 20 kilometer» | Avklart |
 | T9, T35, T53 | Fase 5, forhåndsfastsetting | Skatteetaten | «Forhåndsfastsetting betyr at dere kan sende inn skattemeldingen så snart eiendeler og formue er fordelt til arvingene»; kan ikke kreves ved uskifte eller når én arving har overtatt alene | Avklart |
 | T55, T56 | `rules.js` debtLiability og privateSkifte | § 116 første og andre ledd | «myndige»; andre ledd: under 3 G er ansvaret «begrenset til boets eiendeler etter at begravelsesomkostningene er dekket» | Avklart. «Sjelden et problem» og «Det koster ingenting» er fjernet |
 | – | `rules.js` publicSkifte | – | «veileder gratis» kunne ikke bekreftes | Fjernet |
@@ -102,5 +104,5 @@ Dette dokumentet viser hva som er kontrollert, og mot hvilken kilde. Det gjelder
 - **Forarbeidene er ikke lest.** Gjelder særlig spørsmålet i C3 (om minstearven gjelder når bare særeiet skiftes).
 - **Unntaket i §§ 10 og 12** («umulig eller urimelig vanskelig å varsle»): teksten nevner det. Beregningen regner med begrensningen bare når svaret er «Ja».
 - **§ 5 tredje ledd** (avdøde under 25 år): veiviseren opplyser om begrensningen og regner ikke med regelen.
-- **Bankpraksis** (T32) og **gravferdsstønaden** (30 898 kr) er ikke kontrollert på nytt.
+- **Bankpraksis** (T32) er ikke kontrollert på nytt. Gravferdsstønaden (30 898 kr, for dødsfall fra 1.1.2026) er kontrollert mot nav.no/gravferd 20.12.2026.
 - **Gebyrene** må kontrolleres når satsene for 2027 kommer.
