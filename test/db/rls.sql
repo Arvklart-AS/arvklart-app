@@ -285,9 +285,17 @@ do $$ begin
   raise exception 'FAIL: admin kunne tildele med direkte oppdatering';
 exception when insufficient_privilege then raise notice 'OK   heller ikke admin kan tildele med direkte oppdatering';
 end $$;
-select t_eq((assign_items('eeee0000-0000-0000-0000-000000000001', '[{"item_id":"11110000-0000-0000-0000-000000000001","user_id":"00000000-0000-0000-0000-0000000000f1"}]', 'manual'))->>'assigned', '1', 'admin kan tildele via assign_items');
+-- 20261220120000: manuell tildeling før alle har svart må bekreftes ("confirmed"), og varslene logges
+do $$ begin
+  perform assign_items('eeee0000-0000-0000-0000-000000000001', '[{"item_id":"11110000-0000-0000-0000-000000000001","user_id":"00000000-0000-0000-0000-0000000000f1"}]', 'manual');
+  raise exception 'FAIL: manuell tildeling før alle har svart uten bekreftelse';
+exception when invalid_parameter_value then raise notice 'OK   manuell tildeling med varsler avvises uten bekreftelse';
+end $$;
+select t_eq((select status from items where id = '11110000-0000-0000-0000-000000000001'), 'active', 'avvist tildeling uten bekreftelse tildeler ingenting');
+select t_eq((assign_items('eeee0000-0000-0000-0000-000000000001', '[{"item_id":"11110000-0000-0000-0000-000000000001","user_id":"00000000-0000-0000-0000-0000000000f1","confirmed":true}]', 'manual'))->>'assigned', '1', 'admin kan tildele via assign_items');
+select t_eq((select (data->'warnings') ? 'pending' and (data->>'confirmed')::boolean from estate_events where item_id = '11110000-0000-0000-0000-000000000001' and kind = 'assigned' order by id desc limit 1), true, 'varslene og bekreftelsen logges med tildelingen');
 select t_eq((select status from items where id = '11110000-0000-0000-0000-000000000001'), 'assigned', 'admin kan tildele');
-select t_eq((assign_items('eeee0000-0000-0000-0000-000000000001', '[{"item_id":"11110000-0000-0000-0000-000000000001","user_id":"00000000-0000-0000-0000-0000000000f1"}]', 'manual'))->'skipped'->>0, '11110000-0000-0000-0000-000000000001', 'en gjenstand som allerede er tildelt, hoppes over');
+select t_eq((assign_items('eeee0000-0000-0000-0000-000000000001', '[{"item_id":"11110000-0000-0000-0000-000000000001","user_id":"00000000-0000-0000-0000-0000000000f1","confirmed":true}]', 'manual'))->'skipped'->>0, '11110000-0000-0000-0000-000000000001', 'en gjenstand som allerede er tildelt, hoppes over');
 select t_eq((select count(*)::int from estate_events where item_id = '11110000-0000-0000-0000-000000000001' and kind = 'assigned' and data->>'method' = 'manual' and actor = auth.uid()), 1, 'tildelingen logges med metode og hvem som gjorde det');
 do $$ begin
   perform assign_items('eeee0000-0000-0000-0000-000000000001', '[{"item_id":"11110000-0000-0000-0000-000000000003","user_id":"00000000-0000-0000-0000-0000000000a9"}]', 'manual');
@@ -388,22 +396,35 @@ do $$ begin
   raise exception 'FAIL: admin kunne skrive disponering direkte';
 exception when insufficient_privilege then raise notice 'OK   disponering kan ikke skrives direkte';
 end $$;
-select t_eq((set_dispositions('eeee0000-0000-0000-0000-000000000001', '[{"item_id":"11110000-0000-0000-0000-000000000001","disposition":"donate"}]'))->>'updated', '1', 'admin kan sette disponering via set_dispositions');
-select t_eq((select disposition from items where id = '11110000-0000-0000-0000-000000000001'), 'donate', 'disponeringen er lagret');
-select t_eq((select data->>'disposition' from estate_events where item_id = '11110000-0000-0000-0000-000000000001' and kind = 'disposition_set' order by id desc limit 1), 'donate', 'disponeringen logges');
+-- 20261220120000: bare det alle har sagt nei takk til, kan disponeres
 do $$ begin
-  perform set_dispositions('eeee0000-0000-0000-0000-000000000001', '[{"item_id":"11110000-0000-0000-0000-000000000001","disposition":"brenn"}]');
+  perform set_dispositions('eeee0000-0000-0000-0000-000000000001', '[{"item_id":"11110000-0000-0000-0000-000000000001","disposition":"donate","confirmed":true}]');
+  raise exception 'FAIL: gjenstand noen ønsker, fikk disponering';
+exception when invalid_parameter_value then raise notice 'OK   gjenstand noen ønsker, kan ikke disponeres';
+end $$;
+insert into items (id, estate_id, title, added_by) values ('11110000-0000-0000-0000-000000000004', 'eeee0000-0000-0000-0000-000000000001', 'Vase', auth.uid());
+do $$ begin
+  perform set_dispositions('eeee0000-0000-0000-0000-000000000001', '[{"item_id":"11110000-0000-0000-0000-000000000004","disposition":"donate","confirmed":true}]');
+  raise exception 'FAIL: gjenstand der noen ikke har svart, fikk disponering';
+exception when invalid_parameter_value then raise notice 'OK   manglende svar er ikke nei takk: gjenstanden kan ikke disponeres ennå';
+end $$;
+select t_settle('11110000-0000-0000-0000-000000000004');
+select t_eq((set_dispositions('eeee0000-0000-0000-0000-000000000001', '[{"item_id":"11110000-0000-0000-0000-000000000004","disposition":"donate","confirmed":true}]'))->>'updated', '1', 'admin kan sette disponering via set_dispositions');
+select t_eq((select disposition from items where id = '11110000-0000-0000-0000-000000000004'), 'donate', 'disponeringen er lagret');
+select t_eq((select data->>'disposition' from estate_events where item_id = '11110000-0000-0000-0000-000000000004' and kind = 'disposition_set' order by id desc limit 1), 'donate', 'disponeringen logges');
+do $$ begin
+  perform set_dispositions('eeee0000-0000-0000-0000-000000000001', '[{"item_id":"11110000-0000-0000-0000-000000000004","disposition":"brenn"}]');
   raise exception 'FAIL: ukjent disponering ble godtatt';
 exception when invalid_parameter_value then raise notice 'OK   disponering må være selg, gi bort eller kast';
 end $$;
-select assign_items('eeee0000-0000-0000-0000-000000000001', '[{"item_id":"11110000-0000-0000-0000-000000000001","user_id":"00000000-0000-0000-0000-0000000000f1"}]', 'manual');
-select t_eq((select coalesce(disposition, 'uavklart') from items where id = '11110000-0000-0000-0000-000000000001'), 'uavklart', 'tildeling til en arving fjerner disponeringen');
+select assign_items('eeee0000-0000-0000-0000-000000000001', '[{"item_id":"11110000-0000-0000-0000-000000000004","user_id":"00000000-0000-0000-0000-0000000000f1","confirmed":true}]', 'manual');
+select t_eq((select coalesce(disposition, 'uavklart') from items where id = '11110000-0000-0000-0000-000000000004'), 'uavklart', 'tildeling til en arving fjerner disponeringen');
 do $$ begin
-  perform set_dispositions('eeee0000-0000-0000-0000-000000000001', '[{"item_id":"11110000-0000-0000-0000-000000000001","disposition":"sell"}]');
+  perform set_dispositions('eeee0000-0000-0000-0000-000000000001', '[{"item_id":"11110000-0000-0000-0000-000000000004","disposition":"sell","confirmed":true}]');
   raise exception 'FAIL: tildelt gjenstand fikk disponering';
 exception when invalid_parameter_value then raise notice 'OK   tildelte gjenstander kan ikke disponeres';
 end $$;
-select unassign_item('11110000-0000-0000-0000-000000000001');
+select unassign_item('11110000-0000-0000-0000-000000000004');
 do $$ begin
   perform anonymize_estate_events(auth.uid());
   raise exception 'FAIL: klienten kunne anonymisere loggen';
@@ -411,7 +432,7 @@ exception when insufficient_privilege then raise notice 'OK   klienten kan ikke 
 end $$;
 update items set marked_for_disposal = true, estimated_value = '100' where id = '11110000-0000-0000-0000-000000000001';
 select t_eq((select marked_for_disposal::text || ':' || estimated_value::text from items where id = '11110000-0000-0000-0000-000000000001'), 'true:100', 'admin kan merke for kast og endre verdi');
-select assign_items('eeee0000-0000-0000-0000-000000000001', '[{"item_id":"11110000-0000-0000-0000-000000000003","user_id":"00000000-0000-0000-0000-0000000000f1"}]', 'manual');
+select assign_items('eeee0000-0000-0000-0000-000000000001', '[{"item_id":"11110000-0000-0000-0000-000000000003","user_id":"00000000-0000-0000-0000-0000000000f1","confirmed":true}]', 'manual');
 reset role;
 select t_as('frank@test.no'); set role authenticated;
 with d as (delete from items where id = '11110000-0000-0000-0000-000000000003' returning 1) select t_eq((select count(*)::int from d), 0, 'kan ikke slette egen gjenstand etter at den er tildelt');
@@ -499,7 +520,7 @@ with u as (update interests set reason = 'Fin til hytta' where item_id = 'face00
   select t_eq((select count(*)::int from u), 1, 'demo kan endre begrunnelsen på eget ønske');
 insert into item_passes (item_id, user_id) values ('face0010-0000-0000-0000-000000000010', auth.uid());
 update items set marked_for_disposal = true where id = 'face0012-0000-0000-0000-000000000012';
-select assign_items('deed0001-0000-0000-0000-000000000001', jsonb_build_array(jsonb_build_object('item_id', 'face0002-0000-0000-0000-000000000002', 'user_id', auth.uid())), 'manual');
+select assign_items('deed0001-0000-0000-0000-000000000001', jsonb_build_array(jsonb_build_object('item_id', 'face0002-0000-0000-0000-000000000002', 'user_id', auth.uid(), 'confirmed', true)), 'manual');
 select t_eq((select status from items where id = 'face0002-0000-0000-0000-000000000002'), 'assigned', 'demo kan prøve tildeling');
 do $$ begin
   update items set title = 'Hacket' where id = 'face0001-0000-0000-0000-000000000001';
@@ -515,6 +536,8 @@ do $$ begin
   raise exception 'FAIL: demo kunne endre fordelingsverdi';
 exception when insufficient_privilege then raise notice 'OK   demo kan ikke endre fordelingsverdi';
 end $$;
+-- Etter reset_demo_estate() har Kari og Lars sagt nei takk til det de ikke ønsker; her er det seed-dataene, så de settes inn
+select t_settle('face0010-0000-0000-0000-000000000010');
 select t_eq((set_dispositions('deed0001-0000-0000-0000-000000000001', '[{"item_id":"face0010-0000-0000-0000-000000000010","disposition":"donate"}]'))->>'updated', '1', 'demo kan prøve disponering i demoboet');
 do $$ begin
   perform vote_item_value('face0001-0000-0000-0000-000000000001', 'agree');
@@ -1007,7 +1030,7 @@ reset role;
 select t_as('anne7@test.no'); set role authenticated;
 insert into interests (item_id, user_id) values ('f7f70000-0000-0000-0000-0000000000b3', auth.uid());
 -- Administrator som også er arving, kan få gjenstander (som person på listen)
-select assign_items('f7f70000-0000-0000-0000-000000000001', '[{"item_id":"f7f70000-0000-0000-0000-0000000000b1","heir_id":"f7f70000-0000-0000-0000-0000000000f1"}]', 'manual');
+select assign_items('f7f70000-0000-0000-0000-000000000001', '[{"item_id":"f7f70000-0000-0000-0000-0000000000b1","heir_id":"f7f70000-0000-0000-0000-0000000000f1","confirmed":true}]', 'manual');
 select t_eq((select assigned_heir_id::text || '/' || assigned_to::text from items where id = 'f7f70000-0000-0000-0000-0000000000b1'),
   'f7f70000-0000-0000-0000-0000000000f1/f7f70000-0000-0000-0000-0000000000a1', 'administrator som står på listen, får gjenstanden (personen og kontoen)');
 -- Administrator som ikke står på listen, kan ikke få gjenstander (heller ikke via gammel frontend med user_id)
@@ -1023,7 +1046,7 @@ do $$ begin
 exception when invalid_parameter_value then raise notice 'OK   rådgiver kan ikke få gjenstander uten eksplisitt registrering';
 end $$;
 select set_receives_items('f7f70000-0000-0000-0000-0000000000f4', true);
-select t_eq((assign_items('f7f70000-0000-0000-0000-000000000001', '[{"item_id":"f7f70000-0000-0000-0000-0000000000b2","heir_id":"f7f70000-0000-0000-0000-0000000000f4"}]', 'manual'))->>'assigned', '1', 'rådgiver registrert som mottaker kan få gjenstander');
+select t_eq((assign_items('f7f70000-0000-0000-0000-000000000001', '[{"item_id":"f7f70000-0000-0000-0000-0000000000b2","heir_id":"f7f70000-0000-0000-0000-0000000000f4","confirmed":true}]', 'manual'))->>'assigned', '1', 'rådgiver registrert som mottaker kan få gjenstander');
 do $$ begin
   perform set_receives_items('f7f70000-0000-0000-0000-0000000000f4', false);
   raise exception 'FAIL: mottakerstatus kunne fjernes mens personen har gjenstander';
@@ -1034,7 +1057,7 @@ select t_eq((select coalesce(assigned_heir_id::text, 'ingen') from items where i
 select set_receives_items('f7f70000-0000-0000-0000-0000000000f4', false);
 select t_eq((select count(*)::int from estate_events where estate_id = 'f7f70000-0000-0000-0000-000000000001' and kind = 'heir_receives_set'), 2, 'endret mottakerstatus logges');
 -- Arving uten konto kan få gjenstander
-select assign_items('f7f70000-0000-0000-0000-000000000001', '[{"item_id":"f7f70000-0000-0000-0000-0000000000b2","heir_id":"f7f70000-0000-0000-0000-0000000000f3"}]', 'manual');
+select assign_items('f7f70000-0000-0000-0000-000000000001', '[{"item_id":"f7f70000-0000-0000-0000-0000000000b2","heir_id":"f7f70000-0000-0000-0000-0000000000f3","confirmed":true}]', 'manual');
 select t_eq((select assigned_heir_id::text || '/' || coalesce(assigned_to::text, 'ingen konto') from items where id = 'f7f70000-0000-0000-0000-0000000000b2'),
   'f7f70000-0000-0000-0000-0000000000f3/ingen konto', 'arving uten konto får gjenstanden');
 do $$ begin
@@ -1048,9 +1071,18 @@ select set_config('test.d7', draw_lot('f7f70000-0000-0000-0000-0000000000b3')::t
 select t_eq((current_setting('test.d7')::jsonb->>'winner_heir') in ('f7f70000-0000-0000-0000-0000000000f1', 'f7f70000-0000-0000-0000-0000000000f2'), true, 'loddtrekningen gir en person på listen');
 select t_eq(jsonb_array_length(current_setting('test.d7')::jsonb->'candidate_heirs'), 2, 'den som ikke står på listen, er ikke med i trekningen');
 -- Eldre frontend: tildeling etter loddtrekning med kontoen (user_id) oversettes til personen
-select assign_items('f7f70000-0000-0000-0000-000000000001', jsonb_build_array(jsonb_build_object('item_id', 'f7f70000-0000-0000-0000-0000000000b3', 'user_id', current_setting('test.d7')::jsonb->>'winner')), 'lottery');
+-- 20261220120000: Gunn står på listen uten konto og har ikke kunnet svare, så også loddtrekningen må bekreftes
+do $$ begin
+  perform assign_items('f7f70000-0000-0000-0000-000000000001', jsonb_build_array(jsonb_build_object('item_id', 'f7f70000-0000-0000-0000-0000000000b3', 'user_id', current_setting('test.d7')::jsonb->>'winner')), 'lottery');
+  raise exception 'FAIL: tildeling etter loddtrekning uten bekreftelse, selv om noen på listen ikke er med i boet';
+exception when invalid_parameter_value then raise notice 'OK   person på listen uten konto: tildelingen må bekreftes («vi har snakket med …»)';
+end $$;
+select t_eq((draw_lot('f7f70000-0000-0000-0000-0000000000b3'))->>'repeated', 'true', 'samme ønskeliste gir samme trekning (ingen ny trekning)');
+select t_eq((select count(*)::int from estate_events where item_id = 'f7f70000-0000-0000-0000-0000000000b3' and kind = 'lottery_draw'), 1, 'en gjentatt trekning logges ikke på nytt');
+select assign_items('f7f70000-0000-0000-0000-000000000001', jsonb_build_array(jsonb_build_object('item_id', 'f7f70000-0000-0000-0000-0000000000b3', 'user_id', current_setting('test.d7')::jsonb->>'winner', 'confirmed', true)), 'lottery');
+select t_eq((select (data->'warnings') ? 'outside' and jsonb_array_length(data->'outside_heirs') > 0 from estate_events where item_id = 'f7f70000-0000-0000-0000-0000000000b3' and kind = 'assigned' order by id desc limit 1), true, 'tildelingen logger hvem på listen som ikke er med i boet');
 select t_eq((select assigned_heir_id::text from items where id = 'f7f70000-0000-0000-0000-0000000000b3'), current_setting('test.d7')::jsonb->>'winner_heir', 'gammel frontend (user_id) etter loddtrekning gir riktig person');
-select assign_items('f7f70000-0000-0000-0000-000000000001', '[{"item_id":"f7f70000-0000-0000-0000-0000000000b4","user_id":"f7f70000-0000-0000-0000-0000000000b1"}]', 'manual');
+select assign_items('f7f70000-0000-0000-0000-000000000001', '[{"item_id":"f7f70000-0000-0000-0000-0000000000b4","user_id":"f7f70000-0000-0000-0000-0000000000b1","confirmed":true}]', 'manual');
 select t_eq((select assigned_heir_id::text from items where id = 'f7f70000-0000-0000-0000-0000000000b4'), 'f7f70000-0000-0000-0000-0000000000f2', 'gammel frontend (user_id) gir personen med kontoen');
 -- Rita blir verge for Gunn (registrert av Anne, bekreftet av Bjørn)
 select set_config('test.rep7', add_representative('f7f70000-0000-0000-0000-0000000000f3', 'f7f70000-0000-0000-0000-0000000000d1', 'verge', 'Oppnevnt verge, vedtak datert 1. oktober')::text, false);
@@ -1088,7 +1120,7 @@ select t_eq((distribution_status(current_setting('test.v7')::uuid))->>'outdated'
 select set_agreed_values('f7f70000-0000-0000-0000-000000000001', '[{"item_id":"f7f70000-0000-0000-0000-0000000000b1","value":null}]');
 select unassign_item('f7f70000-0000-0000-0000-0000000000b1');
 select t_eq((distribution_status(current_setting('test.v7')::uuid))->>'outdated', 'true', 'endret mottaker etter godkjenning: endret');
-select assign_items('f7f70000-0000-0000-0000-000000000001', '[{"item_id":"f7f70000-0000-0000-0000-0000000000b1","heir_id":"f7f70000-0000-0000-0000-0000000000f1"}]', 'manual');
+select assign_items('f7f70000-0000-0000-0000-000000000001', '[{"item_id":"f7f70000-0000-0000-0000-0000000000b1","heir_id":"f7f70000-0000-0000-0000-0000000000f1","confirmed":true}]', 'manual');
 select t_eq((distribution_status(current_setting('test.v7')::uuid))->>'outdated', 'false', 'samme fordeling som godkjent: ikke endret');
 -- Forslag 2 venter. Hege står på listen uten konto; Bjørn (slettet) og Gunn (verge uten konto) kan ikke svare digitalt
 insert into heirs (id, estate_id, name, email, relationship) values ('f7f70000-0000-0000-0000-0000000000f5', 'f7f70000-0000-0000-0000-000000000001', 'Hege', 'hege7@test.no', 'Barn');
@@ -1371,13 +1403,32 @@ begin
   raise exception 'FAIL: tildeling etter trekning selv om ønskene er endret';
 exception when sqlstate '22023' then raise notice 'OK   loddtrekning må gjøres på nytt når ønskene er endret etter trekningen';
 end $$;
+-- 20261220120000: ønskene er endret, så en ny trekning er lov (og får nytt nummer)
+select t_eq((select (r->>'repeated') || ':' || (r->>'draw_no') from (select draw_lot('a2300000-0000-0000-0000-0000000000e3') r) x), 'false:2', 'endrede ønsker gir en ny trekning');
+select t_eq((select (r->>'repeated') || ':' || (r->>'draw_no') from (select draw_lot('a2300000-0000-0000-0000-0000000000e3') r) x), 'true:2', 'samme ønskeliste igjen gir samme trekning');
 select t_eq((assign_items('a2300000-0000-0000-0000-000000000001', '[{"item_id":"a2300000-0000-0000-0000-0000000000e6","heir_id":"a2300000-0000-0000-0000-0000000000f1"}]', 'lottery'))->>'assigned', '1',
   'eldre trekning uten kandidatliste kan fortsatt tildeles (ingen regresjon)');
 -- Manuell tildeling før alle har svart: tillatt, og logget med hvem som ikke hadde svart
-select t_eq((assign_items('a2300000-0000-0000-0000-000000000001', '[{"item_id":"a2300000-0000-0000-0000-0000000000e2","heir_id":"a2300000-0000-0000-0000-0000000000f1"}]', 'manual'))->>'assigned', '1',
+select t_eq((assign_items('a2300000-0000-0000-0000-000000000001', '[{"item_id":"a2300000-0000-0000-0000-0000000000e2","heir_id":"a2300000-0000-0000-0000-0000000000f1","confirmed":true}]', 'manual'))->>'assigned', '1',
   'administrator kan tildele manuelt før alle har svart');
 select t_eq((select data->'pending_responses' from estate_events where item_id = 'a2300000-0000-0000-0000-0000000000e2' and kind = 'assigned'), '["a2300000-0000-0000-0000-0000000000b1"]'::jsonb,
   'manuell tildeling logger nøyaktig dem som ikke hadde svart');
+-- 20261220120000: Ada tildeler S4 til seg selv mens Ben også ønsker den og Cia ikke har svart
+do $$ begin
+  perform assign_items('a2300000-0000-0000-0000-000000000001', '[{"item_id":"a2300000-0000-0000-0000-0000000000e4","heir_id":"a2300000-0000-0000-0000-0000000000f1"}]', 'manual');
+  raise exception 'FAIL: administrator tildelte en omstridt gjenstand til seg selv uten bekreftelse';
+exception when invalid_parameter_value then raise notice 'OK   tildeling til seg selv av omstridt gjenstand avvises uten bekreftelse';
+end $$;
+do $$ begin
+  perform assign_items('a2300000-0000-0000-0000-000000000001', '[{"item_id":"a2300000-0000-0000-0000-0000000000e4","heir_id":"a2300000-0000-0000-0000-0000000000f1","confirmed":"ja"}]', 'manual');
+  raise exception 'FAIL: "confirmed" som ikke er true, ble godtatt';
+exception when invalid_parameter_value then raise notice 'OK   bare "confirmed": true gjelder som bekreftelse';
+end $$;
+select assign_items('a2300000-0000-0000-0000-000000000001', '[{"item_id":"a2300000-0000-0000-0000-0000000000e4","heir_id":"a2300000-0000-0000-0000-0000000000f1","confirmed":true}]', 'manual');
+select t_eq((select data->'warnings' from estate_events where item_id = 'a2300000-0000-0000-0000-0000000000e4' and kind = 'assigned'), '["pending", "others_want", "self"]'::jsonb,
+  'tildelingen logger varslene som ble bekreftet (ikke svart, andre ønsker den, til seg selv)');
+select t_eq((select data->'warnings' from estate_events where item_id = 'a2300000-0000-0000-0000-0000000000e1' and kind = 'assigned'), '[]'::jsonb,
+  'tildeling uten varsler logger en tom liste');
 reset role;
 -- Kontosletting: konto-id-en fjernes også fra pending_responses
 select t_as(null);
