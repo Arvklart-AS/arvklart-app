@@ -29,7 +29,10 @@ export function eventText(e, nameOf) {
     case 'assigned': {
       const n = Array.isArray(d.pending_responses) ? d.pending_responses.length : 0
       const before = n ? L(` før alle hadde svart (${n} hadde ikke svart)`, ` before everyone had answered (${n} had not answered)`) : ''
-      return L(`${who} tildelte gjenstanden til ${d.name || nameOf(d.to)} (${methodLabel(d.method)})${before}`, `${who} assigned the item to ${d.name || nameOf(d.to)} (${methodLabel(d.method)})${before}`)
+      const w = Array.isArray(d.warnings) ? d.warnings : []
+      const others = w.includes('others_want') ? L(', selv om andre også ønsket den', ', although others wanted it too') : ''
+      const outside = w.includes('outside') ? L(', og bekreftet at personer på listen som ikke er med i boet, er spurt', ', and confirmed that people on the list who have not joined have been asked') : ''
+      return L(`${who} tildelte gjenstanden til ${d.name || nameOf(d.to)} (${methodLabel(d.method)})${before}${others}${outside}`, `${who} assigned the item to ${d.name || nameOf(d.to)} (${methodLabel(d.method)})${before}${others}${outside}`)
     }
     case 'unassigned': return L(`${who} angret tildelingen til ${d.name || nameOf(d.from)}`, `${who} undid the assignment to ${d.name || nameOf(d.from)}`)
     case 'assignment_confirmed': return L(`${who} bekreftet at ${d.name} skal ha gjenstanden`, `${who} confirmed that ${d.name} should have the item`)

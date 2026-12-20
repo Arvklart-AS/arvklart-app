@@ -80,6 +80,7 @@ await check('F1 Tildeling fra gjenstandssiden går via assign_items (manuelt), a
   await page.getByText('Gjenstand tildelt').waitFor()
   const assign = rpc.find(c => c.name === 'assign_items')
   assert(assign?.body.p_method === 'manual' && assign.body.p_assignments[0].item_id === ITEM && assign.body.p_assignments[0].heir_id === H2, `feil kall: ${JSON.stringify(assign?.body)}`)
+  assert(assign.body.p_assignments[0].confirmed === true, 'bekreftelsen ble ikke sendt til databasen (20261220120000)')
   assert(!patches.some(b => 'assigned_to' in b), 'tildelingen ble skrevet direkte')
 }, { fixtures: contested, rpc: { assign_items: { body: { assigned: 1, skipped: [] } } } })
 
@@ -197,9 +198,12 @@ await check('F3 Arvinger: administrator bekrefter at andelene gjelder innbo og l
   rpc: { confirm_shares: { body: { ok: true } } } })
 
 // ── F4: gjenstander ingen vil ha ────────────────────────────────────────────────
+// Alle har sagt nei takk til u-1–u-3; ingen har svart på u-4 (manglende svar er ikke nei takk, 20261220120000)
 const unwanted = {
   ...contested, interests: [],
-  items: [item('u-1', 'Symaskin', { interests: [], marked_for_disposal: true }), item('u-2', 'Kristallglass', { interests: [] }), item('u-3', 'Lampe', { interests: [], disposition: 'sell' })],
+  items: [item('u-1', 'Symaskin', { interests: [], marked_for_disposal: true }), item('u-2', 'Kristallglass', { interests: [] }), item('u-3', 'Lampe', { interests: [], disposition: 'sell' }),
+    item('u-4', 'Bilde', { interests: [] })],
+  item_passes: ['u-1', 'u-2', 'u-3'].flatMap(item_id => [UID, U2].map(user_id => ({ id: `p-${item_id}-${user_id}`, item_id, user_id, created_at: now }))),
 }
 await check('F4 Ingen vil ha: administrator velger per gjenstand og for alle; gammelt kastemerke er uavklart', async page => {
   const { rpc, patches } = watch(page)
@@ -215,6 +219,10 @@ await check('F4 Ingen vil ha: administrator velger per gjenstand og for alle; ga
   await page.getByText('Valget er registrert for alle').waitFor()
   const all = rpc.filter(c => c.name === 'set_dispositions')[1]
   assert(all?.body.p_values.map(v => v.item_id).join() === 'u-1,u-2' && all.body.p_values.every(v => v.disposition === 'sell'), `feil bulk: ${JSON.stringify(all?.body)}`)
+  // u-4: ingen har svart, så valget kan ikke gjøres ennå
+  const bilde = page.getByRole('group', { name: 'Hva skal skje med Bilde?' })
+  assert(!(await bilde.count()), 'valg vist for en gjenstand der ingen har svart')
+  await page.getByText(/Dere kan velge når alle har svart/).waitFor()
   assert(!patches.some(b => 'disposition' in b || 'marked_for_disposal' in b), 'disponeringen ble skrevet direkte')
   const v = await axe(page)
   assert(!v.length, v.join('; '))

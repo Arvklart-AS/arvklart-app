@@ -7,6 +7,7 @@ import { estateFacts } from '../../../lib/bo/estateSteps'
 import { L } from '../../../lib/oversettelse/lang'
 import { formatNOK } from '../../../lib/oversettelse/format'
 import { itemValue } from '../../../lib/fordeling/distribution'
+import { recipientsWithoutAccount } from '../../../lib/fordeling/recipients'
 import { DISPOSITIONS, dispositionAction, dispositionLabel, setDispositions, unwantedItems } from '../../../lib/fordeling/disposition'
 import ItemThumb from '../../../components/felles/ItemThumb'
 import { StepTop, PageHead } from '../../../components/felles/Steps'
@@ -15,11 +16,15 @@ import FordelTabs, { FORDEL_INTRO } from '../../../components/fordeling/FordelTa
 // «Ingen vil ha» (fanen på steg 3 «Fordel»): hva familien vil gjøre med gjenstandene ingen ønsker – selge, gi bort
 // eller kaste. Administrator velger (set_dispositions, logges); alle ser valgene. Valgene er foreløpige til alle har
 // godkjent fordelingen. Et gammelt kastemerke er ikke et vedtak og vises bare som en merknad.
+// Valget kan bare gjøres når alle har sagt nei takk; står noen på listen uten å være med i boet, må administrator
+// bekrefte at de er spurt. Databasen håndhever det samme (20261220120000_fordeling_sperrer.sql).
 export default function UnwantedPage({ session, onToast, isDemo }) {
   const { id } = useParams()
   const [items, setItems] = useState([])
   const [passes, setPasses] = useState([])
   const [deciders, setDeciders] = useState([])
+  const [outside, setOutside] = useState([])
+  const [talked, setTalked] = useState(false)
   const [facts, setFacts] = useState(null)
   const [isAdmin, setIsAdmin] = useState(false)
   const [closed, setClosed] = useState(false)
@@ -36,6 +41,7 @@ export default function UnwantedPage({ session, onToast, isDemo }) {
     setFacts(estateFacts({ userId: session.user.id, items: its || [], extras }))
     setPasses(extras.passes)
     setDeciders(decidingMembers(extras.members, extras.heirs))
+    setOutside(recipientsWithoutAccount(extras.members, extras.heirs))
     setIsAdmin(mem?.role === 'admin')
     setClosed(est?.status === 'closed')
     setLoading(false)
@@ -44,9 +50,9 @@ export default function UnwantedPage({ session, onToast, isDemo }) {
 
   const choose = async (values, okText) => {
     setBusy(true)
-    const { error } = await setDispositions(id, values)
+    const { error } = await setDispositions(id, values.map(v => (v.disposition && outside.length ? { ...v, confirmed: true } : v)))
     setBusy(false)
-    if (error) { onToast(L('Kunne ikke lagre valget. Prøv igjen.', 'Could not save the choice. Please try again.'), 'error'); return }
+    if (error) { onToast(L('Kunne ikke lagre valget. Svarene kan være endret – se over på nytt.', 'Could not save the choice. The answers may have changed – please review again.'), 'error'); load(); return }
     onToast(okText)
     load()
   }
@@ -55,7 +61,10 @@ export default function UnwantedPage({ session, onToast, isDemo }) {
 
   const canChoose = isAdmin && !closed
   const everyonePassed = item => deciders.length > 0 && deciders.every(m => passes.some(p => p.item_id === item.id && p.user_id === m.user_id))
-  const undecided = items.filter(i => !i.disposition)
+  // Bare det alle har sagt nei takk til, kan få et valg (manglende svar er ikke nei takk)
+  const undecided = items.filter(i => !i.disposition && everyonePassed(i))
+  const outsideNames = outside.map(h => h.name).join(', ')
+  const outsideBlocks = outside.length > 0 && !talked
   const valueText = i => itemValue(i) === null ? L('Uten fordelingsverdi', 'No distribution value') : formatNOK(itemValue(i))
 
   return (
@@ -76,12 +85,21 @@ export default function UnwantedPage({ session, onToast, isDemo }) {
           <p className="a-empty">{L('Alle gjenstandene er ønsket av minst én.', 'Every item is wanted by at least one person.')}</p>
         ) : (
           <>
+            {canChoose && outside.length > 0 && (
+              <div className="a-note" role="status">
+                <p>{L(`${outsideNames} står på listen, men er ikke med i boet og har ikke kunnet si «vil ha» eller «nei takk».`, `${outsideNames} ${outside.length === 1 ? 'is' : 'are'} on the list, but ${outside.length === 1 ? 'has' : 'have'} not joined the estate and could not say «want» or «no thanks».`)}</p>
+                <label style={{ display: 'flex', gap: '8px', alignItems: 'flex-start', marginTop: '8px' }}>
+                  <input type="checkbox" checked={talked} onChange={e => setTalked(e.target.checked)} disabled={busy} />
+                  <span>{L(`Vi har snakket med ${outsideNames}, og de ønsker ikke disse gjenstandene`, `We have talked to ${outsideNames}, and they do not want these items`)}</span>
+                </label>
+              </div>
+            )}
             {canChoose && undecided.length > 1 && (
               <div className="a-rowb">
                 <span className="a-itxt">{L(`Samme for alle ${undecided.length} som ikke er bestemt:`, `Same for all ${undecided.length} not decided:`)}</span>
                 <div className="a-seg" role="group" aria-label={L('Samme valg for alle som ikke er bestemt', 'Same choice for all that are not decided')}>
                   {DISPOSITIONS.map(d => (
-                    <button key={d} type="button" disabled={busy} aria-pressed="false"
+                    <button key={d} type="button" disabled={busy || outsideBlocks} aria-pressed="false"
                       onClick={() => choose(undecided.map(i => ({ item_id: i.id, disposition: d })), L('Valget er registrert for alle', 'The choice has been recorded for all'))}>{dispositionAction(d)}</button>
                   ))}
                 </div>
@@ -94,15 +112,15 @@ export default function UnwantedPage({ session, onToast, isDemo }) {
                   <div>
                     <h3 id={`uv-${item.id}`}><Link to={`/estate/${id}/item/${item.id}`}>{item.title}</Link></h3>
                     <p className="a-ctdm">{valueText(item)} · <span className={item.disposition ? 'a-ok' : ''}>{dispositionLabel(item.disposition)}{item.disposition ? ` (${L('foreløpig', 'provisional')})` : ''}</span></p>
-                    {!everyonePassed(item) && <p className="a-note">{L('Ikke alle har tatt stilling ennå – noen kan fortsatt ønske den.', 'Not everyone has decided yet – someone may still want it.')}</p>}
+                    {!everyonePassed(item) && <p className="a-note">{L('Ikke alle har tatt stilling ennå – noen kan fortsatt ønske den. Dere kan velge når alle har svart.', 'Not everyone has decided yet – someone may still want it. You can choose once everyone has answered.')}</p>}
                     {item.marked_for_disposal && !item.disposition && <p className="a-note">{L('Tidligere merket for kast. Det er ikke et vedtak; velg sammen.', 'Previously marked for discarding. That is not a decision; choose together.')}</p>}
                   </div>
                   <div className="a-res">
-                    {canChoose && (
+                    {canChoose && (everyonePassed(item) || item.disposition) && (
                       <>
                         <div className="a-seg" role="group" aria-label={L(`Hva skal skje med ${item.title}?`, `What happens to ${item.title}?`)}>
                           {DISPOSITIONS.map(d => (
-                            <button key={d} type="button" disabled={busy} aria-pressed={item.disposition === d}
+                            <button key={d} type="button" disabled={busy || outsideBlocks || !everyonePassed(item)} aria-pressed={item.disposition === d}
                               onClick={() => choose([{ item_id: item.id, disposition: d }], L('Valget er registrert', 'The choice has been recorded'))}>{dispositionAction(d)}</button>
                           ))}
                         </div>

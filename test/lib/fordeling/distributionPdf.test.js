@@ -56,11 +56,21 @@ test('protokollen viser metoden, antall loddtrekninger og tildeling til seg selv
     { id: 4, item_id: 'a', kind: 'lottery_draw', created_at: '2026-12-05T10:00:00Z', data: {} },
   ]
   const notes = assignmentNotes(events, { before: '2026-12-02T00:00:00Z' })
-  assert.deepEqual(notes.get('a'), { method: 'lottery', draws: 2, self: true })
+  assert.deepEqual(notes.get('a'), { method: 'lottery', draws: 2, self: true, warnings: [] })
   assert.equal(assignmentNotes(events).get('a').draws, 3)
   const pdf = textOf(buildDistributionPdf({ estateName: 'Testbo', summary: summarizeDistribution({ items, members, heirs }), kind: 'draft', notes }))
   assert.ok(pdf.includes('loddtrekning, trukket 2 ganger, tildelt av mottakeren selv'))
   // Uten logg (eldre tildelinger) står gjenstanden som før
   const plain = textOf(buildDistributionPdf({ estateName: 'Testbo', summary: summarizeDistribution({ items, members, heirs }), kind: 'draft' }))
   assert.doesNotMatch(plain, /loddtrekning, trukket/)
+})
+
+test('protokollen viser varslene administrator bekreftet ved tildelingen (20261220120000)', async () => {
+  const { assignmentNotes, noteText } = await import('../../../src/lib/fordeling/distributionSummary.js')
+  const notes = assignmentNotes([{ id: 1, item_id: 'a', kind: 'assigned', actor: 'k', created_at: '2026-12-01T10:00:00Z',
+    data: { method: 'manual', to: 'k', warnings: ['pending', 'others_want', 'self', 'outside'] } }])
+  assert.equal(noteText(notes.get('a')),
+    'tildelt manuelt, tildelt av mottakeren selv, andre ønsket den også, før alle hadde svart, bekreftet uten svar fra personer utenfor boet')
+  // Eldre tildelinger uten varsler: bare metoden
+  assert.equal(noteText(assignmentNotes([{ id: 1, item_id: 'b', kind: 'assigned', data: { method: 'single' } }]).get('b')), 'bare én ønsket den')
 })

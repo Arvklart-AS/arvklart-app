@@ -39,6 +39,7 @@ export default function ConflictPage({ session, onToast, isDemo }) {
   const [members, setMembers] = useState([])
   const [mode, setMode] = useState('lottery')
   const [resolutions, setResolutions] = useState({})
+  const [talkedOutside, setTalkedOutside] = useState(false) // «Vi har snakket med …» når noen på listen ikke er med i boet
   const [animating, setAnimating] = useState(null)
   const [countdown, setCountdown] = useState(null)
   const [snakeOrderIds, setSnakeOrderIds] = useState([])
@@ -141,6 +142,7 @@ export default function ConflictPage({ session, onToast, isDemo }) {
         ? L('Ingen av dem som ønsker gjenstanden, står på listen over personer som kan få gjenstander.', 'None of those who want the item are on the list of people who can receive items.')
         : L('Kunne ikke trekke lodd. Prøv igjen.', 'Could not draw lots. Please try again.'), 'error')
     } else {
+      if (data?.repeated) onToast(L(`Det er allerede trukket lodd om ${item.title} med de samme ønskene, så resultatet står. Ny trekning er bare mulig hvis ønskene endres.`, `Lots have already been drawn for ${item.title} with the same wishes, so the result stands. A new draw is only possible if the wishes change.`))
       setResolutions(prev => ({ ...prev, [item.id]: winner }))
     }
     setAnimating(null)
@@ -204,7 +206,8 @@ export default function ConflictPage({ session, onToast, isDemo }) {
   // Databasen sjekker det samme (20261023_settled_assignment_checks.sql).
   const apply = async () => {
     setApplying(true)
-    const list = Object.entries(resolutions).map(([item_id, heir_id]) => ({ item_id, heir_id }))
+    // Databasen krever bekreftelsen når noen på listen ikke er med i boet (20261220120000_fordeling_sperrer.sql)
+    const list = Object.entries(resolutions).map(([item_id, heir_id]) => ({ item_id, heir_id, ...(outsideList.length ? { confirmed: true } : {}) }))
     const [{ data: fresh }, extras] = await Promise.all([getItems(id), loadStatusExtras(id)])
     const memberIds = new Set(extras.members.map(m => m.user_id))
     const wishes = i => (i?.interests || []).map(x => x.user_id).filter(u => memberIds.has(u)).sort().join(',')
@@ -227,7 +230,9 @@ export default function ConflictPage({ session, onToast, isDemo }) {
     if (error) {
       onToast(/endret|stilling/.test(error.message || '')
         ? L('Ønskene er endret mens dere fordelte – ingenting ble tildelt. Se over på nytt.', 'The wishes changed while you were distributing – nothing was assigned. Please review again.')
-        : L('Ingenting ble tildelt. Prøv igjen.', 'Nothing was assigned. Please try again.'), 'error')
+        : error.hint === 'confirm_required' || /Bekreftelse mangler/.test(error.message || '')
+          ? L('Listen over personer i boet er endret – ingenting ble tildelt. Se over og bekreft på nytt.', 'The list of people in the estate has changed – nothing was assigned. Please review and confirm again.')
+          : L('Ingenting ble tildelt. Prøv igjen.', 'Nothing was assigned. Please try again.'), 'error')
       setResolutions({}); setSnakePos(0); setDraftStarted(false)
       load()
       return
@@ -316,6 +321,8 @@ export default function ConflictPage({ session, onToast, isDemo }) {
   const tabs = <FordelTabs estateId={id} current={tab} contested={facts.contested} unwanted={facts.unwanted} />
   // Personer på listen som ikke er med i boet, har ikke kunnet svare: «avklart» gjelder bare medlemmene
   const outsideList = recipientsWithoutAccount(members, heirs)
+  const outsideNames = outsideList.map(h => h.name).join(', ')
+  const outsideBlocks = outsideList.length > 0 && !talkedOutside
 
   if (tab === 'oversikt') return (
     <div className="a-side">
@@ -341,13 +348,12 @@ export default function ConflictPage({ session, onToast, isDemo }) {
       return (
         <>
           <span className="a-ok">{L(`${p?.name || '?'} får den`, `${p?.name || '?'} gets it`)}{mode === 'equal' ? ` (${L('forslag', 'proposal')})` : ''}</span>
-          {mode === 'lottery' && <button type="button" className="a-linkbtn" disabled={!!animating} onClick={() => setResolutions(r => { const n = { ...r }; delete n[item.id]; return n })}>{L('Angre', 'Undo')}</button>}
         </>
       )
     }
     if (mode === 'lottery') return animating === item.id
       ? <span className="a-drawn" aria-live="polite">{countdown}</span>
-      : <button type="button" className="a-btn a-sm" onClick={() => drawLottery(item)} disabled={!!animating}>{L('Trekk vinner', 'Draw winner')}</button>
+      : <button type="button" className="a-btn a-sm" onClick={() => drawLottery(item)} disabled={!!animating || outsideBlocks}>{L('Trekk vinner', 'Draw winner')}</button>
     if (mode === 'snake' && draftStarted && currentSnakeUser) {
       const who = firstName(getPerson(currentSnakeUser)?.name || '?')
       return wants(currentSnakeUser, item)
@@ -390,8 +396,16 @@ export default function ConflictPage({ session, onToast, isDemo }) {
       )}
 
       {contested.length > 0 && outsideList.length > 0 && (
-        <p className="a-note" role="status">{L(`${outsideList.map(h => h.name).join(', ')} står på listen, men er ikke med i boet og har ikke kunnet svare. At alle har tatt stilling, gjelder bare dem som er med. Snakk med ${outsideList.length === 1 ? 'hen' : 'dem'}, eller inviter ${outsideList.length === 1 ? 'hen' : 'dem'}, før dere fordeler.`,
+        <div className="a-note" role="status">
+          <p>{L(`${outsideList.map(h => h.name).join(', ')} står på listen, men er ikke med i boet og har ikke kunnet svare. At alle har tatt stilling, gjelder bare dem som er med. Snakk med ${outsideList.length === 1 ? 'hen' : 'dem'}, eller inviter ${outsideList.length === 1 ? 'hen' : 'dem'}, før dere fordeler.`,
           `${outsideList.map(h => h.name).join(', ')} ${outsideList.length === 1 ? 'is' : 'are'} on the list, but ${outsideList.length === 1 ? 'has' : 'have'} not joined the estate and could not answer. «Everyone has decided» only covers those who have joined. Talk to them, or invite them, before you distribute.`)}</p>
+          {isAdmin && items.length > 0 && (
+            <label style={{ display: 'flex', gap: '8px', alignItems: 'flex-start', marginTop: '8px' }}>
+              <input type="checkbox" checked={talkedOutside} onChange={e => setTalkedOutside(e.target.checked)} />
+              <span>{L(`Vi har snakket med ${outsideNames}, og de ønsker ikke disse gjenstandene`, `We have talked to ${outsideNames}, and they do not want these items`)}</span>
+            </label>
+          )}
+        </div>
       )}
       {contested.length > 0 && <MethodBand mode={mode} onPick={isAdmin && items.length ? setMode : undefined} />}
 
@@ -401,7 +415,7 @@ export default function ConflictPage({ session, onToast, isDemo }) {
             <h2 id="gjenstandene">{L('Gjenstandene', 'The items')}</h2>
             {isAdmin && items.length > 0 && (
               <div className="a-rowb">
-                {mode === 'lottery' && unclaimedItems.length > 1 && <button type="button" className="a-ghost a-sm" onClick={drawAll} disabled={!!animating}>{L('Trekk alle på én gang', 'Draw all at once')}</button>}
+                {mode === 'lottery' && unclaimedItems.length > 1 && <button type="button" className="a-ghost a-sm" onClick={drawAll} disabled={!!animating || outsideBlocks}>{L('Trekk alle på én gang', 'Draw all at once')}</button>}
                 {mode === 'equal' && <button type="button" className="a-ghost a-sm" onClick={() => setResolutions(computeEqualResolutions())}>{L('Foreslå jevn fordeling', 'Propose an even split')}</button>}
                 {(resolvedCount > 0 || draftStarted) && mode !== 'equal' && <button type="button" className="a-linkbtn" disabled={!!animating} onClick={() => { setResolutions({}); setSnakePos(0); setDraftStarted(false) }}>{L('Nullstill', 'Reset')}</button>}
               </div>
@@ -498,7 +512,7 @@ export default function ConflictPage({ session, onToast, isDemo }) {
               <strong>{L(`${resolvedCount} av ${items.length} gjenstander løst`, `${resolvedCount} of ${items.length} items resolved`)}</strong>
               {!allResolved && <p>{L('Resten forblir ufordelt til neste runde', 'The rest stay undistributed until the next round')}</p>}
             </div>
-            <button type="button" className="a-btn" onClick={apply} disabled={applying || !!animating}>
+            <button type="button" className="a-btn" onClick={apply} disabled={applying || !!animating || outsideBlocks}>
               {applying ? L('Tildeler…', 'Assigning…') : L(`Bekreft og tildel (${resolvedCount})`, `Confirm and assign (${resolvedCount})`)}
             </button>
           </div>
