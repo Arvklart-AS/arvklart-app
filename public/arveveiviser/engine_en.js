@@ -36,7 +36,7 @@ export function describeSituation(a, f, calc) {
     for (const c of children.filter(x => x.alive === 'no')) {
       const k = Number(c.grandchildren) || 0
       const name = c.name?.trim() || 'One of the children'
-      s.push(k > 0 ? `${cap(name)} has died, and ${k === 1 ? 'their child inherits' : `their ${count(k)} children inherit`} instead.` : `${cap(name)} has died without leaving children.`)
+      s.push(k > 0 ? `${cap(name)} has died, and ${k === 1 ? 'their child inherits' : `their ${count(k)} children inherit`} instead.` : `${cap(name)} has died without living children.`)
     }
   } else if (hasChildren === 'no') {
     s.push('The deceased had no children.')
@@ -177,8 +177,15 @@ export function describeUskifte(u, calc, f) {
     rows.push({ label: `The undivided estate – what ${P} take${v('', 's')} over`, amount: u.uskifteValue, kind: 'total' })
     if (u.separateNow) {
       lead += ` The deceased's separate property (${kr(u.separateNow.value)}) is only included if the heirs consent or the marital agreement says so.`
-      rows.push({ label: `Without consent: the separate property is settled now – ${P} inherit${v('', 's')} about`, amount: u.separateNow.partner })
-      rows.push({ label: `– and ${heirsWord} get about`, amount: u.separateNow.others })
+      if (u.separateNow.range) {
+        lead += ` The law does not say clearly whether the minimum inheritance applies when only the separate property is settled. We therefore show the least and the most ${P} can inherit of the separate property.`
+        rows.push({ label: `Without consent: the separate property is settled now – ${P} inherit${v('', 's')} at least`, amount: u.separateNow.partner })
+        rows.push({ label: `– and at most`, amount: u.separateNow.partnerMax })
+        rows.push({ label: `– ${heirsWord} get the rest, at least`, amount: u.separateNow.othersMin })
+      } else {
+        rows.push({ label: `Without consent: the separate property is settled now – ${P} inherit${v('', 's')} about`, amount: u.separateNow.partner })
+        rows.push({ label: `– and ${heirsWord} get about`, amount: u.separateNow.others })
+      }
     }
     now.push(`${Pc} take${v('', 's')} over all the joint property – including the half that would otherwise have been the deceased's – and can use it as ${their} own.`)
     now.push(calc.order === 1 ? 'Joint children do not receive their inheritance now.' : "The deceased's parents or siblings do not receive their inheritance now.")

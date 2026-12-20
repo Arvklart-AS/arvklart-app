@@ -55,6 +55,9 @@ export function analyze(rawAnswers = {}) {
       toCharity: calc.toCharity > 0,
       skjevdelingResult: Boolean(e.skjevdeling),
       commonNegative: Boolean(e.commonNegative),
+      // C4: gjeld mellom ektefeller. Ekteskapsloven § 58: hver trekker sin egen gjeld fra sin egen formue, og
+      // en ektefelle med mer gjeld enn formue regnes med null. Veiviseren trekker all gjeld fra felles formue.
+      marriedDebts: e.kind === 'married' && e.debts > 0 && !e.commonNegative,
       advancementsApplied: Boolean(calc.advancementResult),
       insolvent: e.insolvent,
       smallEstate: !e.insolvent && deceasedGross - e.funeral <= SMALL_ESTATE_LIMIT && calc.E > 0,
@@ -162,6 +165,53 @@ function collectBlockers(a, f) {
     sources: ['arveloven_samboer_arv'],
   })
   if (f.childrenUnknown) b.push(missingBlocker('hasChildren'))
+  // Sikkerhetskontroller: beregn heller ikke enn å vise et resultat som kan være feil.
+  // Manglende svar (også i eldre lagrede svar) behandles som uavklart, aldri som «Nei».
+  const deeper = (id, answer, sources, who, who_en) => answer === 'yes'
+    ? { id, hard: true, questionId: id, sources,
+        title: 'Arven går videre i flere ledd enn veiviseren kan beregne', title_en: 'The inheritance passes down more generations than the guide can calculate',
+        text: `Når både ${who} er døde, går arven videre til neste ledd. Veiviseren regner bare ett ledd ned og kan derfor ikke gi et pålitelig svar på hvem som arver og hvor mye. Kontakt tingretten for veiledning.`,
+        text_en: `When both ${who_en} have died, the inheritance passes on to the next generation. The guide only calculates one generation down and therefore cannot give a reliable answer about who inherits and how much. Contact the district court for guidance.` }
+    : { id, hard: true, questionId: id, sources,
+        title: 'Svar på spørsmålet om flere ledd før vi beregner arven', title_en: 'Answer the question about further generations before we calculate the inheritance',
+        text: 'Er et barnebarn, en nevø eller en niese også død og har egne barn, arver de i stedet. Vi beregner ikke arven før dette er avklart, fordi resultatet ellers kan bli feil.',
+        text_en: 'If a grandchild, nephew or niece has also died and has children of their own, those children inherit instead. We do not calculate the inheritance until this is clarified, because the result could otherwise be wrong.' }
+  if (f.deeperDescendantsUnresolved) b.push(deeper('deeperDescendants', a.deeperDescendants, ['arveloven_livsarvinger'], 'et barn og barnets barn', 'a child and that child\'s child'))
+  if (f.deeperFirstSpouseUnresolved) b.push(deeper('deeperFirstSpouseDescendants', a.deeperFirstSpouseDescendants, ['arveloven_uskifte_arvinger', 'arveloven_livsarvinger'], 'et barn og barnets barn', 'a child and that child\'s child'))
+  if (f.deeperSiblingUnresolved) b.push(deeper('deeperSiblingDescendants', a.deeperSiblingDescendants, ['arveloven_andre_arvegang'], 'et søsken og søskenets barn', 'a sibling and that sibling\'s child'))
+  if (f.advancementsUnresolved) {
+    const q = f.advancementsUnresolved
+    const judgement = a.advancements === 'gift' && a.advancementSubstantial === 'yes'
+    const saidLater = q === 'advancementConditionAtGift' && a.advancementConditionAtGift === 'no'
+    b.push({
+      id: 'advancementsUnresolved', hard: true, questionId: q, sources: ['arveloven_avkorting', 'arveloven_1972_avkorting', 'hr_2025_1182'],
+      title: 'Vi kan ikke beregne fordelingen mellom barna sikkert', title_en: 'We cannot calculate the distribution between the children reliably',
+      text: judgement
+        ? 'En betydelig gave gitt før 2021 kan trekkes fra arven hvis det var avdødes forutsetning, selv om det ikke ble sagt. Det er en skjønnsvurdering veiviseren ikke kan gjøre. Få hjelp av en advokat eller tingretten før dere fordeler.'
+        : saidLater
+          ? 'For gaver gitt fra 2021 trekkes en gave bare fra hvis det ble satt som betingelse senest da gaven ble gitt. Ble det sagt senere, eller gjelder svarene gaver både før og etter 2021, kan veiviseren ikke beregne fordelingen sikkert. Få hjelp av en advokat eller tingretten før dere fordeler.'
+          : 'Om gavene skal trekkes fra arven, avhenger av når de ble gitt, hva avdøde sa og, for gaver før 2021, om gaven var betydelig. Svar på spørsmålet, eller få hjelp av en advokat eller tingretten før dere fordeler.',
+      text_en: judgement
+        ? 'A substantial gift given before 2021 can be deducted from the inheritance if it was the deceased\'s assumption, even if it was not said. That is a judgement the guide cannot make. Get help from a lawyer or the district court before you distribute.'
+        : saidLater
+          ? 'For gifts given from 2021, a gift is only deducted if it was made a condition no later than when the gift was given. If it was said later, or your answers concern gifts both before and after 2021, the guide cannot calculate the distribution reliably. Get help from a lawyer or the district court before you distribute.'
+          : 'Whether the gifts are to be deducted from the inheritance depends on when they were given, what the deceased said and, for gifts before 2021, whether the gift was substantial. Answer the question, or get help from a lawyer or the district court before you distribute.',
+    })
+  }
+  if (f.pliktdelOldLaw) b.push({
+    id: 'pliktdelOldLaw', hard: true, questionId: 'testamentContent', alsoOn: ['deathDate'],
+    sources: ['arveloven_ikraft', 'arveloven_1972_pliktdel'],
+    title: 'Pliktdelen følger den gamle arveloven', title_en: 'The compulsory share follows the old Inheritance Act',
+    text: 'Døde avdøde til og med 1. januar 2022, avgjøres det etter arveloven fra 1972 hvor mye et testament kan gi bort fra barna (arveloven § 180 fjerde ledd). Da er pliktdelen to tredjedeler, men høyst 1 000 000 kr per barn, ikke 15 G som i dag. Veiviseren regner med de nye reglene og beregner derfor ikke fordelingen. Kontakt tingretten eller en advokat.',
+    text_en: 'If the deceased died on or before 1 January 2022, the 1972 Inheritance Act decides how much a will can give away from the children (Inheritance Act § 180 fourth paragraph). The compulsory share is then two thirds, but at most NOK 1,000,000 per child, not 15 G as today. The guide uses the new rules and therefore does not calculate the distribution. Contact the district court or a lawyer.',
+  })
+  if (f.advancementsFromUskifte) b.push({
+    id: 'advancementsFromUskifte', hard: true, questionId: 'advancements', alsoOn: ['previousUskifte'],
+    sources: ['arveloven_avkorting', 'arveloven_1972_felleseie'],
+    title: 'Gaver fra et uskiftebo kan ikke beregnes her', title_en: 'Gifts from an undivided estate cannot be calculated here',
+    text: 'Avdøde satt i uskifte, og barna har fått gaver. Da kan det ha betydning om gaven kom fra felleseiet før eller etter at den første døde, og hvilken av foreldrene gaven skal regnes fra (arveloven 1972 § 39). Veiviseren kan ikke dele gavene mellom de to arveoppgjørene og beregner derfor ikke fordelingen. Få hjelp av en advokat eller tingretten.',
+    text_en: 'The deceased kept an undivided estate, and the children have received gifts. It may then matter whether the gift came from the joint property before or after the first parent died, and which parent the gift is counted from (Inheritance Act 1972 § 39). The guide cannot split the gifts between the two inheritances and therefore does not calculate the distribution. Get help from a lawyer or the district court.',
+  })
   return b
 }
 
@@ -223,7 +273,7 @@ function describeSituation(a, f, calc) {
       const k = Number(c.grandchildren) || 0
       const name = c.name?.trim() || 'Ett av barna'
       const dead = c.name?.trim() ? 'død' : 'dødt' // «Kari er død», men «Ett av barna er dødt»
-      s.push(k > 0 ? `${cap(name)} er ${dead}, og ${k === 1 ? 'barnet hans eller hennes' : `de ${count(k)} barna hans eller hennes`} arver i stedet.` : `${cap(name)} er ${dead} uten å etterlate seg barn.`)
+      s.push(k > 0 ? `${cap(name)} er ${dead}, og ${k === 1 ? 'barnet hans eller hennes' : `de ${count(k)} barna hans eller hennes`} arver i stedet.` : `${cap(name)} er ${dead} uten barn som lever.`)
     }
   } else if (hasChildren === 'no') {
     s.push('Avdøde hadde ikke barn.')
@@ -367,8 +417,15 @@ function describeUskifte(u, calc, f, a) {
     rows.push({ label: `Uskifteboet – det ${P} overtar`, amount: u.uskifteValue, kind: 'total' })
     if (u.separateNow) {
       lead += ` Avdødes særeie (${kr(u.separateNow.value)}) er bare med hvis arvingene samtykker eller ektepakten sier det.`
-      rows.push({ label: `Uten samtykke: særeiet gjøres opp nå – ${P} arver omtrent`, amount: u.separateNow.partner })
-      rows.push({ label: `– og ${heirsWord} får omtrent`, amount: u.separateNow.others })
+      if (u.separateNow.range) {
+        lead += ` Loven sier ikke klart om minstearven gjelder når bare særeiet skiftes. Vi viser derfor det laveste og det høyeste ${P} kan arve av særeiet.`
+        rows.push({ label: `Uten samtykke: særeiet gjøres opp nå – ${P} arver minst`, amount: u.separateNow.partner })
+        rows.push({ label: `– og høyst`, amount: u.separateNow.partnerMax })
+        rows.push({ label: `– ${heirsWord} får resten, minst`, amount: u.separateNow.othersMin })
+      } else {
+        rows.push({ label: `Uten samtykke: særeiet gjøres opp nå – ${P} arver omtrent`, amount: u.separateNow.partner })
+        rows.push({ label: `– og ${heirsWord} får omtrent`, amount: u.separateNow.others })
+      }
     }
     now.push(`${Pc} overtar hele felles formue – også den halvdelen som ellers ville vært avdødes – og kan bruke den som ${sin} egen.`)
     now.push(calc.order === 1 ? 'Felles barn får ikke arven sin nå.' : 'Avdødes foreldre eller søsken får ikke arven sin nå.')
