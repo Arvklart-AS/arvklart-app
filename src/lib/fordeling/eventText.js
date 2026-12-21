@@ -73,6 +73,13 @@ export function eventText(e, nameOf) {
       if (d.reason === 'assigned') return L('Disponeringen ble fjernet fordi gjenstanden ble tildelt en arving', 'The disposition was removed because the item was assigned to an heir')
       return label ? L(`${who} foreslo at gjenstanden skal ${label}`, `${who} proposed that the item should ${label}`) : L(`${who} satte gjenstanden tilbake til «ikke bestemt»`, `${who} set the item back to «not decided»`)
     }
+    case 'bequest_set': {
+      const to = d.outside ? L(`${d.name} (står ikke på listen)`, `${d.name} (not on the list)`) : d.name
+      return d.previous
+        ? L(`${who} endret testamentet: gjenstanden er testamentert til ${to}`, `${who} changed the will entry: the item is left to ${to}`)
+        : L(`${who} registrerte at gjenstanden er testamentert til ${to}`, `${who} registered that the item is left by will to ${to}`)
+    }
+    case 'bequest_cleared': return L(`${who} fjernet merket om at gjenstanden er testamentert`, `${who} removed the mark that the item is left by will`)
     case 'heir_added': return L(`${who} la ${d.name} til på arvelisten${d.must_approve ? '' : ' (godkjenner ikke)'}`, `${who} added ${d.name} to the list of heirs${d.must_approve ? '' : ' (does not approve)'}`)
     case 'heir_removed': return L(`${who} fjernet ${d.name} fra arvelisten`, `${who} removed ${d.name} from the list of heirs`)
     case 'heir_changed': return L(`${who} endret ${d.name} på arvelisten`, `${who} changed ${d.name} on the list of heirs`)

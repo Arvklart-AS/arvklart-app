@@ -4,6 +4,7 @@ import { latestVersion, versionStatus, proposeDistribution, respondDistribution,
 import { unconfirmedAssignments } from '../../lib/fordeling/recipients'
 import { Link } from 'react-router-dom'
 import { Ini } from '../felles/Steps'
+import { inPlay, isBequeathed } from '../../lib/fordeling/bequest'
 
 // Godkjenning av fordelingen (F6). Administrator legger frem et forslag; hver beslutningstaker godkjenner
 // eller sier fra selv (eller via en bekreftet representant). Reglene håndheves i databasen. Godkjenningene er
@@ -58,7 +59,7 @@ export default function ApprovalPanel({ estateId, userId, isAdmin, isDemo, close
   if (!loaded) return null
   const mine = (status?.heirs || []).filter(h => h.user_id === userId || h.representative?.user_id === userId)
   const canRespond = status && !status.approved_at && !status.outdated && !status.authority_changed && !closed
-  const unsettled = version ? (version.snapshot?.items || []).filter(i => i.status !== 'assigned' && !i.disposition).length : 0
+  const unsettled = version ? (version.snapshot?.items || []).filter(i => inPlay(i) && !i.disposition).length : 0
   const link = `${window.location.origin}/estate/${estateId}/fordeling`
   const shareText = L(`Fordelingen av innbo og løsøre er lagt frem i Arvklart. Se over og godkjenn eller si fra her: ${link}`, `The division of household contents has been proposed in Arvklart. Review it and approve or object here: ${link}`)
 
@@ -75,8 +76,9 @@ export default function ApprovalPanel({ estateId, userId, isAdmin, isDemo, close
   )
   // Databasen tillater et forslag når som helst. Er ingenting fordelt, er det ikke noe å godkjenne, så knappen
   // vises ikke. Er noe ikke avklart, er den ikke hovedknappen, og det sies at det ikke blir med.
-  const left = items.filter(i => i.status !== 'assigned' && !i.disposition).length
-  const nothing = left === items.length
+  // Testamenterte gjenstander er avklart, men fordeles ikke: de alene gir ingenting å godkjenne
+  const left = items.filter(i => inPlay(i) && !i.disposition).length
+  const nothing = left + items.filter(i => i.status !== 'assigned' && isBequeathed(i)).length === items.length
   const nothingYet = <p className="a-itxt a-muted" style={{ margin: 0 }}>{L('Forslaget kan legges frem når dere har fordelt noe.', 'The proposal can be made when you have distributed something.')}</p>
   const reproposable = status?.outdated || status?.authority_changed || status?.state === 'objected'
 

@@ -131,8 +131,10 @@ describe('getStatusBreakdown', () => {
       { id: 'c', interests: want('k') },
       { id: 'd', interests: [] },
       { id: 'e' },
+      { id: 'f', interests: want('k', 'o'), bequest_heir_id: 'h' },
+      { id: 'g', bequest_name: 'Kirkens Bymisjon' },
     ]
-    assert.deepEqual(getStatusBreakdown(items), { assigned: 1, contested: 1, single: 1, none: 2 })
+    assert.deepEqual(getStatusBreakdown(items), { assigned: 1, bequeathed: 2, contested: 1, single: 1, none: 2 })
   })
 
 })

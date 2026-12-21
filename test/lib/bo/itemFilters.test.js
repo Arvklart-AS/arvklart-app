@@ -44,9 +44,9 @@ describe('filterItems', () => {
 })
 
 test('filterCounts gir antallet til hvert valg i nedtrekkslisten', () => {
-  assert.deepEqual(filterCounts(items, 'a'), { 'alle': 4, 'venter': 2, 'mine': 2, 'ettertraktede': 1, 'noen-vil-ha': 3, 'ingen-vil-ha': 1, 'tildelt': 1 })
+  assert.deepEqual(filterCounts(items, 'a'), { 'alle': 4, 'venter': 2, 'mine': 2, 'ettertraktede': 1, 'noen-vil-ha': 3, 'ingen-vil-ha': 1, 'tildelt': 1, 'testamentert': 0 })
   assert.deepEqual(filterCounts(items, 'a', [{ item_id: 'en', user_id: 'a' }]).venter, 1)
-  assert.equal(ITEM_FILTERS.length, 7)
+  assert.equal(ITEM_FILTERS.length, 8)
 })
 
 test('«Venter på deg»: ikke tildelt, og verken «vil ha» eller «nei takk» fra deg', () => {
@@ -54,4 +54,16 @@ test('«Venter på deg»: ikke tildelt, og verken «vil ha» eller «nei takk» 
   const passes = [{ item_id: 'en', user_id: 'a' }, { item_id: 'ingen', user_id: 'b' }]
   assert.deepEqual(ids(filterItems(items, { vis: 'venter' }, 'a', passes)), ['ingen'])
   assert.deepEqual(ids(filterItems(items, { vis: 'venter' }, 'b', passes)), [])
+})
+
+test('en testamentert gjenstand venter ikke på svar og står bare under «Testamentert» og «Alle»', () => {
+  const b = { id: 'test', title: 'Klokke', interests: [{ user_id: 'b' }], bequest_heir_id: 'h1' }
+  const utenfor = { id: 'legat', title: 'Maleri', interests: [], bequest_name: 'Kirkens Bymisjon' }
+  const all = [...items, b, utenfor]
+  const counts = filterCounts(all, 'a')
+  assert.equal(counts.testamentert, 2)
+  assert.equal(counts.venter, filterCounts(items, 'a').venter)
+  assert.equal(counts['noen-vil-ha'], filterCounts(items, 'a')['noen-vil-ha'])
+  assert.equal(counts['ingen-vil-ha'], filterCounts(items, 'a')['ingen-vil-ha'])
+  assert.deepEqual(ids(filterItems(all, { vis: 'testamentert' }, 'a')), ['test', 'legat'])
 })

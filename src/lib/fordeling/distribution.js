@@ -11,6 +11,7 @@
 import { parseNOK } from '../oversettelse/format.js'
 import { recipientsOf, recipientIdOf, interestedPeople, receivesItems } from './recipients.js'
 import { isSettled, pendingMembersFor } from '../bo/estateProgress.js'
+import { inPlay } from './bequest.js'
 
 // Fordelingsverdien; null = ukjent
 export const itemValue = (item) => {
@@ -80,7 +81,7 @@ export function singleInterestAssignments(items, members, passes, heirs = []) {
   const memberIds = new Set(members.map(m => m.user_id))
   const out = { ready: [], waiting: [], unlinked: [] }
   for (const raw of items) {
-    if (raw.status === 'assigned') continue
+    if (!inPlay(raw)) continue // tildelt eller testamentert
     const wanters = [...new Set((raw.interests || []).map(x => x.user_id).filter(u => memberIds.has(u)))]
     if (wanters.length !== 1) continue
     const item = { ...raw, interests: (raw.interests || []).filter(x => memberIds.has(x.user_id)) }

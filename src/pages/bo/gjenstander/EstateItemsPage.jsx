@@ -10,6 +10,7 @@ import { addInterestClearingPass, setInterestReason } from '../../../lib/bo/deci
 import { readReasonDraft, writeReasonDraft, clearReasonDraft } from '../../../lib/bo/reasonDraft'
 import { itemValue } from '../../../lib/fordeling/distribution'
 import { recipientOf } from '../../../lib/fordeling/recipients'
+import { bequestText, inPlay, isBequeathed, isOutOfPlay } from '../../../lib/fordeling/bequest'
 import { formatNOK, parseNOK } from '../../../lib/oversettelse/format'
 import { removeImages, itemImageUrls } from '../../../lib/bilder/images'
 import { categoryLabel } from '../../../lib/bo/categories'
@@ -140,12 +141,12 @@ export default function EstateItemsPage({ session, onToast, isDemo }) {
   const rememberScroll = () => { try { sessionStorage.setItem(scrollKey, String(window.scrollY)) } catch { /* privat modus */ } }
   const itemLink = item => ({ to: `/estate/${id}/item/${item.id}`, state: { back }, onClick: rememberScroll })
   // Den som la inn gjenstanden kan slette den bare før den er tildelt (håndheves også i databasen)
-  const canDelete = item => !isDemo && (isAdmin || (item.added_by === userId && !item.assigned_to && item.status !== 'assigned'))
+  const canDelete = item => !isDemo && !isBequeathed(item) && (isAdmin || (item.added_by === userId && !item.assigned_to && item.status !== 'assigned'))
   const changed = () => { reload(); refreshEstateStatus(id) }
 
   const answer = async (item, kind) => {
     const cur = answerFor(item)
-    if (kind === cur || item.status === 'assigned') return false
+    if (kind === cur || isOutOfPlay(item)) return false
     setOverrides(o => ({ ...o, [item.id]: kind }))
     // Ønsket fjernes: en påbegynt begrunnelse på det går også
     if (kind !== 'ja') clearReasonDraft(userId, item.id)
@@ -161,7 +162,7 @@ export default function EstateItemsPage({ session, onToast, isDemo }) {
 
   // Mange svar på én gang. prev: svaret (og begrunnelsen) før, så «Angre» kan legge alt tilbake.
   const answerMany = async (targets, kind) => {
-    const todo = targets.filter(i => i.status !== 'assigned' && answerFor(i) !== kind)
+    const todo = targets.filter(i => inPlay(i) && answerFor(i) !== kind)
     const prev = Object.fromEntries(targets.map(i => [i.id, { answer: answerFor(i), reason: i.interests?.find(x => x.user_id === userId)?.reason || null }]))
     setBusy(true)
     setOverrides(o => ({ ...o, ...Object.fromEntries(todo.map(i => [i.id, kind])) }))
@@ -215,7 +216,7 @@ export default function EstateItemsPage({ session, onToast, isDemo }) {
   }
 
   const tabLabel = key => ({ venter: L('Venter på deg', 'Waiting for you'), alle: L('Alle', 'All'), mine: L('Mine ønsker', 'My wishes') })[key]
-  const answerable = list.filter(i => i.status !== 'assigned')
+  const answerable = list.filter(inPlay)
   const selOn = sel !== null
   const selected = selOn ? sel.filter(x => answerable.some(i => i.id === x)) : []
   // «Én og én» forbi den siste i «Venter på deg», og alt er besvart: ferdig (ikke i fullskjerm)
@@ -235,7 +236,9 @@ export default function EstateItemsPage({ session, onToast, isDemo }) {
     const list = [...w.filter(x => x.user_id === userId), ...w.filter(x => x.user_id !== userId)].map(x => nameOf(x.user_id))
     return L(`${names(list)} vil ha`, `${names(list)} ${list.length === 1 && list[0] !== 'You' ? 'wants' : 'want'} it`)
   }
+  // Tildelt eller testamentert: ingen svar å gi
   const assignedText = item => {
+    if (isBequeathed(item)) return bequestText(item, heirs)
     const r = recipientOf(item, heirs)
     return r ? L(`Tildelt ${r.name}`, `Assigned to ${r.name}`) : L('Tildelt', 'Assigned')
   }
@@ -247,7 +250,7 @@ export default function EstateItemsPage({ session, onToast, isDemo }) {
 
   const cardAnswer = item => {
     const a = answerFor(item)
-    if (item.status === 'assigned') return <div className="a-done"><b>{assignedText(item)}</b>{del(item)}</div>
+    if (isOutOfPlay(item)) return <div className="a-done"><b>{assignedText(item)}</b>{del(item)}</div>
     if (!a) return (
       <>
         <div className="a-qa">
@@ -277,7 +280,7 @@ export default function EstateItemsPage({ session, onToast, isDemo }) {
 
   const rowAnswer = item => {
     const a = answerFor(item)
-    if (item.status === 'assigned') return <div className="a-ans"><span className="a-val">{assignedText(item)}</span>{del(item)}</div>
+    if (isOutOfPlay(item)) return <div className="a-ans"><span className="a-val">{assignedText(item)}</span>{del(item)}</div>
     if (!a) return (
       <div className="a-ans">
         {del(item)}
@@ -359,7 +362,7 @@ export default function EstateItemsPage({ session, onToast, isDemo }) {
       const item = list[i]
       return (
         <OneByOne key={item.id} item={item} index={i} total={list.length} label={enLabel()} answer={answerFor(item)}
-          userId={userId} nameOf={nameOf} fullName={fullName} indexOf={indexOf} valText={valText} assigned={item.status === 'assigned' ? assignedText(item) : null}
+          userId={userId} nameOf={nameOf} fullName={fullName} indexOf={indexOf} valText={valText} assigned={isOutOfPlay(item) ? assignedText(item) : null}
           link={itemLink(item)}
           onClose={() => setMode('rutenett')}
           onStep={d => setIdx(i + d)}
@@ -394,7 +397,7 @@ export default function EstateItemsPage({ session, onToast, isDemo }) {
   function finished() {
     const undecided = getUndecided(effItems, members, effPasses, heirs)
     const allDone = undecided.length === 0
-    const open = effItems.filter(i => i.status !== 'assigned').length
+    const open = effItems.filter(inPlay).length
     const deciding = decidingMembers(members, heirs)
     return (
       <section className="a-fin" aria-labelledby="ferdig-tittel">
@@ -688,6 +691,8 @@ function Analytics({ items, categories }) {
   const b = getStatusBreakdown(items)
   const status = [
     { key: 'assigned', label: L('Tildelt', 'Assigned'), n: b.assigned, color: '#2F573E' },
+    // Bare når det finnes testamenterte gjenstander, så forklaringen ikke får en tom rad
+    ...(b.bequeathed ? [{ key: 'bequeathed', label: L('Testamentert', 'Left by will'), n: b.bequeathed, color: '#24392A' }] : []),
     { key: 'contested', label: L('Ettertraktet', 'Contested'), n: b.contested, color: '#654527' },
     { key: 'single', label: L('Én vil ha', 'One wants it'), n: b.single, color: '#9CC7AA' },
     { key: 'none', label: L('Ingen ønsker ennå', 'No wishes yet'), n: b.none, color: '#F7F6EF' },
