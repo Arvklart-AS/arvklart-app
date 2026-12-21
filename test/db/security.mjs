@@ -32,6 +32,7 @@ const ID = {
   aDoc: 'a0000003-0000-4000-8000-000000000001', bDoc: 'b0000003-0000-4000-8000-000000000001',
   aTask: 'a0000004-0000-4000-8000-000000000001', aChore: 'a0000005-0000-4000-8000-000000000001',
   aCategory: 'a0000006-0000-4000-8000-000000000001', aComment: 'a0000007-0000-4000-8000-000000000001',
+  aGift: 'a0000008-0000-4000-8000-000000000001',
 }
 const CODE_A = 'SIKKA1', CODE_B = 'SIKKB1'
 const DOC_A = `documents/${A}/testament.pdf`, DOC_B = `documents/${B}/skifte.pdf`
@@ -96,6 +97,7 @@ const fingerprint = estate => psql(`select md5(string_agg(r, '|' order by r)) fr
   union all select 'responses:' || to_jsonb(r)::text from distribution_responses r join distribution_versions v on v.id = r.version_id where v.estate_id = '${estate}'
   union all select 'orders:' || to_jsonb(o)::text from estate_orders o where estate_id = '${estate}'
   union all select 'reps:' || to_jsonb(r)::text from heir_representatives r where estate_id = '${estate}'
+  union all select 'gifts:' || to_jsonb(g)::text from prior_gifts g where estate_id = '${estate}'
   union all select 'storage:' || bucket_id || '/' || name || '/' || coalesce(owner::text, '') from storage.objects where name like '%${estate}%'
 ) s`)
 
@@ -144,6 +146,9 @@ insert into estate_orders (user_id, estate_name, status, amount, currency, strip
   values ('${U.aAdmin[0]}', 'Bo A (syntetisk)', 'completed', 199000, 'nok', 'cs_test_sikkerhet_a', '${A}', now());
 insert into tasks (id, estate_id, title, added_by) values ('${ID.aTask}', '${A}', 'Si opp strøm', '${U.aAdmin[0]}');
 insert into chores (id, estate_id, title, added_by) values ('${ID.aChore}', '${A}', 'Tøm loftet', '${U.aAdmin[0]}');
+-- Registrert av medlemmet som senere fjernes (tidligere gaver, 20261222120000)
+insert into prior_gifts (id, estate_id, heir_id, description, given_year, value_then, advance, created_by) values
+  ('${ID.aGift}', '${A}', '${ID.aHeirRow}', 'Hemmelig gave', 2018, 50000, 'oral', '${U.aRemoved[0]}');
 insert into storage.objects (bucket_id, name, owner) values
   ('estate-docs', '${DOC_A}', '${U.aAdmin[0]}'), ('estate-docs', '${DOC_B}', '${U.bAdmin[0]}'),
   ('item-images', '${IMG_A}', '${U.aAdmin[0]}'), ('item-images', '${IMG_B}', '${U.bAdmin[0]}');
@@ -188,6 +193,7 @@ const READS = [
   ['categories', q => q.eq('estate_id', A)], ['estate_events', q => q.eq('estate_id', A)], ['goodwill_log', q => q.eq('estate_id', A)],
   ['distribution_versions', q => q.eq('estate_id', A)], ['distribution_responses', q => q.eq('version_id', ID.aVersion)],
   ['heir_representatives', q => q.eq('estate_id', A)], ['estate_orders', q => q.eq('estate_id', A)],
+  ['prior_gifts', q => q.eq('estate_id', A)],
   ['profiles', q => q.in('user_id', [U.aAdmin[0], U.aHeir[0]])],
 ]
 for (const who of OUTSIDERS) {
@@ -244,6 +250,8 @@ for (const who of OUTSIDERS) {
       await db.from('estate_orders').insert({ user_id: uid, estate_name: 'x', status: 'completed', amount: 1, currency: 'nok', estate_id: A })
       await db.from('estate_orders').update({ status: 'failed', estate_id: null }).eq('estate_id', A)
       await db.from('feedback').insert({ estate_id: A, user_id: U.aHeir[0], content: 'x' })
+      await db.from('prior_gifts').insert({ estate_id: A, heir_id: ID.aHeirRow, description: 'x', created_by: uid })
+      await db.from('prior_gifts').update({ value_then: 1 }).eq('estate_id', A)
 
       await db.from('estates').update({ name: 'Overtatt', invite_code: 'HACKED' }).eq('id', A)
       await db.from('items').update({ title: 'Endret', description: 'x', image_url: 'x' }).eq('estate_id', A)
@@ -256,7 +264,7 @@ for (const who of OUTSIDERS) {
       await db.from('estate_members').update({ role: 'admin' }).eq('estate_id', A)
       await db.from('profiles').update({ display_name: 'x' }).eq('user_id', U.aAdmin[0])
 
-      for (const t of ['items', 'documents', 'tasks', 'chores', 'categories', 'heirs', 'estate_members', 'estate_events', 'distribution_versions'])
+      for (const t of ['items', 'documents', 'tasks', 'chores', 'categories', 'heirs', 'estate_members', 'estate_events', 'distribution_versions', 'prior_gifts'])
         await db.from(t).delete().eq('estate_id', A)
       await db.from('estates').delete().eq('id', A)
       await db.from('comments').delete().eq('item_id', ID.aItem1)
@@ -288,6 +296,9 @@ for (const who of OUTSIDERS) {
         ['founder_set_plan', { p_user_id: U.aAdmin[0], p_plan: 'pro' }],
         ['founder_add_founder', { p_email: who === 'anon' ? 'x@x.no' : U[who][1] }],
         ['restore_member_access', { p_heir: ID.aHeirRowRemoved }],
+        ['save_prior_gift', { p_estate: A, p_gift: null, p_heir: ID.aHeirRow, p_description: 'Innbrudd' }],
+        ['save_prior_gift', { p_estate: null, p_gift: ID.aGift, p_heir: ID.aHeirRow, p_description: 'Endret' }],
+        ['delete_prior_gift', { p_gift: ID.aGift }],
       ]
       for (const [fn, args] of calls) {
         const r = await db.rpc(fn, args)

@@ -1669,3 +1669,123 @@ set role service_role;
 delete from estates where id = 'b3000000-0000-0000-0000-000000000001';
 reset role;
 select t_eq((select count(*)::int from items where estate_id = 'b3000000-0000-0000-0000-000000000001'), 0, 'et bo med testamenterte gjenstander kan slettes av service_role');
+
+-- ── Tidligere gaver (20261222120000) ──────────────────────────────────────────
+-- Gro (admin, arving), Hal (arving), Ivar (på listen, uten konto). Alle medlemmer kan registrere en gave, også til
+-- andre; den som registrerte, og administrator, kan endre og fjerne. Ingenting trekkes fra.
+select t_as(null);
+insert into auth.users (id, email) values
+  ('b4000000-0000-0000-0000-0000000000a1', 'gro22@test.no'), ('b4000000-0000-0000-0000-0000000000b1', 'hal22@test.no');
+insert into profiles (user_id, display_name, email) values
+  ('b4000000-0000-0000-0000-0000000000a1', 'Gro', 'gro22@test.no'), ('b4000000-0000-0000-0000-0000000000b1', 'Hal', 'hal22@test.no');
+insert into estates (id, name, owner_id, invite_code) values ('b4000000-0000-0000-0000-000000000001', 'Gave-bo', 'b4000000-0000-0000-0000-0000000000a1', 'B22B22');
+insert into estate_members (estate_id, user_id, role) values
+  ('b4000000-0000-0000-0000-000000000001', 'b4000000-0000-0000-0000-0000000000a1', 'admin'),
+  ('b4000000-0000-0000-0000-000000000001', 'b4000000-0000-0000-0000-0000000000b1', 'member');
+insert into heirs (id, estate_id, name, email, relationship, user_id) values
+  ('b4000000-0000-0000-0000-0000000000f1', 'b4000000-0000-0000-0000-000000000001', 'Gro', 'gro22@test.no', 'Barn', 'b4000000-0000-0000-0000-0000000000a1'),
+  ('b4000000-0000-0000-0000-0000000000f2', 'b4000000-0000-0000-0000-000000000001', 'Hal', 'hal22@test.no', 'Barn', 'b4000000-0000-0000-0000-0000000000b1'),
+  ('b4000000-0000-0000-0000-0000000000f3', 'b4000000-0000-0000-0000-000000000001', 'Ivar', null, 'Barn', null);
+create temp table b22 (k text primary key, v text);
+grant select, insert, update on b22 to authenticated;
+insert into b22 values ('hash', public.distribution_state_hash('b4000000-0000-0000-0000-000000000001'));
+
+select t_as('hal22@test.no'); set role authenticated;
+do $$ begin
+  insert into prior_gifts (estate_id, heir_id, description) values ('b4000000-0000-0000-0000-000000000001', 'b4000000-0000-0000-0000-0000000000f3', 'Bil');
+  raise exception 'FAIL: klienten kunne skrive gaven direkte';
+exception when insufficient_privilege then raise notice 'OK   tidligere gaver skrives bare gjennom funksjonene';
+end $$;
+insert into b22 values ('hal_gift', (save_prior_gift('b4000000-0000-0000-0000-000000000001', null, 'b4000000-0000-0000-0000-0000000000f3', '  Penger til bolig ', 2015, 200000, 'oral', null))->>'id');
+select t_eq((select created_by::text || '|' || description || '|' || given_year || '|' || value_then::int || '|' || advance from prior_gifts where id = (select v::uuid from b22 where k = 'hal_gift')),
+  'b4000000-0000-0000-0000-0000000000b1|Penger til bolig|2015|200000|oral', 'et medlem registrerer en gave til en annen person på listen');
+select t_eq((select data->>'name' || '|' || (data->>'advance') from estate_events where estate_id = 'b4000000-0000-0000-0000-000000000001' and kind = 'gift_added'), 'Ivar|oral', 'registreringen logges med mottakeren');
+select t_eq((save_prior_gift(null, (select v::uuid from b22 where k = 'hal_gift'), 'b4000000-0000-0000-0000-0000000000f3', 'Penger til bolig', 2015, 200000, 'oral', null))->>'changed', 'false', 'samme opplysninger igjen endrer ingenting');
+do $$ begin
+  perform save_prior_gift('b4000000-0000-0000-0000-000000000001', null, 'b4000000-0000-0000-0000-0000000000f2', '   ');
+  raise exception 'FAIL: gave uten beskrivelse';
+exception when sqlstate '22023' then raise notice 'OK   en gave må ha en beskrivelse';
+end $$;
+do $$ begin
+  perform save_prior_gift('b4000000-0000-0000-0000-000000000001', null, 'b4000000-0000-0000-0000-0000000000f2', 'Klokke', null, 0);
+  raise exception 'FAIL: 0 kr';
+exception when sqlstate '22023' then raise notice 'OK   ukjent verdi er tom, aldri 0 kr';
+end $$;
+do $$ begin
+  perform save_prior_gift('b4000000-0000-0000-0000-000000000001', null, 'b4000000-0000-0000-0000-0000000000f2', 'Klokke', extract(year from current_date)::int + 1);
+  raise exception 'FAIL: år fram i tid';
+exception when sqlstate '22023' then raise notice 'OK   året kan ikke være fram i tid';
+end $$;
+do $$ begin
+  perform save_prior_gift('b4000000-0000-0000-0000-000000000001', null, 'b4000000-0000-0000-0000-0000000000f2', 'Klokke', null, null, 'kanskje');
+  raise exception 'FAIL: ugyldig svar om fradrag';
+exception when sqlstate '22023' then raise notice 'OK   svaret om fradrag er ett av de faste';
+end $$;
+do $$ begin
+  perform save_prior_gift('b4000000-0000-0000-0000-000000000001', null, 'a2300000-0000-0000-0000-0000000000f2', 'Klokke');
+  raise exception 'FAIL: person fra et annet bo';
+exception when sqlstate '22023' then raise notice 'OK   mottakeren må stå på listen i samme bo';
+end $$;
+reset role;
+
+select t_as('gro22@test.no'); set role authenticated;
+insert into b22 values ('gro_gift', (save_prior_gift('b4000000-0000-0000-0000-000000000001', null, 'b4000000-0000-0000-0000-0000000000f2', 'Gammel bil', null, null, null, null))->>'id');
+select t_eq((select coalesce(value_then::text, 'ukjent') || '|' || coalesce(given_year::text, 'ukjent') || '|' || advance from prior_gifts where id = (select v::uuid from b22 where k = 'gro_gift')), 'ukjent|ukjent|unknown', 'verdi og år kan være ukjent');
+select t_eq((save_prior_gift(null, (select v::uuid from b22 where k = 'hal_gift'), 'b4000000-0000-0000-0000-0000000000f3', 'Penger til bolig', 2015, 250000, 'written', 'Brev fra mor'))->>'changed', 'true', 'administrator kan endre en gave andre har registrert');
+select t_eq((select (data->'previous'->>'value')::numeric::int || '|' || (data->>'value')::numeric::int from estate_events where estate_id = 'b4000000-0000-0000-0000-000000000001' and kind = 'gift_changed'), '200000|250000', 'endringen logges med hva som sto der');
+select t_eq((select updated_by::text from prior_gifts where id = (select v::uuid from b22 where k = 'hal_gift')), 'b4000000-0000-0000-0000-0000000000a1', 'det står hvem som endret gaven');
+do $$ begin
+  delete from heirs where id = 'b4000000-0000-0000-0000-0000000000f3';
+  raise exception 'FAIL: personen med gaver ble fjernet';
+exception when insufficient_privilege then raise notice 'OK   en person med registrerte gaver kan ikke fjernes fra listen';
+end $$;
+reset role;
+
+select t_as('hal22@test.no'); set role authenticated;
+select t_eq((select count(*)::int from prior_gifts where estate_id = 'b4000000-0000-0000-0000-000000000001'), 2, 'alle i boet ser gavene');
+do $$ begin
+  perform save_prior_gift(null, (select v::uuid from b22 where k = 'gro_gift'), 'b4000000-0000-0000-0000-0000000000f2', 'Ny bil');
+  raise exception 'FAIL: medlem endret andres gave';
+exception when insufficient_privilege then raise notice 'OK   et medlem kan ikke endre en gave andre har registrert';
+end $$;
+do $$ begin
+  perform delete_prior_gift((select v::uuid from b22 where k = 'gro_gift'));
+  raise exception 'FAIL: medlem fjernet andres gave';
+exception when insufficient_privilege then raise notice 'OK   et medlem kan ikke fjerne en gave andre har registrert';
+end $$;
+reset role;
+
+select t_as('tia21@test.no'); set role authenticated;
+select t_eq((select count(*)::int from prior_gifts where estate_id = 'b4000000-0000-0000-0000-000000000001'), 0, 'den som ikke er med i boet, ser ingen gaver');
+do $$ begin
+  perform save_prior_gift('b4000000-0000-0000-0000-000000000001', null, 'b4000000-0000-0000-0000-0000000000f2', 'Klokke');
+  raise exception 'FAIL: utenforstående registrerte gave';
+exception when insufficient_privilege then raise notice 'OK   den som ikke er med i boet, kan ikke registrere gaver';
+end $$;
+reset role;
+
+-- Avtrykket: gavene står der i bo som har gaver; et bo uten gaver har samme avtrykk som før
+select t_eq((select jsonb_array_length(public.distribution_state('b4000000-0000-0000-0000-000000000001')->'prior_gifts')), 2, 'avtrykket tar med gavene');
+select t_eq(public.distribution_state('a2300000-0000-0000-0000-000000000001') ? 'prior_gifts', false, 'et bo uten gaver har samme avtrykk som før');
+select t_eq((select v from b22 where k = 'hash') <> public.distribution_state_hash('b4000000-0000-0000-0000-000000000001'), true, 'en ny gave endrer avtrykket (forslag blir utdatert)');
+
+select t_as('hal22@test.no'); set role authenticated;
+select t_eq((delete_prior_gift((select v::uuid from b22 where k = 'hal_gift')))->>'changed', 'true', 'den som registrerte gaven, kan fjerne den');
+select t_eq((select data->'previous'->>'description' from estate_events where estate_id = 'b4000000-0000-0000-0000-000000000001' and kind = 'gift_removed'), 'Penger til bolig', 'fjerningen logges med hva som sto der');
+reset role;
+select t_eq(has_function_privilege('anon', 'public.save_prior_gift(uuid, uuid, uuid, text, integer, numeric, text, text)', 'EXECUTE'), false, 'anon kan ikke kalle save_prior_gift');
+select t_eq(has_table_privilege('anon', 'public.prior_gifts', 'SELECT'), false, 'anon kan ikke lese gavene');
+
+select t_as('mona.demo@heirsplit.no'); set role authenticated;
+do $$ begin
+  perform save_prior_gift('deed0001-0000-0000-0000-000000000001', null, (select id from heirs where estate_id = 'deed0001-0000-0000-0000-000000000001' limit 1), 'Klokke');
+  raise exception 'FAIL: demo registrerte gave';
+exception when insufficient_privilege then raise notice 'OK   demokontoen kan ikke registrere tidligere gaver';
+end $$;
+reset role;
+-- Sletting av hele boet (service_role) går, også med gaver
+select t_as(null); select set_config('request.jwt.claim.role', 'service_role', false);
+set role service_role;
+delete from estates where id = 'b4000000-0000-0000-0000-000000000001';
+reset role;
+select t_eq((select count(*)::int from prior_gifts where estate_id = 'b4000000-0000-0000-0000-000000000001'), 0, 'et bo med gaver kan slettes av service_role');
