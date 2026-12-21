@@ -51,3 +51,9 @@ test('historikken sier hvilke varsler som ble bekreftet ved tildelingen (2026122
   assert.match(t, /selv om andre også ønsket den/)
   assert.match(t, /bekreftet at personer på listen som ikke er med i boet, er spurt/)
 })
+
+test('testament registrert, endret og fjernet', () => {
+  assert.equal(eventText({ kind: 'bequest_set', actor: 'a', data: { name: 'Lars', outside: false, previous: null } }, nameOf), 'Kari registrerte at gjenstanden er testamentert til Lars')
+  assert.equal(eventText({ kind: 'bequest_set', actor: 'a', data: { name: 'Kirkens Bymisjon', outside: true, previous: { heir_id: 'x' } } }, nameOf), 'Kari endret testamentet: gjenstanden er testamentert til Kirkens Bymisjon (står ikke på listen)')
+  assert.equal(eventText({ kind: 'bequest_cleared', actor: 'b', data: {} }, nameOf), 'Lars fjernet merket om at gjenstanden er testamentert')
+})

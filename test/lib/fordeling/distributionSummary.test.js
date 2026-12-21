@@ -107,3 +107,18 @@ test('eldre tildeling uten bekreftet person vises under kontoen; slettet konto v
   assert.deepEqual([gone.name, gone.items.length], ['Konto som er slettet', 1])
   assert.equal(s.hasRecipients, true)
 })
+
+test('testamenterte gjenstander står for seg og regnes ikke med i summene eller det som ikke er avklart', () => {
+  const items = [
+    it('a', { status: 'assigned', assigned_heir_id: 'K', agreed_value: 1000 }),
+    it('t', { title: 'Klokke', bequest_heir_id: 'L', bequest_note: 'Testament 2019', agreed_value: 5000, interests: [{ user_id: 'k' }, { user_id: 'l' }] }),
+    it('u', { title: 'Maleri', bequest_name: 'Kirkens Bymisjon' }),
+  ]
+  const s = summarizeDistribution({ items, members, heirs, passes: [] })
+  assert.deepEqual(s.bequeathed.map(b => [b.item.id, b.name, b.outside, b.note]), [['t', 'Lars', false, 'Testament 2019'], ['u', 'Kirkens Bymisjon', true, null]])
+  assert.equal(s.totalKnown, 1000)
+  assert.equal(s.perHeir.find(h => h.heir_id === 'L').items.length, 0)
+  assert.deepEqual(s.pending, [])
+  assert.deepEqual(s.unanswered, [])
+  assert.equal(s.complete, true)
+})

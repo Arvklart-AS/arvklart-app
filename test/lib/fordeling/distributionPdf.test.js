@@ -74,3 +74,15 @@ test('protokollen viser varslene administrator bekreftet ved tildelingen (202612
   // Eldre tildelinger uten varsler: bare metoden
   assert.equal(noteText(assignmentNotes([{ id: 1, item_id: 'b', kind: 'assigned', data: { method: 'single' } }]).get('b')), 'bare én ønsket den')
 })
+
+test('testamenterte gjenstander: egen del med mottaker og merknad, og forbeholdet', () => {
+  const list = [...items, { id: 't', title: 'Lommeur', status: 'active', bequest_name: 'Ola Nordmann', bequest_note: 'Testament punkt 2', agreed_value: 2000, interests: [] }]
+  const pdf = textOf(buildDistributionPdf({ estateName: 'Testbo', summary: summarizeDistribution({ items: list, members, heirs }), kind: 'draft' }))
+  assert.match(pdf, /Testamenterte gjenstander/)
+  assert.match(pdf, /Lommeur/)
+  assert.match(pdf, /Ola Nordmann \\\(står ikke på listen\\\)/)
+  assert.match(pdf, /Testament punkt 2/)
+  assert.match(pdf, /Arvklart vurderer ikke testamentet/)
+  const without = textOf(buildDistributionPdf({ estateName: 'Testbo', summary: summarizeDistribution({ items, members, heirs }), kind: 'draft' }))
+  assert.doesNotMatch(without, /Testamenterte gjenstander/)
+})

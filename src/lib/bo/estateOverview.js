@@ -4,6 +4,7 @@
 // Oversikten viser bare hva brukeren kan gjøre. Hvert valg leder videre til en egen side (en «løype»):
 // sveiping, legg til, alle gjenstander, løsningsmetoder, fordelingen osv. Detaljene står der, ikke her.
 import { getUndecided, isContested } from './estateProgress.js'
+import { inPlay } from '../fordeling/bequest.js'
 import { L } from '../oversettelse/lang.js'
 
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`
@@ -19,7 +20,7 @@ export function overviewCounts({ items: all, userId, extras }) {
     assigned: all.filter(i => i.status === 'assigned').length,
     contested: all.filter(isContested).length,
     // Samme regel som filteret «Ingen ønsker ennå» i gjenstandslisten (itemFilters.js) og unwantedItems()
-    unwanted: all.filter(i => i.status !== 'assigned' && !i.interests?.length).length,
+    unwanted: all.filter(i => inPlay(i) && !i.interests?.length).length,
     mine: mine.length,
     myContested: mine.filter(isContested).length,
     myUndecided: undecided.find(u => u.member.user_id === userId)?.items.length || 0,

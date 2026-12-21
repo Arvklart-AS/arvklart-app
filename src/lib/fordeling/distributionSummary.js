@@ -8,6 +8,7 @@ import { formatNOK } from '../oversettelse/format.js'
 import { itemValue, confirmedWeights } from './distribution.js'
 import { recipientsOf, recipientOf, recipientsWithoutAccount } from './recipients.js'
 import { pendingMembersFor } from '../bo/estateProgress.js'
+import { inPlay, isBequeathed, bequestRecipient } from './bequest.js'
 
 // passes («nei takk») skiller «alle har sagt nei takk» fra «ikke alle har svart». Uten passes (øyeblikksbildet av et
 // forslag lagrer dem ikke) regnes en gjenstand uten ønsker som ubesvart: manglende svar er aldri «nei takk».
@@ -49,7 +50,12 @@ export function summarizeDistribution({ items = [], members = [], heirs = [], es
     h.diff = share === null ? null : Math.round(h.sum - h.target)
   }
 
-  const open = items.filter(i => i.status !== 'assigned')
+  // Testamenterte gjenstander fordeles ikke og står for seg, utenfor summene (bequest.js)
+  const bequeathed = items.filter(i => i.status !== 'assigned' && isBequeathed(i)).map(item => {
+    const r = bequestRecipient(item, heirs)
+    return { item, name: r.name, outside: r.outside, note: item.bequest_note || null }
+  })
+  const open = items.filter(inPlay)
   const unwanted = open.filter(i => !i.interests?.length)
   const byDisp = d => unwanted.filter(i => (i.disposition || null) === d)
   const pending = open.filter(i => i.interests?.length)
@@ -67,6 +73,7 @@ export function summarizeDistribution({ items = [], members = [], heirs = [], es
     unanswered, // ingen har sagt «vil ha», men ikke alle har svart (eller det er ukjent)
     withoutAccount, // mottakere som ikke er med i boet og ikke har kunnet svare
     pending, // ønsket av noen, men ikke tildelt ennå
+    bequeathed, // [{ item, name, outside, note }]: testamentert, fordeles ikke og regnes ikke med i summene
     complete: pending.length === 0 && noDecision.length === 0,
     hasRecipients: people.length > 0,
     itemCount: items.length,

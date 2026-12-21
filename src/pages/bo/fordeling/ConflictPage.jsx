@@ -6,6 +6,7 @@ import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase, getItems } from '../../../lib/supabase'
 import { loadStatusExtras } from '../../../lib/bo/decisions'
 import { decidingMembers, getUndecided, isContested, isSettled, pendingMembersFor } from '../../../lib/bo/estateProgress'
+import { inPlay } from '../../../lib/fordeling/bequest'
 import { estateFacts } from '../../../lib/bo/estateSteps'
 import { parseNOK, formatNOK as formatAmount } from '../../../lib/oversettelse/format'
 import { L } from '../../../lib/oversettelse/lang'
@@ -275,7 +276,7 @@ export default function ConflictPage({ session, onToast, isDemo }) {
   // Manglende svar regnes aldri som «nei takk».
   if (undecided.length && (!isAdmin || !items.length)) {
     const meMissing = undecided.some(u => u.member.user_id === session.user.id)
-    const open = allItems.filter(i => i.status !== 'assigned').length
+    const open = allItems.filter(inPlay).length
     const who = decidingMembers(members, heirs).map(m => {
       const missing = undecided.find(u => u.member.user_id === m.user_id)?.items.length || 0
       const name = m.user_id === session.user.id ? L('Du', 'You') : firstName(m.profiles?.display_name || L('En arving', 'An heir'))

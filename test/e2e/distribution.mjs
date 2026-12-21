@@ -278,6 +278,41 @@ await check('F5 Med bekreftede andeler (50/50) vises avviket fra andelen', async
   assert(!(await page.getByText(/Arveandelene er ikke bekreftet/).count()), 'merknaden om ubekreftede andeler vises selv om de er bekreftet')
 }, { fixtures: { ...overview, estates: [{ ...FIXTURES.estates[0], shares_confirmed: true, split_mode: 'custom' }], estate_members: overview.estate_members.map(m => ({ ...m, estates: { ...m.estates, shares_confirmed: true, split_mode: 'custom' } })) } })
 
+// ── Testamenterte gjenstander (20261221120000) ─────────────────────────────────
+const withBequest = { ...overview, items: [...overview.items, item('b-1', 'Lommeur', { interests: [], bequest_heir_id: H2, bequest_note: 'Testament 2019, punkt 2', agreed_value: 8000 })] }
+await check('Testament: står for seg på «Godkjenning og avslutting», utenfor summene, og gjenstandssiden har ingen «Vil ha»', async page => {
+  await page.goto(`${BASE}/estate/${EST}/fordeling`)
+  await page.getByRole('heading', { name: 'Godkjenning og avslutting', level: 1 }).waitFor()
+  await page.getByText('Testamentert:').waitFor()
+  await page.getByRole('link', { name: 'Lommeur' }).waitFor()
+  await page.getByText(/Arvklart vurderer ikke testamentet/).waitFor()
+  // Kari har fortsatt bare Klokka (1 000 kr); Lommeuret (8 000 kr) regnes ikke med
+  await page.locator('.a-ovr').filter({ hasText: 'Kari' }).getByText(/1\s000\skr/).first().waitFor()
+  assert(!(await page.getByText(/9\s000\skr/).count()), 'den testamenterte gjenstanden ble regnet med i summen')
+  await page.goto(`${BASE}/estate/${EST}/item/b-1`)
+  await page.locator('.a-aband').getByText('Testamentert til Kari').waitFor()
+  await page.getByText('Testament 2019, punkt 2').waitFor()
+  assert(!(await page.getByRole('button', { name: 'Vil ha' }).count()), '«Vil ha» vises på en testamentert gjenstand')
+  assert(!(await page.getByRole('button', { name: 'Tildel' }).count()), '«Tildel» vises på en testamentert gjenstand')
+  const v = await axe(page)
+  assert(!v.length, v.join('; '))
+}, { fixtures: withBequest })
+
+await check('Testament: administrator registrerer en mottaker utenfor listen med set_bequest', async page => {
+  const { rpc, patches } = watch(page)
+  await page.goto(`${BASE}/estate/${EST}/item/it-2`)
+  await page.getByRole('button', { name: 'Registrer testament' }).click()
+  await page.getByRole('radio', { name: 'Noen som ikke står på listen' }).check()
+  await page.getByRole('textbox', { name: 'Navn' }).fill('Kirkens Bymisjon')
+  await page.getByRole('textbox', { name: 'Merknad (valgfritt)' }).fill('Testament punkt 3')
+  await page.getByRole('button', { name: 'Lagre' }).click()
+  await page.getByText('Registrert som testamentert').waitFor()
+  const call = rpc.find(c => c.name === 'set_bequest')
+  assert(call, 'set_bequest ble ikke kalt')
+  assert(call.body.p_item === 'it-2' && call.body.p_name === 'Kirkens Bymisjon' && call.body.p_heir === null && call.body.p_note === 'Testament punkt 3', JSON.stringify(call.body))
+  assert(!patches.length, 'gjenstanden ble oppdatert direkte')
+}, { fixtures: overview, rpc: { set_bequest: { body: { changed: true } } } })
+
 await check('F5 Avslutt boet: påminnelse om å se fordelingen og laste ned protokollen', async page => {
   await page.goto(`${BASE}/estate/${EST}/admin`)
   await page.getByRole('button', { name: 'Avslutt boet…' }).click()
