@@ -1,6 +1,7 @@
 // Bygger GDPR-dataeksporten (alt som er knyttet til brukeren) som en lesbar PDF
 import { jsPDF } from 'jspdf'
 import { L, locale } from '../oversettelse/lang'
+import { giftDetails } from '../fordeling/priorGifts.js'
 
 const BLEKK = '#1F2326' // produktpaletten (lys), som i appen
 const SKIFER = '#575B5E' // sekundærtekst med nok kontrast
@@ -34,7 +35,7 @@ const fmtValue = v => {
 
 export function buildDataExportPdf({
   email, profile, estates = [], interests = [], passes = [], comments = [], items = [], documents = [], feedback = [],
-  exportedAt = new Date(), userId = null, votes = [], tasks = [] }) {
+  exportedAt = new Date(), userId = null, votes = [], tasks = [], gifts = [] }) {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
   const M = 20
   const W = doc.internal.pageSize.getWidth() - M * 2
@@ -61,7 +62,7 @@ export function buildDataExportPdf({
   text(L('Mine data – Arvklart', 'My data – Arvklart'), { size: 20, color: BLEKK, bold: true, gap: 2 })
   text(`${L('Eksportert', 'Exported')} ${fmtDate(exportedAt)}`, { color: SKIFER, gap: 0.5 })
   if (email) text(`${L('Konto', 'Account')}: ${email}`, { color: SKIFER })
-  text(L('Dette dokumentet inneholder personopplysningene Arvklart har lagret om deg: profil, bo du er med i, interesser, nei takk, kommentarer, gjenstander (med AI-vurdering) og dokumenter du har lagt inn, verdivurderinger du har stemt på, oppgaver og tilbakemeldinger.', 'This document contains the personal data Arvklart has stored about you: profile, estates you belong to, interests, declined items, comments, items (with AI assessment) and documents you have added, value estimates you have voted on, tasks and feedback.'), { size: 9.5, color: SKIFER, gap: 2 })
+  text(L('Dette dokumentet inneholder personopplysningene Arvklart har lagret om deg: profil, bo du er med i, interesser, nei takk, kommentarer, gjenstander (med AI-vurdering) og dokumenter du har lagt inn, verdivurderinger du har stemt på, oppgaver, tidligere gaver du har registrert eller som er registrert til deg, og tilbakemeldinger.', 'This document contains the personal data Arvklart has stored about you: profile, estates you belong to, interests, declined items, comments, items (with AI assessment) and documents you have added, value estimates you have voted on, tasks, earlier gifts you have registered or that are registered to you, and feedback.'), { size: 9.5, color: SKIFER, gap: 2 })
 
   heading(L('Profil', 'Profile'))
   const entries = Object.entries(profile || {}).filter(([, v]) => v !== null && v !== '')
@@ -127,6 +128,11 @@ export function buildDataExportPdf({
   addEntries(L('Oppgaver du har fått eller fullført', 'Tasks assigned to or completed by you'), tasks, L('Du har ingen oppgaver.', 'You have no tasks.'), t => ({
     head: t.title, date: t.completed_at,
     body: [t.estates?.name && `${L('Bo', 'Estate')}: ${t.estates.name}`, t.completed ? L('Fullført', 'Completed') : L('Ikke fullført', 'Not completed')].filter(Boolean).join('\n'),
+  }))
+  addEntries(L('Tidligere gaver', 'Earlier gifts'), gifts, L('Ingen tidligere gaver er registrert av deg eller til deg.', 'No earlier gifts are registered by you or to you.'), g => ({
+    head: g.description, date: g.created_at,
+    body: [g.estates?.name && `${L('Bo', 'Estate')}: ${g.estates.name}`, g.heirs?.name && `${L('Til', 'To')}: ${g.heirs.name}`, giftDetails(g), g.note,
+      g.created_by === userId && L('Registrert av deg', 'Registered by you')].filter(Boolean).join('\n'),
   }))
   addEntries(L('Dokumenter du har lastet opp', 'Documents you have uploaded'), documents, L('Du har ikke lastet opp noen dokumenter.', 'You have not uploaded any documents.'), d => ({
     head: d.name, date: d.created_at, body: d.estates?.name && `${L('Bo', 'Estate')}: ${d.estates.name}`,

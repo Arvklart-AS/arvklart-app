@@ -5,4 +5,5 @@
 - `distributionPdf.test.js` – protokollen som PDF
 - `recipients.test.js` – hvem som kan få gjenstander
 - `bequest.test.js` – testamenterte gjenstander står utenfor fordelingen
+- `priorGifts.test.js` – tidligere gaver: tekst, gruppering, skjemaet og hvem som kan endre
 - `eventText.test.js` – tekstene i historikken

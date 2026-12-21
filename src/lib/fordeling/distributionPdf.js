@@ -15,6 +15,7 @@ import { itemValue } from './distribution.js'
 import { diffText, noteText } from './distributionSummary.js'
 import { dispositionLabel } from './dispositionLabels.js'
 import { bequestDisclaimer } from './bequest.js'
+import { giftDetails, priorGiftDisclaimer } from './priorGifts.js'
 
 const BLEKK = '#1F2326' // produktpaletten (lys), som i appen
 const SKIFER = '#575B5E'
@@ -95,6 +96,21 @@ export function buildDistributionPdf({ estateName, summary, kind = 'draft', gene
       if (b.note) text(b.note, { indent: 8, size: 9, color: SKIFER, gap: 0.3 })
     }
     y += 2
+  }
+
+  // Tidligere gaver: registrert av familien, står for seg og trekkes aldri fra
+  const giftGroups = summary.priorGifts || []
+  if (giftGroups.length) {
+    heading(L('Tidligere gaver', 'Earlier gifts'))
+    text(priorGiftDisclaimer(), { size: 9, color: SKIFER, gap: 1.5 })
+    for (const gr of giftGroups) {
+      text(gr.name, { bold: true, color: BLEKK, gap: 0.5 })
+      for (const g of gr.gifts) {
+        text(`• ${g.description} (${giftDetails(g)})`, { indent: 4, gap: 0.3 })
+        if (g.note) text(g.note, { indent: 8, size: 9, color: SKIFER, gap: 0.3 })
+      }
+      y += 2
+    }
   }
 
   heading(L('Gjenstander ingen ønsker', 'Items no one wants'))

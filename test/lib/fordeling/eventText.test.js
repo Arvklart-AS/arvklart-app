@@ -57,3 +57,9 @@ test('testament registrert, endret og fjernet', () => {
   assert.equal(eventText({ kind: 'bequest_set', actor: 'a', data: { name: 'Kirkens Bymisjon', outside: true, previous: { heir_id: 'x' } } }, nameOf), 'Kari endret testamentet: gjenstanden er testamentert til Kirkens Bymisjon (står ikke på listen)')
   assert.equal(eventText({ kind: 'bequest_cleared', actor: 'b', data: {} }, nameOf), 'Lars fjernet merket om at gjenstanden er testamentert')
 })
+
+test('tidligere gave registrert, endret og fjernet', () => {
+  assert.equal(eventText({ kind: 'gift_added', actor: 'a', data: { name: 'Lars', description: 'Bil' } }, nameOf), 'Kari registrerte en tidligere gave til Lars: Bil')
+  assert.equal(eventText({ kind: 'gift_changed', actor: 'b', data: { name: 'Lars', description: 'Bil' } }, nameOf), 'Lars endret en tidligere gave til Lars: Bil')
+  assert.equal(eventText({ kind: 'gift_removed', actor: 'a', data: { previous: { name: 'Lars', description: 'Bil' } } }, nameOf), 'Kari fjernet en tidligere gave til Lars: Bil')
+})

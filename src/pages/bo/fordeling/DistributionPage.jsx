@@ -10,6 +10,8 @@ import { makeNameOf } from '../../../lib/fordeling/eventText'
 import { heirStatusText } from '../../../lib/fordeling/approval'
 import { dispositionLabel } from '../../../lib/fordeling/dispositionLabels'
 import { bequestDisclaimer } from '../../../lib/fordeling/bequest'
+import { giftDetails, priorGiftDisclaimer } from '../../../lib/fordeling/priorGifts'
+import { loadPriorGifts } from '../../../lib/fordeling/priorGiftsApi'
 import ApprovalPanel from '../../../components/fordeling/ApprovalPanel'
 import OverviewTable from '../../../components/fordeling/OverviewTable'
 import { StepTop, PageHead, StatusIcon } from '../../../components/felles/Steps'
@@ -29,12 +31,13 @@ export default function DistributionPage({ session, onToast, isDemo }) {
   const [info, setInfo] = useState(null) // 'svar' | 'flere' | 'ingen': forklaringen som er åpen
 
   const load = async () => {
-    const [{ data: items }, extras, { data: estate }, { data: mem }] = await Promise.all([
+    const [{ data: items }, extras, { data: estate }, { data: mem }, { data: gifts }] = await Promise.all([
       getItems(id), loadStatusExtras(id),
       supabase.from('estates').select('name, split_mode, shares_confirmed, status').eq('id', id).maybeSingle(),
       supabase.from('estate_members').select('role').eq('estate_id', id).eq('user_id', session.user.id).maybeSingle(),
+      loadPriorGifts(id),
     ])
-    setData({ items: items || [], members: extras.members, heirs: extras.heirs, passes: extras.passes, estate, isAdmin: mem?.role === 'admin' })
+    setData({ items: items || [], members: extras.members, heirs: extras.heirs, passes: extras.passes, estate, isAdmin: mem?.role === 'admin', priorGifts: gifts || [] })
   }
   useEffect(() => { load() }, [id])
 
@@ -202,6 +205,16 @@ export default function DistributionPage({ session, onToast, isDemo }) {
             <p className="a-itxt" style={{ margin: 0 }}><strong>{L('Testamentert:', 'Left by will:')}</strong>{' '}
               {s.bequeathed.map((b, n) => <span key={b.item.id}>{n > 0 && ', '}<Link to={`/estate/${id}/item/${b.item.id}`}>{b.item.title}</Link> ({L('til', 'to')} {b.name})</span>)}</p>
             <p className="a-note" style={{ margin: '4px 0 0' }}>{bequestDisclaimer()}</p>
+          </div>
+        )}
+        {/* Tidligere gaver: opplysninger ved siden av summene, aldri trukket fra */}
+        {s.priorGifts.length > 0 && (
+          <div>
+            <p className="a-itxt" style={{ margin: 0 }}><strong>{L('Tidligere gaver:', 'Earlier gifts:')}</strong></p>
+            <ul className="a-itxt" style={{ margin: '4px 0 0', paddingLeft: '18px' }}>
+              {s.priorGifts.flatMap(gr => gr.gifts.map(g => <li key={g.id}>{gr.name}: {g.description} ({giftDetails(g)})</li>))}
+            </ul>
+            <p className="a-note" style={{ margin: '4px 0 0' }}>{priorGiftDisclaimer()} <Link to={`/estate/${id}/heirs#gaver`}>{L('Se gavene under «Bo og familie»', 'See the gifts under «Estate and family»')}</Link></p>
           </div>
         )}
         {decided.length > 0 && (

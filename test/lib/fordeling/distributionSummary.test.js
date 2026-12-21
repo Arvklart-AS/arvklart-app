@@ -1,7 +1,7 @@
 // Oversikten over fordelingen (src/lib/fordeling/distributionSummary.js): per person på listen, ikke per konto
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { summarizeDistribution, diffText } from '../../../src/lib/fordeling/distributionSummary.js'
+import { summarizeDistribution, diffText, snapshotInput } from '../../../src/lib/fordeling/distributionSummary.js'
 
 const members = [{ user_id: 'k', profiles: { display_name: 'Kari', email: 'k@x' } }, { user_id: 'l', profiles: { display_name: 'Lars', email: 'l@x' } },
   { user_id: 'adm', profiles: { display_name: 'Admin uten arv', email: 'adm@x' } }]
@@ -121,4 +121,23 @@ test('testamenterte gjenstander står for seg og regnes ikke med i summene eller
   assert.deepEqual(s.pending, [])
   assert.deepEqual(s.unanswered, [])
   assert.equal(s.complete, true)
+})
+
+test('tidligere gaver står for seg per person og endrer aldri summene eller avviket', () => {
+  const items = [it('a', { status: 'assigned', assigned_heir_id: 'K', agreed_value: 1000 }), it('b', { status: 'assigned', assigned_heir_id: 'L', agreed_value: 1000 })]
+  const weighted = [{ ...heirs[0], percentage: 50 }, { ...heirs[1], percentage: 50 }]
+  const estate = { split_mode: 'custom', shares_confirmed: true }
+  const gifts = [{ id: 'g1', heir_id: 'L', description: 'Penger til bolig', given_year: 2015, value_then: 250000, advance: 'written' }]
+  const without = summarizeDistribution({ items, members, heirs: weighted, estate })
+  const withGifts = summarizeDistribution({ items, members, heirs: weighted, estate, priorGifts: gifts })
+  assert.deepEqual(withGifts.priorGifts.map(g => [g.name, g.gifts.map(x => x.id)]), [['Lars', ['g1']]])
+  assert.equal(withGifts.totalKnown, without.totalKnown)
+  assert.deepEqual(withGifts.perHeir.map(h => [h.sum, h.diff]), without.perHeir.map(h => [h.sum, h.diff]))
+  assert.deepEqual(without.priorGifts, [])
+})
+
+test('øyeblikksbildet tar med gavene når forslaget har dem, ellers ingen', () => {
+  const snap = { items: [], heirs, prior_gifts: [{ id: 'g1', heir_id: 'K', description: 'Bil' }] }
+  assert.deepEqual(summarizeDistribution(snapshotInput(snap)).priorGifts.map(g => g.name), ['Kari'])
+  assert.deepEqual(summarizeDistribution(snapshotInput({ items: [], heirs })).priorGifts, [])
 })
