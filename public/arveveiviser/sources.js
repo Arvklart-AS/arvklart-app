@@ -27,9 +27,14 @@ export const SOURCES = {
   arveloven_forsorgelse: law(56, 'Barn som avdøde forsørget', 'Children the deceased supported'),
   arveloven_testament_form: law(42, 'Krav til testament', 'Requirements for a will'),
   arveloven_testament_melding: law(65, 'Testamentsarvinger må melde seg innen seks måneder', 'Heirs under a will must come forward within six months'),
-  arveloven_avkorting: law(75, 'Forskudd på arv (avkorting)', 'Advance on inheritance (avkorting)'),
+  arveloven_avkorting: law(75, 'Forskudd på arv (avkorting) for gaver fra 2021', 'Advance on inheritance (avkorting) for gifts from 2021'),
+  // Gaver gitt før 1. januar 2021 følger arveloven 1972 § 38 (§ 180 sjette ledd), også når avkorting ble bestemt etter 2020 (HR-2025-1182-A)
+  arveloven_1972_avkorting: { title: 'Arveloven 1972 § 38 – Avkorting for gaver gitt før 2021', title_en: 'Inheritance Act 1972 § 38 – Avkorting for gifts given before 2021 (in Norwegian)', short: 'Arveloven 1972 § 38', short_en: 'Inheritance Act 1972 § 38', url: 'https://lovdata.no/lov/1972-03-03-5/§38' },
+  hr_2025_1182: { title: 'Høyesterett HR-2025-1182-A – avkorting for gaver gitt før 2021', title_en: 'Supreme Court HR-2025-1182-A – avkorting for gifts given before 2021 (in Norwegian)', short: 'HR-2025-1182-A', short_en: 'HR-2025-1182-A', url: 'https://www.domstol.no/globalassets/upload/hret/avgjorelser/2025/juni/hr-2025-1182--a.pdf' },
   arveloven_staten: law(76, 'Når det ikke finnes arvinger', 'When there are no heirs'),
   arveloven_internasjonal: law(78, 'Hvilket lands arvelov gjelder', 'Which country\'s inheritance law applies'),
+  arveloven_1972_pliktdel: { title: 'Arveloven 1972 § 29 – Pliktdel for dødsfall til og med 1. januar 2022', title_en: 'Inheritance Act 1972 § 29 – Compulsory share for deaths up to and including 1 January 2022 (in Norwegian)', short: 'Arveloven 1972 § 29', short_en: 'Inheritance Act 1972 § 29', url: 'https://lovdata.no/lov/1972-03-03-5/§29' },
+  arveloven_1972_felleseie: { title: 'Arveloven 1972 § 39 – Forskudd av felleseie når den ene ektefellen er død', title_en: 'Inheritance Act 1972 § 39 – Advances from joint property when one spouse has died (in Norwegian)', short: 'Arveloven 1972 § 39', short_en: 'Inheritance Act 1972 § 39', url: 'https://lovdata.no/lov/1972-03-03-5/§39' },
   arveloven_ikraft: law(180, 'Hvilke dødsfall den nye arveloven gjelder for', 'Which deaths the new Inheritance Act applies to'),
 
   // ── Arveloven: uskifte ──
@@ -58,6 +63,14 @@ export const SOURCES = {
   arveloven_privat_frist: law(117, 'Frist på 60 dager for privat skifte', 'Deadline of 60 days for private settlement'),
   arveloven_skifteattest: law(118, 'Skifteattest', 'Probate certificate (skifteattest)'),
   arveloven_offentlig: law(127, 'Hvem som kan kreve offentlig skifte', 'Who can demand public administration of the estate'),
+  arveloven_overta_eiendeler: law(104, 'Rett til å overta eiendeler og til å kreve dem solgt', 'The right to take over items and to demand that they are sold'),
+  arveloven_verdsetting: law(105, 'Verdien arvingene blir enige om', 'The value the heirs agree on'),
+  arveloven_skiftetakst: law(106, 'Skiftetakst når arvingene ikke blir enige om verdien', 'Court valuation when the heirs cannot agree on the value'),
+  arveloven_oppgjor: law(107, 'Den som overtar mer enn arven, betaler mellomlegget', 'Whoever takes over more than their inheritance pays the difference'),
+  arveloven_overta_saereie_samboer: law(114, 'Ektefellens rett ved særeie, og samboerens rett', 'The spouse\'s right for separate property, and the cohabitant\'s right'),
+  arveloven_enighet: law(120, 'Beslutninger under skiftet krever enighet', 'Decisions during the settlement require agreement'),
+  arveloven_forberedende_rettsmote: law(131, 'Forberedende rettsmøte før offentlig skifte', 'Preparatory court hearing before public administration'),
+  husstandsfellesskapsloven_overta: { title: 'Husstandsfellesskapsloven § 2 – Samboerens rett til å overta bolig og innbo', title_en: 'Household Community Act § 2 – The cohabitant\'s right to take over the home and contents (in Norwegian)', short: 'Husstandsfellesskapsloven § 2', short_en: 'Household Community Act § 2', url: 'https://lovdata.no/lov/1991-07-04-45/§2' },
 
   // ── Ekteskapsloven ──
   ekteskapsloven_saereie: ekt(42, 'Særeie', 'Separate property'),

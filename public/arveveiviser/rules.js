@@ -145,7 +145,7 @@ export const NOTICES = [
     id: 'grandparentsInherit', area: 'meaning', level: 'info',
     when: { fact: 'order', eq: 3 },
     title: 'Besteforeldrene og deres familie arver', title_en: 'The grandparents and their family inherit',
-    text: 'Når det verken finnes barn, foreldre, søsken, nevøer eller nieser, går arven halvt til farssiden og halvt til morssiden. Der arver besteforeldrene – eller tanter, onkler og søskenbarn i stedet for en besteforelder som er død.', text_en: 'When there are no children, parents, siblings, nephews or nieces, the inheritance goes half to the father\'s side and half to the mother\'s side. There the grandparents inherit – or aunts, uncles and cousins in place of a grandparent who has died.',
+    text: 'Når det verken finnes barn, foreldre, søsken, nevøer eller nieser, går arven halvt til farssiden og halvt til morssiden. Der arver besteforeldrene. Er en besteforelder død, går delen til tanter og onkler, og etter en tante eller onkel som er død, til hans eller hennes barn (søskenbarn). Finnes ingen arvinger på den ene siden, får den andre siden alt.', text_en: 'When there are no children, parents, siblings, nephews or nieces, the inheritance goes half to the father\'s side and half to the mother\'s side. There the grandparents inherit. If a grandparent has died, their part goes to aunts and uncles, and after an aunt or uncle who has died, to his or her children (cousins). If there are no heirs on one side, the other side gets everything.',
     sources: ['arveloven_tredje_arvegang', 'domstol_hvem_arver'],
   },
   {
@@ -183,8 +183,8 @@ export const NOTICES = [
     id: 'testamentLimitsPartnerKnew', area: 'meaning', level: 'info',
     when: { all: [{ fact: 'testamentLimitsPartner' }, { q: 'testamentPartnerKnew', eq: 'yes' }] },
     title: 'Testamentet begrenser arven til {partnerDeg}', title_en: 'The will limits the inheritance for {partnerDeg}',
-    text: 'Fordi {partnerDu} visste om testamentet, kan det gi mindre enn loven ellers sier. Minstearven er likevel beskyttet, og her blir arven {partnerAmount}.', text_en: 'Because {partnerDu} knew about the will, it can give less than the law otherwise says. The minimum inheritance is still protected, and here the inheritance is {partnerAmount}.',
-    sources: ['arveloven_testament_ektefelle', 'arveloven_testament_samboer'],
+    text: 'Fordi {partnerDu} visste om testamentet, kan det gi mindre enn loven ellers sier. Med testamentet blir arven {partnerAmount}. Ektefellens minstearv kan ikke tas bort, men samboerens arv kan begrenses, også helt.', text_en: 'Because {partnerDu} knew about the will, it can give less than the law otherwise says. With the will, the inheritance is {partnerAmount}. The spouse\'s minimum inheritance cannot be taken away, but the cohabitant\'s inheritance can be limited, even entirely.',
+    sources: ['arveloven_testament_ektefelle', 'arveloven_samboer_arv'],
   },
   {
     id: 'testamentLimitsPartnerNotKnew', area: 'meaning', level: 'warning',
@@ -260,6 +260,15 @@ export const NOTICES = [
     sources: ['ekteskapsloven_deling'],
   },
 
+  {
+    id: 'marriedDebts', area: 'meaning', level: 'info',
+    when: { fact: 'marriedDebts' },
+    title: 'Vi har trukket all gjeld fra felles formue', title_en: 'We have deducted all debts from the joint property',
+    text: 'Ved delingen trekker hver ektefelle sin egen gjeld fra sin egen formue. Hadde én av dere mer gjeld enn formue, skal ikke den andres formue dekke det, og delingen kan bli en annen enn her. Sjekk hvem som sto som låntaker.', text_en: 'In the division, each spouse deducts their own debts from their own property. If one of you had more debts than property, the other\'s property is not to cover it, and the division may differ from this one. Check who was the borrower.',
+    more: 'Gjeld dere har sammen, fordeles etter hvor mye hver av dere skal bære. Regelen står i ekteskapsloven § 58.', more_en: 'Debts you share are split according to how much each of you is to bear. The rule is in the Marriage Act § 58.',
+    sources: ['ekteskapsloven_deling'],
+  },
+
   // ── Forskudd og tidligere uskifte ──
   {
     id: 'advancements', area: 'meaning', level: 'info',
@@ -272,9 +281,9 @@ export const NOTICES = [
   {
     id: 'advancementGifts', area: 'meaning', level: 'info',
     when: { fact: 'advancementGifts' },
-    title: 'Vanlige gaver trekkes ikke fra arven', title_en: 'Ordinary gifts are not deducted from the inheritance',
-    text: 'En gave trekkes bare fra arven hvis avdøde gjorde det til en betingelse at det var forskudd på arv. Det bør helst ha vært skriftlig og kjent for de andre barna.', text_en: 'A gift is only deducted from the inheritance if the deceased made it a condition that it was an advance on inheritance. Ideally this should have been in writing and known to the other children.',
-    sources: ['arveloven_avkorting'],
+    title: 'Gavene er ikke trukket fra arven', title_en: 'The gifts have not been deducted from the inheritance',
+    text: 'Ut fra svarene dine er vilkårene for å trekke gavene fra arven ikke oppfylt. For gaver gitt fra 2021 må det ha vært satt som betingelse da gaven ble gitt. For gaver gitt før 2021 må gaven ha vært betydelig, uten at de andre barna har fått tilsvarende.', text_en: 'Based on your answers, the conditions for deducting the gifts from the inheritance are not met. For gifts given from 2021, it must have been made a condition when the gift was given. For gifts given before 2021, the gift must have been substantial, without the other children having received the equivalent.',
+    sources: ['arveloven_avkorting', 'arveloven_1972_avkorting', 'hr_2025_1182'],
   },
   {
     id: 'previousUskifte', area: 'meaning', level: 'warning',
@@ -283,6 +292,14 @@ export const NOTICES = [
     text: 'Fordi avdøde satt i uskifte, går {firstAmount} til arvingene etter {first}. Bare resten er arv etter avdøde. Felles barn arver fra begge deler, mens barn som bare en av dem hadde, arver fra sin forelders del.', text_en: 'Because the deceased kept an undivided estate, {firstAmount} goes to the heirs of {first}. Only the rest is inheritance from the deceased. Joint children inherit from both parts, while children only one of them had inherit from their own parent\'s part.',
     more: 'Arvingene etter {first}, må være i live nå for å arve – er et barn dødt, arver barnets barn i stedet. {splitRule} Har {first} skrevet testament, kan det endre fordelingen av hens del.', more_en: 'The heirs of {first} must be alive now to inherit – if a child has died, that child\'s children inherit instead. {splitRule} If {first} wrote a will, it can change the distribution of their part.',
     sources: ['arveloven_uskifte_deling', 'arveloven_uskifte_samboer_deling', 'arveloven_uskifte_arvinger'],
+  },
+  {
+    id: 'previousUskifteUnequal', area: 'meaning', level: 'warning',
+    when: { fact: 'previousUskifteMarried' },
+    title: 'Uskifteboet deles ikke alltid likt', title_en: 'The undivided estate is not always split equally',
+    text: 'Vi har delt uskifteboet likt. Det stemmer ikke hvis særeie var med i uskiftet, eller hvis noen fikk arven sin etter {first} mens avdøde levde. Da deles boet etter verdiforholdet, og resultatet her blir feil.', text_en: 'We have split the undivided estate equally. That is not correct if separate property was part of the undivided estate, or if someone received their inheritance from {first} while the deceased was alive. The estate is then divided according to the value ratio, and the result here will be wrong.',
+    more: 'Særeie i uskiftet deles etter verdiforholdet mellom ektefellenes særeie da uskiftet startet, med tillegg av halvparten av felleseiet, hvis ikke ektepakten sier noe annet. Et delvis arveoppgjør underveis skal regnes med i andelsforholdet. Uskifteattesten og papirene fra tingretten kan vise hva som gjelder.', more_en: 'Separate property in the undivided estate is divided according to the value ratio between the spouses\' separate property when it started, plus half of the joint property, unless the marital agreement says otherwise. A partial settlement along the way must be taken into account in the ratio. The certificate (uskifteattest) and the papers from the district court can show what applies.',
+    sources: ['arveloven_uskifte_deling'],
   },
 
   // ── Barn under 18 ──
@@ -308,18 +325,35 @@ export const NOTICES = [
     id: 'smallEstate', area: 'skifte', level: 'info',
     when: { fact: 'smallEstate' },
     title: 'Boet er lite', title_en: 'The estate is small',
-    text: 'Når det er lite igjen etter at begravelsen er betalt, kan tingretten gi den som ordnet begravelsen lov til å ta hånd om eiendelene, uten at noen blir ansvarlig for mer gjeld enn verdiene.', text_en: 'When little is left after the funeral has been paid, the district court can allow the person who arranged the funeral to take care of the belongings, without anyone becoming liable for more debt than the values.',
-    more: 'Dette kalles bo av liten verdi. Tingretten bruker i praksis en grense rundt 170 000 kroner i samlede verdier.', more_en: 'This is called an estate of small value. In practice the district court uses a limit of around NOK 170,000 in total values.',
+    text: 'Når det er lite igjen etter at begravelsen er betalt, kan tingretten gi den som ordnet begravelsen, eller en annen som sto avdøde nær, lov til å ta hånd om eiendelene, uten at noen blir ansvarlig for mer gjeld enn verdiene.', text_en: 'When little is left after the funeral has been paid, the district court can allow the person who arranged the funeral, or someone else close to the deceased, to take care of the belongings, without anyone becoming liable for more debt than the values.',
+    more: 'Dette kalles bo av liten verdi. Det er tingretten som avgjør om boet er av liten verdi.', more_en: 'This is called an estate of small value. It is the district court that decides whether the estate is of small value.',
     sources: ['arveloven_liten_verdi', 'skjema_liten_verdi'],
+  },
+  {
+    id: 'spouseTakesOverHome', area: 'skifte', level: 'info',
+    when: { all: [{ fact: 'married' }, { not: { fact: 'partnerTakesAll' } }, { not: { fact: 'insolvent' } }] },
+    title: 'Ektefellen kan overta bolig og innbo først', title_en: 'The spouse can take over the home and contents first',
+    text: 'Ved skiftet kan {partnerDu} som hovedregel kreve å overta felles bolig og innboet der, med mindre det er åpenbart urimelig. Verdien regnes inn i oppgjøret: overtar {partnerDu} mer enn arven og halvdelen av felleseiet, betales mellomlegget til boet. Avklar dette før resten av innboet fordeles.', text_en: 'In the settlement, {partnerDu} can as a main rule demand to take over the joint home and its contents, unless that would be clearly unreasonable. The value is included in the settlement: if what is taken over is worth more than the inheritance and the half of the joint property, the difference is paid to the estate. Clarify this before the rest of the contents is distributed.',
+    more: 'Det samme gjelder bolig og innbo som var avdødes særeie, med mindre særlige grunner taler mot det. Selges noe til andre enn arvingene, har ektefellen forkjøpsrett.', more_en: 'The same applies to a home and contents that were the deceased\'s separate property, unless special reasons speak against it. If something is sold to others than the heirs, the spouse has a right of first refusal.',
+    sources: ['arveloven_overta', 'arveloven_overta_saereie_samboer', 'arveloven_oppgjor'],
+  },
+  {
+    id: 'cohabitantTakesOverHome', area: 'skifte', level: 'info',
+    when: { all: [{ fact: 'cohabitant' }, { not: { fact: 'insolvent' } }] },
+    title: 'Samboeren kan få overta bolig og innbo', title_en: 'The cohabitant may be allowed to take over the home and contents',
+    text: 'En samboer kan få overta felles bolig og vanlig innbo når særlige grunner taler for det. Det er en svakere rett enn en ektefelle har. Verdien regnes inn i oppgjøret. Avklar dette før resten av innboet fordeles.', text_en: 'A cohabitant can be allowed to take over the joint home and ordinary contents when special reasons support it. That is a weaker right than a spouse has. The value is included in the settlement. Clarify this before the rest of the contents is distributed.',
+    more: 'Regelen gjelder når samboerne bodde sammen i minst to år, eller har, har hatt eller venter barn sammen. Ved offentlig skifte avgjør tingretten det.', more_en: 'The rule applies when the cohabitants lived together for at least two years, or have, have had or are expecting children together. In public administration the district court decides.',
+    sources: ['husstandsfellesskapsloven_overta', 'arveloven_overta_saereie_samboer'],
   },
   {
     id: 'debtLiability', area: 'skifte', level: 'info',
     when: { all: [{ not: { fact: 'insolvent' } }, { fact: 'E', gt: 0 }] },
     title: 'Den som overtar boet, tar ansvar for gjelden', title_en: 'Whoever takes over the estate takes responsibility for the debts',
-    text: 'Ved privat skifte må minst én voksen arving påta seg ansvaret for avdødes gjeld. Har dere god oversikt over gjelden, er det sjelden et problem.', text_en: 'In a private settlement, at least one adult heir must take on responsibility for the deceased\'s debts. If you have a good overview of the debts, this is rarely a problem.',
-    more: 'Flere som påtar seg ansvaret, er ansvarlige sammen for hele gjelden. De andre arvingene er bare ansvarlige opp til verdien av det de arver.', more_en: 'Several people who take on the responsibility are jointly liable for all the debts. The other heirs are only liable up to the value of what they inherit.',
+    text: 'Ved privat skifte må minst én myndig arving påta seg ansvaret for avdødes gjeld. Få oversikt over gjelden før noen skriver under.', text_en: 'In a private settlement, at least one heir of full legal age must take on responsibility for the deceased\'s debts. Get an overview of the debts before anyone signs.',
+    more: 'Flere som påtar seg ansvaret, er ansvarlige sammen for hele gjelden. De andre arvingene er bare ansvarlige opp til verdien av det de arver. Er verdiene i boet under tre ganger grunnbeløpet ({g3}), er ansvaret begrenset til det boet eier etter at begravelsen er betalt.', more_en: 'Several people who take on the responsibility are jointly liable for all the debts. The other heirs are only liable up to the value of what they inherit. If the estate\'s assets are worth less than three times the basic amount ({g3}), the liability is limited to what the estate owns once the funeral has been paid.',
     sources: ['arveloven_privat_skifte'],
   },
+  // Gebyrene gjelder 2026 (domstol.no, gebyrsiden). Kontroller dem når satsene for neste år kommer (test/arveveiviser/satser.test.js).
   {
     id: 'debtUncertain', area: 'skifte', level: 'warning',
     when: { fact: 'debtUncertain' },
@@ -460,22 +494,22 @@ export const NEXT_STEPS = [
     id: 'publicSkifte',
     when: { any: [{ fact: 'disagreement' }, { fact: 'insolvent' }, { fact: 'unreachableHeir' }] },
     title: 'Vurder offentlig skifte', title_en: 'Consider public administration',
-    text: 'Er dere uenige, er gjelden for stor, eller er det vanskelig å samle alle arvingene, kan dere be tingretten om offentlig skifte. Ta gjerne kontakt med tingretten først – de veileder gratis.', text_en: 'If you disagree, the debts are too large, or it is difficult to gather all the heirs, you can ask the district court for public administration. Feel free to contact the district court first – they give free guidance.',
-    sources: ['arveloven_offentlig', 'domstol_skifteformer'],
+    text: 'Er dere uenige, er gjelden for stor, eller er det vanskelig å samle alle arvingene, kan dere be tingretten om offentlig skifte. Ta gjerne kontakt med tingretten først – de gir veiledning om skifteformene.', text_en: 'If you disagree, the debts are too large, or it is difficult to gather all the heirs, you can ask the district court for public administration. Feel free to contact the district court first – they give guidance on the forms of settlement.',
+    sources: ['arveloven_offentlig', 'arveloven_forberedende_rettsmote', 'domstol_skifteformer'],
   },
   {
     id: 'privateSkifte',
     when: { all: [{ not: { fact: 'insolvent' } }, { not: { fact: 'partnerTakesAll' } }, { not: { fact: 'oldLaw' } }, { not: { fact: 'toCharity' } }] },
     title: 'Ved privat skifte: send erklæring innen 60 dager', title_en: 'For a private settlement: send a declaration within 60 days',
-    text: 'Minst én voksen arving skriver under på «Erklæring om privat skifte av dødsbo» og påtar seg ansvaret for gjelden. Tingretten utsteder da en [[skifteattest]]. Det koster ingenting.', text_en: 'At least one adult heir signs «Erklæring om privat skifte av dødsbo» and takes on responsibility for the debts. The district court then issues a [[skifteattest|probate certificate]]. It costs nothing.',
+    text: 'Minst én myndig arving skriver under på «Erklæring om privat skifte av dødsbo» og påtar seg ansvaret for gjelden. Tingretten utsteder da en [[skifteattest]]. Skriv ikke under før dere har oversikt over gjelden.', text_en: 'At least one heir of full legal age signs «Erklæring om privat skifte av dødsbo» and takes on responsibility for the debts. The district court then issues a [[skifteattest|probate certificate]]. Do not sign before you have an overview of the debts.',
     sources: ['skjema_privat_skifte', 'arveloven_privat_frist', 'arveloven_skifteattest'],
   },
   {
     id: 'divide',
     when: { all: [{ not: { fact: 'insolvent' } }, { not: { fact: 'partnerTakesAll' } }, { not: { fact: 'toCharity' } }] },
     title: 'Fordel eiendelene og gjør opp boet', title_en: 'Distribute the belongings and settle the estate',
-    text: 'Med skifteattesten kan dere betale gjeld, selge eller overta eiendeler og fordele resten. Skriv ned hvem som får hva i et skifteoppgjør som alle arvingene signerer. Arvklart kan vise hvem som ønsker hva, og gi dere loddtrekning, runder eller jevn fordeling etter verdi som utgangspunkt. Det er dere som avgjør.', text_en: 'With the probate certificate you can pay debts, sell or take over assets and distribute the rest. Write down who gets what in a settlement document that all the heirs sign. Arvklart can show who wants what, and give you drawing lots, rounds or an even split by value as a starting point. You make the decisions.',
-    sources: ['domstol_privat_skifte'],
+    text: 'Med skifteattesten kan dere betale gjeld, selge eller overta eiendeler og fordele resten. Skriv ned hvem som får hva i et skifteoppgjør som alle arvingene signerer. Arvklart kan vise hvem som ønsker hva, og gi dere loddtrekning, runder eller jevn fordeling etter verdi som utgangspunkt. Metodene gjelder bare når dere har avtalt dem, og det er dere som avgjør.', text_en: 'With the probate certificate you can pay debts, sell or take over assets and distribute the rest. Write down who gets what in a settlement document that all the heirs sign. Arvklart can show who wants what, and give you drawing lots, rounds or an even split by value as a starting point. The methods only apply when you have agreed on them, and you make the decisions.',
+    sources: ['domstol_privat_skifte', 'arveloven_overta_eiendeler', 'arveloven_verdsetting', 'arveloven_skiftetakst', 'arveloven_oppgjor', 'arveloven_enighet'],
   },
   {
     id: 'register',

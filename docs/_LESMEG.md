@@ -10,3 +10,4 @@ Lengre beskrivelser, rutiner og beslutninger som ikke får plass i CLAUDE.md ell
 | `sikkerhetstest.md` | Sikkerhetstesten med to adskilte bo før ekte data: hva som testes, funn, rettinger og manuell sjekkliste |
 | `sletting-av-bo.md` | Sletting av bo og kontoer på forespørsel (GDPR), kart over hva som slettes, og forslag til lagringstider |
 | `stripe-betaling.md` | Betaling for nye bo med Stripe Checkout: oppsett, verdier og det som står åpent |
+| `veiviser/` | Arveveiviseren: sikkerhetsstoppene og kildekontrollen av det juridiske innholdet (se `veiviser/_LESMEG.md`) |
