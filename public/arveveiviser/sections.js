@@ -38,37 +38,61 @@ export function pageSections(en = false) {
     feather: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 3.5c-4 0-13 2-15.5 9.5C3.7 16.7 4 19 4 19s2.3.3 6-1c7.5-2.5 9.5-11.5 9.5-15.5z"/><path d="M4 19l7-7M10 12l2.5-2.5M13.5 8.5 16 6"/></svg>'
   };
 
-  // Gravferdsstønaden fra NAV for 2026. Kontroller beløpet hvert år (test/arveveiviser/satser.test.js).
+  // Gravferdsstønaden fra NAV for 2026 (nav.no/gravferd, kontrollert 20.12.2026). Kontroller beløpene hvert år
+  // (test/arveveiviser/satser.test.js). Grensen for par er formuen der stønaden blir 0: fribeløpet (30 898 kr) + maksbeløpet.
   const GS_MAKS_2026 = '30 898 kr';
+  const GS_PAR_2026 = '61 796 kr';
+  const GS_FRIST = T(' Fristen for å søke er 6 måneder fra begravelsen eller bisettelsen.', ' The deadline for applying is 6 months from the burial or cremation ceremony.');
   // Svarverdiene er norske (brukes i logikken under); bare visningen oversettes
   const GS_OPTION_EN = { 'Ja': 'Yes', 'Nei': 'No', 'Vet ikke': "Don't know" };
+  // Spørsmålene stilles i rekkefølge. text kan avhenge av svarene før; endIf avslutter sjekken med en gang.
   const GS_QUESTIONS = [
-    { key: 'under18', text: T('Var avdøde under 18 år?', 'Was the deceased under 18?'), options: ['Ja', 'Nei'] },
-    { key: 'formue', text: T('Hadde avdøde bankinnskudd, verdipapirer eller annen lett tilgjengelig formue?', 'Did the deceased have bank deposits, securities or other readily available assets?'), options: ['Ja', 'Nei', 'Vet ikke'] },
-    { key: 'forsikring', text: T('Ble det utbetalt forsikring (f.eks. livsforsikring) som følge av dødsfallet?', 'Was any insurance (e.g. life insurance) paid out as a result of the death?'), options: ['Ja', 'Nei', 'Vet ikke'] }
+    { key: 'under18', text: T('Var avdøde under 18 år?', 'Was the deceased under 18?'), options: ['Ja', 'Nei'], endIf: a => a.under18 === 'Ja' },
+    { key: 'partner', text: T('Var avdøde gift, registrert partner eller samboer?', 'Was the deceased married, in a registered partnership or cohabiting?'), options: ['Ja', 'Nei'] },
+    { key: 'formue', text: a => a.partner === 'Ja'
+        ? T('Hadde avdøde og ektefellen eller samboeren til sammen ' + GS_PAR_2026 + ' eller mer i bankinnskudd, aksjer, fond eller andre verdipapirer?', 'Did the deceased and the spouse or cohabitant together have ' + GS_PAR_2026 + ' or more in bank deposits, shares, funds or other securities?')
+        : T('Hadde avdøde ' + GS_MAKS_2026 + ' eller mer i bankinnskudd, aksjer, fond eller andre verdipapirer?', 'Did the deceased have ' + GS_MAKS_2026 + ' or more in bank deposits, shares, funds or other securities?'),
+      options: ['Ja', 'Nei', 'Vet ikke'], endIf: a => a.formue === 'Ja' },
+    { key: 'forsikring', text: T('Blir det utbetalt forsikring eller penger fra en begravelseskasse på grunn av dødsfallet, eller tjenestepensjon for måneden etter dødsfallet?', 'Will any insurance or money from a funeral fund be paid out because of the death, or occupational pension for the month after the death?'), options: ['Ja', 'Nei', 'Vet ikke'] }
   ];
 
   function gsRenderIntro(){
     return '<div class="gs-head">' + ICONS.shieldCheck +
       '<div class="gs-head-text"><h4>' + T('Sjekk sjansen for gravferdsstønad', 'Check your chances of a funeral grant') + '</h4>' +
-      '<p>' + T('Tre raske spørsmål gir en pekepinn — NAV fastsetter alltid det endelige beløpet.', 'Three quick questions give an indication — NAV always sets the final amount.') + '</p></div></div>' +
+      '<p>' + T('Fire raske spørsmål gir en pekepinn — NAV fastsetter alltid det endelige beløpet.', 'Four quick questions give an indication — NAV always sets the final amount.') + '</p></div></div>' +
       '<button type="button" class="gs-start-btn" data-gs="start">' + T('Start sjekk', 'Start check') + '</button>';
   }
 
+  // Etter nav.no/gravferd: stønaden er høyst GS_MAKS og reduseres med formue, forsikring og tjenestepensjon
+  // som betales ut på grunn av dødsfallet. Enslig: ingen stønad fra GS_MAKS i formue. Gift, partner eller
+  // samboer: parets samlede formue, med et fribeløp på GS_MAKS, og ingen stønad fra GS_PAR.
   function gsVerdict(answers){
     if(answers.under18 === 'Ja'){
-      return { type: 'full', title: T('Trolig ingen behovsprøving', 'Probably no means test'), text: T('Når avdøde var under 18 år, blir ikke gravferdsstønaden behovsprøvd. Dokumenterte gravferdsutgifter dekkes i sin helhet, opptil ', 'When the deceased was under 18, the funeral grant is not means-tested. Documented funeral expenses are covered in full, up to ') + GS_MAKS_2026 + T(' (2026-sats).', ' (2026 rate).') };
+      return { type: 'full', title: T('Trolig ingen behovsprøving', 'Probably no means test'), text: T('Når avdøde var under 18 år, blir ikke gravferdsstønaden behovsprøvd. Dokumenterte gravferdsutgifter dekkes, opptil ', 'When the deceased was under 18, the funeral grant is not means-tested. Documented funeral expenses are covered, up to ') + GS_MAKS_2026 + T(' (2026-sats).', ' (2026 rate).') + GS_FRIST };
     }
-    const hasYes = answers.formue === 'Ja' || answers.forsikring === 'Ja';
-    const hasUnknown = answers.formue === 'Vet ikke' || answers.forsikring === 'Vet ikke';
-    if(hasYes){ return { type: 'partial', title: T('Trolig rett på et redusert beløp', 'Probably entitled to a reduced amount'), text: T('Gravferdsstønaden behovsprøves mot formue og forsikringsutbetalinger, så beløpet blir sannsynligvis lavere enn maksbeløpet. Dere kan likevel ha rett på en delvis stønad, opptil ', 'The funeral grant is means-tested against assets and insurance payouts, so the amount will probably be lower than the maximum. You may still be entitled to a partial grant, up to ') + GS_MAKS_2026 + T(' (2026-sats).', ' (2026 rate).') }; }
-    if(hasUnknown){ return { type: 'uncertain', title: T('Usikkert — sjekk tallene først', 'Uncertain — check the figures first'), text: T('Svaret avhenger av faktisk formue og eventuelle forsikringsutbetalinger. Sjekk siste kontoutskrift og forsikringsbevis, eller ta direkte kontakt med NAV for en konkret vurdering.', 'The answer depends on the actual assets and any insurance payouts. Check the latest bank statement and insurance documents, or contact NAV directly for a specific assessment.') }; }
-    return { type: 'full', title: T('Trolig rett på hele eller det meste', 'Probably entitled to all or most of it'), text: T('Uten formue eller forsikringsutbetaling som reduserer stønaden, har dere trolig rett på hele eller det meste av gravferdsstønaden, opptil ', 'Without assets or insurance payouts that reduce the grant, you are probably entitled to all or most of the funeral grant, up to ') + GS_MAKS_2026 + T(' (2026-sats).', ' (2026 rate).') };
+    const par = answers.partner === 'Ja';
+    const grense = par ? GS_PAR_2026 : GS_MAKS_2026;
+    if(answers.formue === 'Ja'){
+      return { type: 'none', style: 'uncertain', title: T('Trolig ingen gravferdsstønad', 'Probably no funeral grant'), text: (par
+        ? T('Når paret til sammen har ' + GS_PAR_2026 + ' eller mer i formue, gir NAV ikke behovsprøvd gravferdsstønad.', 'When the couple together have ' + GS_PAR_2026 + ' or more in assets, NAV does not give a means-tested funeral grant.')
+        : T('Når avdøde hadde ' + GS_MAKS_2026 + ' eller mer i formue, gir NAV ikke behovsprøvd gravferdsstønad.', 'When the deceased had ' + GS_MAKS_2026 + ' or more in assets, NAV does not give a means-tested funeral grant.'))
+        + T(' Gravferden betales da av boet før arven fordeles. Sjekk likevel båretransport hvis avdøde skal fraktes mer enn 20 km.', ' The funeral is then paid by the estate before the inheritance is divided. Still check the transport grant if the deceased is to be transported more than 20 km.') };
+    }
+    if(answers.formue === 'Vet ikke' || answers.forsikring === 'Vet ikke'){
+      return { type: 'uncertain', title: T('Usikkert — sjekk tallene først', 'Uncertain — check the figures first'), text: T('Svaret avhenger av formuen' + (par ? ' til avdøde og ektefellen eller samboeren' : '') + ' og av forsikring, begravelseskasse og tjenestepensjon som betales ut på grunn av dødsfallet. Er formuen ' + grense + ' eller mer, blir det ingen stønad. Sjekk siste kontoutskrift og forsikringsbevis, eller spør NAV.', 'The answer depends on the assets' + (par ? ' of the deceased and the spouse or cohabitant' : '') + ' and on insurance, funeral fund and occupational pension paid out because of the death. If the assets are ' + grense + ' or more, there is no grant. Check the latest bank statement and insurance documents, or ask NAV.') + GS_FRIST };
+    }
+    const fradrag = par
+      ? T('Det paret har til sammen over ' + GS_MAKS_2026 + ', trekkes fra stønaden', 'What the couple have together above ' + GS_MAKS_2026 + ' is deducted from the grant')
+      : T('Formuen til avdøde trekkes fra stønaden krone for krone', 'The deceased\'s assets are deducted from the grant krone for krone');
+    if(answers.forsikring === 'Ja'){
+      return { type: 'partial', title: T('Trolig rett på et redusert beløp', 'Probably entitled to a reduced amount'), text: T('Stønaden er høyst ', 'The grant is at most ') + GS_MAKS_2026 + T(' (2026-sats). ', ' (2026 rate). ') + fradrag + T(', sammen med forsikringen, begravelseskassen og tjenestepensjonen. Blir fradraget like stort som stønaden, blir det ingen stønad.', ', together with the insurance, funeral fund and occupational pension. If the deduction is as large as the grant, there is no grant.') + GS_FRIST };
+    }
+    return { type: 'full', title: T('Trolig rett på stønad', 'Probably entitled to a grant'), text: T('Stønaden er høyst ', 'The grant is at most ') + GS_MAKS_2026 + T(' (2026-sats), og dekker faktiske og nødvendige utgifter til gravferden. ', ' (2026 rate), and covers actual and necessary funeral expenses. ') + fradrag + '.' + GS_FRIST };
   }
 
   function gsRenderResult(v){
-    const icon = v.type === 'uncertain' ? ICONS.info : ICONS.shieldCheck;
-    return '<div class="gs-result ' + v.type + '">' +
+    const icon = (v.style || v.type) === 'uncertain' ? ICONS.info : ICONS.shieldCheck;
+    return '<div class="gs-result ' + (v.style || v.type) + '">' +
       '<div class="gs-result-title">' + icon + '<span>' + v.title + '</span></div>' +
       '<p>' + v.text + '</p>' +
       '<div class="gs-result-actions">' +
@@ -94,7 +118,7 @@ export function pageSections(en = false) {
           { text: 'Avklare om det finnes et testament (kan også inneholde ønsker for begravelsen).', text_en: 'Find out whether there is a will (it may also contain wishes for the funeral).', what: 'Et testament er avdødes skriftlige, undertegnede ønsker for hvordan arven — og noen ganger begravelsen — skal gjennomføres.', what_en: 'A will is the deceased\'s written, signed wishes for how the inheritance — and sometimes the funeral — is to be handled.', how: 'Sjekk hjemme hos avdøde og hos advokat eller bank, der testamenter ofte oppbevares. Del et eventuelt testament med de andre arvingene så tidlig som mulig.', how_en: 'Check the deceased\'s home and with a lawyer or bank, where wills are often kept. Share any will with the other heirs as early as possible.' },
           { text: 'Søke <strong>skifteattest</strong> hos tingretten — gir rett til å representere boet.', text_en: 'Apply for a <strong>probate certificate (skifteattest)</strong> from the district court — gives the right to represent the estate.', what: 'Skifteattest er dokumentet som viser hvem som har rett til å opptre på vegne av dødsboet overfor banker, Kartverket og andre.', what_en: 'The probate certificate is the document showing who is entitled to act on behalf of the estate with banks, the Mapping Authority and others.', how: 'Søk elektronisk eller på papir hos tingretten der avdøde bodde. Du trenger vanligvis dødsmelding, oversikt over arvinger og informasjon om et eventuelt testament.', how_en: 'Apply electronically or on paper to the district court where the deceased lived. You usually need the death notification, an overview of the heirs and information about any will.', link: { label: 'Domstol.no', url: 'https://www.domstol.no/no/dodsfall-arv-og-skifte/hva-ma-arvinger-gjore-etter-et-dodsfall/' } },
           { text: 'Sjekke pensjon og forsikringer hos Norsk Pensjon.', text_en: 'Check pensions and insurance with Norsk Pensjon.', what: 'Norsk Pensjon samler informasjon om avdødes pensjonsavtaler og enkelte forsikringer på ett sted.', what_en: 'Norsk Pensjon gathers information about the deceased\'s pension agreements and some insurance policies in one place.', how: 'Logg inn med BankID som etterlatt eller fullmektig, eller kontakt Norsk Pensjon direkte for veiledning om dødsbo.', how_en: 'Log in with BankID as a surviving relative or authorised representative, or contact Norsk Pensjon directly for guidance on estates.', link: { label: 'Norsk Pensjon', url: 'https://norskpensjon.no' } },
-          { text: 'Vurdere å søke gravferdsstønad hos NAV.', text_en: 'Consider applying for a funeral grant from NAV.', what: 'Gravferdsstønad er støtte til gravferdsutgifter. Den er behovsprøvd, unntatt når avdøde var under 18 år — se sjanse-sjekken under for en pekepinn. Vær også oppmerksom på båretransportstønad (dekker nødvendig transport av avdøde over 20 km) og fagforeningsstønad (utbetaling til pårørende dersom avdøde var medlem av en fagforening).', what_en: 'The funeral grant is support for funeral expenses. It is means-tested, except when the deceased was under 18 — see the check below for an indication. Also note the transport grant (covers necessary transport of the deceased over 20 km) and union benefits (a payment to relatives if the deceased was a trade union member).', how: 'Søk elektronisk hos NAV, gjerne så snart utgiftene til gravferden er kjent. Sjekk også om avdøde var fagorganisert — ta i så fall kontakt med fagforeningen direkte.', how_en: 'Apply electronically to NAV, preferably as soon as the funeral costs are known. Also check whether the deceased was a union member — if so, contact the union directly.', link: { label: 'NAV', url: 'https://www.nav.no' } }
+          { text: 'Vurdere å søke gravferdsstønad hos NAV.', text_en: 'Consider applying for a funeral grant from NAV.', what: 'Gravferdsstønad er støtte til gravferdsutgifter. Den er behovsprøvd mot formue, forsikring og tjenestepensjon, unntatt når avdøde var under 18 år — se sjanse-sjekken under for en pekepinn. Vær også oppmerksom på båretransportstønad (dekker nødvendig transport av avdøde over 20 km) og fagforeningsstønad (utbetaling til pårørende dersom avdøde var medlem av en fagforening).', what_en: 'The funeral grant is support for funeral expenses. It is means-tested against assets, insurance and occupational pension, except when the deceased was under 18 — see the check below for an indication. Also note the transport grant (covers necessary transport of the deceased over 20 km) and union benefits (a payment to relatives if the deceased was a trade union member).', how: 'Den som betaler gravferden, søker elektronisk hos NAV. Begravelsesbyrået kan søke for dere med fullmakt. Fristen er 6 måneder fra begravelsen eller bisettelsen. Sjekk også om avdøde var fagorganisert — ta i så fall kontakt med fagforeningen direkte.', how_en: 'Whoever pays for the funeral applies electronically to NAV. The funeral director can apply for you with a power of attorney. The deadline is 6 months from the burial or cremation ceremony. Also check whether the deceased was a union member — if so, contact the union directly.', link: { label: 'NAV: gravferdsstønad', url: 'https://www.nav.no/gravferd' } }
         ]}
       ]
     },
@@ -203,7 +227,7 @@ export function pageSections(en = false) {
 
   // Avsender og dato for siste innholdsendring (endres når teksten på siden endres, ikke ved retting av skrivefeil).
   // Ingen påstand om faglig gjennomgang før en navngitt person har gjort den.
-  const UPDATED = '2026-12-18';
+  const UPDATED = '2026-12-20';
   const MONTHS = ['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'desember'];
   const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   function bylineHtml(){

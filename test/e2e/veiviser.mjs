@@ -157,10 +157,11 @@ await check('Fasene, ordlisten, gravferdssjekken, lenkene og logoen til forsiden
   assert(await page.locator('#veiviser .term.open').count() === 0, 'ordet lukkes ikke ved klikk utenfor')
   await head.click()
   await page.getByRole('button', { name: 'Start sjekk' }).click()
-  await page.getByRole('button', { name: 'Nei', exact: true }).click()
-  await page.getByRole('button', { name: 'Ja', exact: true }).click()
-  await page.getByRole('button', { name: 'Nei', exact: true }).click()
-  await page.getByText('Trolig rett på et redusert beløp').waitFor()
+  await page.getByRole('button', { name: 'Nei', exact: true }).click() // under 18 år
+  await page.getByRole('button', { name: 'Ja', exact: true }).click() // gift eller samboer: grensen for par
+  await page.getByText('til sammen 61 796 kr eller mer').waitFor()
+  await page.getByRole('button', { name: 'Ja', exact: true }).click() // formue over grensen: sjekken slutter
+  await page.getByText('Trolig ingen gravferdsstønad').waitFor()
   for (const a of await page.locator('#veiviser .resource-card').all()) assert(await a.getAttribute('target') === '_blank' && (await a.getAttribute('rel')).includes('noopener'), 'ressurslenke')
   assert(await page.locator('a#ctaBtn').getAttribute('href') === '/slik-fungerer-det', 'lenken nederst')
   // Navigering i appen uten ny lasting (som i dialogene): veiviseren skjules, og svarene står når man går tilbake
@@ -171,7 +172,7 @@ await check('Fasene, ordlisten, gravferdssjekken, lenkene og logoen til forsiden
   await page.goBack()
   await page.waitForURL(`${BASE}/veiviser`)
   assert(await page.evaluate(() => !document.getElementById('veiviser').hidden), 'veiviseren vises ikke igjen')
-  await page.getByText('Trolig rett på et redusert beløp').waitFor()
+  await page.getByText('Trolig ingen gravferdsstønad').waitFor()
   // Logoen i den felles headeren fører til forsiden, der «Tilbake til hjemmesiden» gjorde det før
   await page.locator('#root .hdr .brand').click()
   await page.waitForURL(`${BASE}/`)

@@ -1,11 +1,11 @@
 {
- "kilde": "public/arveveiviser/ (rammen uten bo), etter den juridiske rettelsen 18.12.2026: fasene, ordlisten og avsenderlinjen er endret etter kildekontrollen i docs/veiviser/kildekontroll-2026-12.md; resten er uendret",
+ "kilde": "public/arveveiviser/ (rammen uten bo), etter rettelsen av gravferdsstønaden 20.12.2026: fase 1 (gravferdsstønad, frist og lenke til nav.no/gravferd), startkortet for sjanse-sjekken og avsenderlinjen er endret; resten er uendret",
  "texts": [
   "Om arveprosessen",
   "Arveveiviser: fra dødsfall til fordelt bo, steg for steg",
   "Se arveoppgjøret fase for fase, med begreper og offentlige ressurser. Spørsmålene under gir en veiledende oversikt over hvem som arver.",
   "Skrevet av Arvklart · Sist oppdatert",
-  "18. desember 2026",
+  "20. desember 2026",
   "·",
   "Kontakt oss",
   "Hvem arver – og hvor mye?",
@@ -61,12 +61,12 @@
   "Norsk Pensjon",
   "Vurdere å søke gravferdsstønad hos NAV.",
   "Hva er det:",
-  "Gravferdsstønad er støtte til gravferdsutgifter. Den er behovsprøvd, unntatt når avdøde var under 18 år — se sjanse-sjekken under for en pekepinn. Vær også oppmerksom på båretransportstønad (dekker nødvendig transport av avdøde over 20 km) og fagforeningsstønad (utbetaling til pårørende dersom avdøde var medlem av en fagforening).",
+  "Gravferdsstønad er støtte til gravferdsutgifter. Den er behovsprøvd mot formue, forsikring og tjenestepensjon, unntatt når avdøde var under 18 år — se sjanse-sjekken under for en pekepinn. Vær også oppmerksom på båretransportstønad (dekker nødvendig transport av avdøde over 20 km) og fagforeningsstønad (utbetaling til pårørende dersom avdøde var medlem av en fagforening).",
   "Slik gjør du det:",
-  "Søk elektronisk hos NAV, gjerne så snart utgiftene til gravferden er kjent. Sjekk også om avdøde var fagorganisert — ta i så fall kontakt med fagforeningen direkte.",
-  "NAV",
+  "Den som betaler gravferden, søker elektronisk hos NAV. Begravelsesbyrået kan søke for dere med fullmakt. Fristen er 6 måneder fra begravelsen eller bisettelsen. Sjekk også om avdøde var fagorganisert — ta i så fall kontakt med fagforeningen direkte.",
+  "NAV: gravferdsstønad",
   "Sjekk sjansen for gravferdsstønad",
-  "Tre raske spørsmål gir en pekepinn — NAV fastsetter alltid det endelige beløpet.",
+  "Fire raske spørsmål gir en pekepinn — NAV fastsetter alltid det endelige beløpet.",
   "Start sjekk",
   "Ta vare på dere selv",
   "Sorg er en helt naturlig reaksjon, og den tar den tiden den tar. Mange opplever tretthet, uro eller skyldfølelse — det er vanlig. Erfaring viser at det hjelper å snakke med noen: familie, venner, fastlegen, eller et kirkekontor, som ofte tilbyr sorgsamtaler uavhengig av livssyn.",
@@ -227,8 +227,8 @@
    "href": "https://norskpensjon.no"
   },
   {
-   "text": "NAV",
-   "href": "https://www.nav.no"
+   "text": "NAV: gravferdsstønad",
+   "href": "https://www.nav.no/gravferd"
   },
   {
    "text": "Domstol.no",

@@ -33,7 +33,16 @@ test('gebyrene hos domstolene er for inneværende år (fra 1. mars)', () => {
 })
 
 test('gravferdsstønaden er for inneværende år (fra 1. mars)', () => {
-  const m = readFileSync('public/arveveiviser/sections.js', 'utf8').match(/GS_MAKS_(\d{4})/)
-  assert.ok(m, 'GS_MAKS_<år> mangler i sections.js')
-  assert.ok(Number(m[1]) >= yearOfRates, `Gravferdsstønaden er fra ${m[1]}. Kontroller beløpet på nav.no og oppdater sections.js`)
+  const src = readFileSync('public/arveveiviser/sections.js', 'utf8')
+  for (const name of ['MAKS', 'PAR']) {
+    const m = src.match(new RegExp(`GS_${name}_(\\d{4}) = '([\\d ]+) kr'`))
+    assert.ok(m, `GS_${name}_<år> mangler i sections.js`)
+    assert.ok(Number(m[1]) >= yearOfRates, `Gravferdsstønaden (GS_${name}) er fra ${m[1]}. Kontroller beløpet på nav.no/gravferd og oppdater sections.js`)
+  }
+})
+
+test('grensen for par er fribeløpet pluss maksbeløpet (nav.no/gravferd)', () => {
+  const src = readFileSync('public/arveveiviser/sections.js', 'utf8')
+  const kr = name => Number(src.match(new RegExp(`GS_${name}_\\d{4} = '([\\d ]+) kr'`))[1].replace(/ /g, ''))
+  assert.equal(kr('PAR'), 2 * kr('MAKS'))
 })
