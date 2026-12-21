@@ -1521,3 +1521,151 @@ select t_eq((select count(*)::int from estates where id = (select estate_id from
 select t_eq(is_estate_admin((select estate_id from b_first)), true, 'kjøperen er administrator (is_estate_admin)');
 reset role;
 
+
+-- ── Testamenterte gjenstander (20261221120000) ────────────────────────────────────
+select t_as(null);
+-- Tia (admin, arving), Ulf (arving), Vera (på listen, uten konto). B1: Tia og Ulf ønsker den. B2–B4: ingen svar.
+insert into auth.users (id, email) values
+  ('b3000000-0000-0000-0000-0000000000a1', 'tia21@test.no'), ('b3000000-0000-0000-0000-0000000000b1', 'ulf21@test.no');
+insert into profiles (user_id, display_name, email) values
+  ('b3000000-0000-0000-0000-0000000000a1', 'Tia', 'tia21@test.no'), ('b3000000-0000-0000-0000-0000000000b1', 'Ulf', 'ulf21@test.no');
+insert into estates (id, name, owner_id, invite_code) values ('b3000000-0000-0000-0000-000000000001', 'Testament-bo', 'b3000000-0000-0000-0000-0000000000a1', 'B21B21');
+insert into estate_members (estate_id, user_id, role) values
+  ('b3000000-0000-0000-0000-000000000001', 'b3000000-0000-0000-0000-0000000000a1', 'admin'),
+  ('b3000000-0000-0000-0000-000000000001', 'b3000000-0000-0000-0000-0000000000b1', 'member');
+insert into heirs (id, estate_id, name, email, relationship, user_id) values
+  ('b3000000-0000-0000-0000-0000000000f1', 'b3000000-0000-0000-0000-000000000001', 'Tia', 'tia21@test.no', 'Barn', 'b3000000-0000-0000-0000-0000000000a1'),
+  ('b3000000-0000-0000-0000-0000000000f2', 'b3000000-0000-0000-0000-000000000001', 'Ulf', 'ulf21@test.no', 'Barn', 'b3000000-0000-0000-0000-0000000000b1'),
+  ('b3000000-0000-0000-0000-0000000000f3', 'b3000000-0000-0000-0000-000000000001', 'Vera', null, 'Barnebarn', null);
+insert into items (id, estate_id, title, added_by) select ('b3000000-0000-0000-0000-0000000000e' || n)::uuid, 'b3000000-0000-0000-0000-000000000001', 'B' || n, 'b3000000-0000-0000-0000-0000000000a1' from generate_series(1, 4) n;
+insert into interests (item_id, user_id) values ('b3000000-0000-0000-0000-0000000000e1', 'b3000000-0000-0000-0000-0000000000b1'), ('b3000000-0000-0000-0000-0000000000e1', 'b3000000-0000-0000-0000-0000000000a1');
+create temp table b21_hash (h text);
+grant select, insert on b21_hash to authenticated;
+insert into b21_hash select public.distribution_state_hash('b3000000-0000-0000-0000-000000000001');
+
+select t_as('ulf21@test.no'); set role authenticated;
+do $$ begin
+  perform set_bequest('b3000000-0000-0000-0000-0000000000e1', 'b3000000-0000-0000-0000-0000000000f2');
+  raise exception 'FAIL: medlem kunne registrere testament';
+exception when insufficient_privilege then raise notice 'OK   bare administrator kan registrere testament';
+end $$;
+reset role;
+
+select t_as('tia21@test.no'); set role authenticated;
+do $$ begin
+  update items set bequest_name = 'Meg' where id = 'b3000000-0000-0000-0000-0000000000e2';
+  raise exception 'FAIL: klienten kunne skrive testamentet direkte';
+exception when insufficient_privilege then raise notice 'OK   testamentkolonnene er beskyttet mot direkte skriving';
+end $$;
+do $$ begin
+  insert into items (estate_id, title, added_by, bequest_name) values ('b3000000-0000-0000-0000-000000000001', 'Ny', auth.uid(), 'Noen');
+  raise exception 'FAIL: ny gjenstand med testament';
+exception when insufficient_privilege then raise notice 'OK   en ny gjenstand kan ikke legges inn som testamentert';
+end $$;
+do $$ begin
+  perform set_bequest('b3000000-0000-0000-0000-0000000000e2', 'b3000000-0000-0000-0000-0000000000f2', 'Kirkens Bymisjon');
+  raise exception 'FAIL: både person og navn';
+exception when sqlstate '22023' then raise notice 'OK   enten en person på listen eller et navn';
+end $$;
+do $$ begin
+  perform set_bequest('b3000000-0000-0000-0000-0000000000e2', 'a2300000-0000-0000-0000-0000000000f2');
+  raise exception 'FAIL: person fra et annet bo';
+exception when sqlstate '22023' then raise notice 'OK   personen må stå på listen i samme bo';
+end $$;
+select t_eq((set_bequest('b3000000-0000-0000-0000-0000000000e1', 'b3000000-0000-0000-0000-0000000000f2', null, '  Testament 3.4.2019, punkt 2 '))->>'changed', 'true', 'administrator registrerer at B1 er testamentert til Ulf');
+select t_eq((set_bequest('b3000000-0000-0000-0000-0000000000e1', 'b3000000-0000-0000-0000-0000000000f2', null, 'Testament 3.4.2019, punkt 2'))->>'changed', 'false', 'samme registrering igjen endrer ingenting');
+select t_eq((select bequest_note from items where id = 'b3000000-0000-0000-0000-0000000000e1'), 'Testament 3.4.2019, punkt 2', 'merknaden lagres uten mellomrom rundt');
+select t_eq((select data->>'name' || '|' || (data->>'outside') from estate_events where item_id = 'b3000000-0000-0000-0000-0000000000e1' and kind = 'bequest_set'), 'Ulf|false', 'registreringen logges med mottakeren');
+select t_eq((set_bequest('b3000000-0000-0000-0000-0000000000e2', null, ' Kirkens Bymisjon '))->>'changed', 'true', 'B2 testamenteres til en som ikke står på listen');
+select t_eq((select bequest_name from items where id = 'b3000000-0000-0000-0000-0000000000e2'), 'Kirkens Bymisjon', 'navnet lagres');
+select t_eq((select count(*)::int from interests where item_id = 'b3000000-0000-0000-0000-0000000000e1'), 2, 'ønskene som fantes, blir stående');
+do $$ begin
+  insert into interests (item_id, user_id) values ('b3000000-0000-0000-0000-0000000000e3', auth.uid());
+  delete from interests where item_id = 'b3000000-0000-0000-0000-0000000000e3';
+  insert into interests (item_id, user_id) values ('b3000000-0000-0000-0000-0000000000e2', auth.uid());
+  raise exception 'FAIL: ønske på testamentert gjenstand';
+exception when insufficient_privilege then raise notice 'OK   ingen nye ønsker på en testamentert gjenstand';
+end $$;
+do $$ begin
+  insert into item_passes (item_id, user_id) values ('b3000000-0000-0000-0000-0000000000e2', auth.uid());
+  raise exception 'FAIL: nei takk på testamentert gjenstand';
+exception when insufficient_privilege then raise notice 'OK   ingen nye «nei takk» på en testamentert gjenstand';
+end $$;
+do $$ begin
+  perform assign_items('b3000000-0000-0000-0000-000000000001', '[{"item_id":"b3000000-0000-0000-0000-0000000000e1","heir_id":"b3000000-0000-0000-0000-0000000000f2","confirmed":true}]', 'manual');
+  raise exception 'FAIL: testamentert gjenstand ble tildelt';
+exception when sqlstate '22023' then
+  if sqlerrm not like '%testamentert%' then raise; end if;
+  raise notice 'OK   en testamentert gjenstand kan ikke tildeles, heller ikke til mottakeren og med bekreftelse';
+end $$;
+do $$ begin
+  perform draw_lot('b3000000-0000-0000-0000-0000000000e1');
+  raise exception 'FAIL: loddtrekning om testamentert gjenstand';
+exception when sqlstate '22023' then
+  if sqlerrm not like '%testamentert%' then raise; end if;
+  raise notice 'OK   det trekkes ikke lodd om en testamentert gjenstand';
+end $$;
+do $$ begin
+  perform set_dispositions('b3000000-0000-0000-0000-000000000001', '[{"item_id":"b3000000-0000-0000-0000-0000000000e2","disposition":"donate","confirmed":true}]');
+  raise exception 'FAIL: disponering av testamentert gjenstand';
+exception when sqlstate '22023' then raise notice 'OK   en testamentert gjenstand får ikke et valg under «Ingen vil ha»';
+end $$;
+do $$ begin
+  delete from items where id = 'b3000000-0000-0000-0000-0000000000e2';
+  raise exception 'FAIL: testamentert gjenstand slettet';
+exception when insufficient_privilege then raise notice 'OK   en testamentert gjenstand kan ikke slettes fra appen';
+end $$;
+do $$ begin
+  delete from heirs where id = 'b3000000-0000-0000-0000-0000000000f2';
+  raise exception 'FAIL: mottakeren ble fjernet fra listen';
+exception when insufficient_privilege then
+  if sqlerrm not like '%testamentert%' then raise; end if;
+  raise notice 'OK   personen gjenstanden er testamentert til, kan ikke fjernes';
+end $$;
+-- B3 tildeles (med bekreftelse: til seg selv, Vera er ikke med); da kan den ikke merkes
+select t_eq((assign_items('b3000000-0000-0000-0000-000000000001', '[{"item_id":"b3000000-0000-0000-0000-0000000000e3","heir_id":"b3000000-0000-0000-0000-0000000000f1","confirmed":true}]', 'manual'))->>'assigned', '1', 'en vanlig gjenstand tildeles som før');
+do $$ begin
+  perform set_bequest('b3000000-0000-0000-0000-0000000000e3', 'b3000000-0000-0000-0000-0000000000f2');
+  raise exception 'FAIL: tildelt gjenstand merket';
+exception when sqlstate '22023' then raise notice 'OK   en tildelt gjenstand kan ikke merkes før tildelingen er angret';
+end $$;
+reset role;
+
+-- Avtrykket: bare de testamenterte gjenstandene får feltene; et bo uten testament har samme avtrykk som før
+select t_eq((select count(*)::int from jsonb_array_elements(public.distribution_state('b3000000-0000-0000-0000-000000000001')->'items') e where e ? 'bequest_heir_id'), 2, 'avtrykket tar med de to testamenterte gjenstandene');
+select t_eq((select e->>'bequest_name' from jsonb_array_elements(public.distribution_state('b3000000-0000-0000-0000-000000000001')->'items') e where e->>'id' = 'b3000000-0000-0000-0000-0000000000e2'), 'Kirkens Bymisjon', 'mottakeren utenfor listen står i avtrykket');
+select t_eq((select count(*)::int from jsonb_array_elements(public.distribution_state('a2300000-0000-0000-0000-000000000001')->'items') e where e ?| array['bequest_heir_id', 'bequest_name', 'bequest_note']), 0, 'gjenstander uten testament har samme felter i avtrykket som før');
+select t_eq((select h from b21_hash) <> public.distribution_state_hash('b3000000-0000-0000-0000-000000000001'), true, 'registreringen endrer avtrykket (forslag blir utdatert)');
+do $$ begin
+  update items set disposition = 'sell' where id = 'b3000000-0000-0000-0000-0000000000e2';
+  raise exception 'FAIL: postgres disponerte testamentert gjenstand';
+exception when sqlstate '22023' then raise notice 'OK   sperren gjelder også funksjoner og service_role';
+end $$;
+
+select t_as('tia21@test.no'); set role authenticated;
+do $$ begin
+  perform set_bequest('b3000000-0000-0000-0000-0000000000e1', null, null, 'bare merknad');
+  raise exception 'FAIL: merknad uten mottaker';
+exception when sqlstate '22023' then raise notice 'OK   en merknad krever en mottaker';
+end $$;
+select t_eq((set_bequest('b3000000-0000-0000-0000-0000000000e1'))->>'changed', 'true', 'merket kan fjernes');
+select t_eq((select count(*)::int from items where id = 'b3000000-0000-0000-0000-0000000000e1' and bequest_heir_id is null and bequest_note is null), 1, 'mottaker og merknad er fjernet');
+select t_eq((select data->'previous'->>'heir_id' from estate_events where item_id = 'b3000000-0000-0000-0000-0000000000e1' and kind = 'bequest_cleared'), 'b3000000-0000-0000-0000-0000000000f2', 'fjerningen logges med hva som sto der');
+select t_eq(item_is_open('b3000000-0000-0000-0000-0000000000e1'), true, 'gjenstanden er åpen for svar igjen');
+select t_eq(has_function_privilege('public.item_is_bequeathed(uuid)', 'EXECUTE'), false, 'klienten kan ikke kalle hjelpefunksjonen');
+reset role;
+select t_eq(has_function_privilege('anon', 'public.set_bequest(uuid, uuid, text, text)', 'EXECUTE'), false, 'anon kan ikke kalle set_bequest');
+
+select t_as('mona.demo@heirsplit.no'); set role authenticated;
+do $$ begin
+  perform set_bequest((select id from items where estate_id = 'deed0001-0000-0000-0000-000000000001' limit 1), null, 'Noen');
+  raise exception 'FAIL: demo registrerte testament';
+exception when insufficient_privilege then raise notice 'OK   demokontoen kan ikke registrere testament';
+end $$;
+reset role;
+-- Sletting av hele boet (service_role, som edge-funksjonene) går, også med testamenterte gjenstander
+select t_as(null); select set_config('request.jwt.claim.role', 'service_role', false);
+set role service_role;
+delete from estates where id = 'b3000000-0000-0000-0000-000000000001';
+reset role;
+select t_eq((select count(*)::int from items where estate_id = 'b3000000-0000-0000-0000-000000000001'), 0, 'et bo med testamenterte gjenstander kan slettes av service_role');
