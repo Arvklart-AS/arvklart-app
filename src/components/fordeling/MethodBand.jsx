@@ -8,7 +8,7 @@ export const METHODS = () => [
     fit: L('Passer for ting med mest følelsesmessig verdi, når dere ikke blir enige.', 'Suits things with the most sentimental value, when you cannot agree.'),
     how: [
       L('Alle som ønsker gjenstanden, er med i trekningen.', 'Everyone who wants the item takes part in the draw.'),
-      L('Appen trekker én vinner tilfeldig. Alle har lik sjanse.', 'The app draws one winner at random. Everyone has the same chance.'),
+      L('Appen trekker én vinner tilfeldig. Alle har lik sjanse. Det trekkes én gang; ny trekning er bare mulig hvis ønskene endres.', 'The app draws one winner at random. Everyone has the same chance. Lots are drawn once; a new draw is only possible if the wishes change.'),
       L('Trekningen logges, også om den gjøres på nytt.', 'The draw is logged, also if it is done again.'),
     ],
   },

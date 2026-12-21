@@ -107,11 +107,13 @@ export function assignmentNotes(events = [], { before = null } = {}) {
   const ordered = [...events].filter(upTo).sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')) || (a.id || 0) - (b.id || 0))
   for (const e of ordered) {
     if (!e.item_id) continue
-    const n = notes.get(e.item_id) || { method: null, draws: 0, self: false }
+    const n = notes.get(e.item_id) || { method: null, draws: 0, self: false, warnings: [] }
     if (e.kind === 'lottery_draw') n.draws += 1
     if (e.kind === 'assigned') {
       n.method = e.data?.method || null
       n.self = !!e.actor && !!e.data?.to && e.actor === e.data.to
+      // Varslene administrator bekreftet (20261220120000); eldre tildelinger har ingen
+      n.warnings = Array.isArray(e.data?.warnings) ? e.data.warnings : []
     }
     notes.set(e.item_id, n)
   }
@@ -133,5 +135,9 @@ export function noteText(n) {
   if (n.method && METHOD_TEXT[n.method]) parts.push(METHOD_TEXT[n.method]())
   if (n.draws > 1) parts.push(L(`trukket ${n.draws} ganger`, `drawn ${n.draws} times`))
   if (n.self) parts.push(L('tildelt av mottakeren selv', 'assigned by the recipient themselves'))
+  const w = n.warnings || []
+  if (w.includes('others_want')) parts.push(L('andre ønsket den også', 'others wanted it too'))
+  if (w.includes('pending')) parts.push(L('før alle hadde svart', 'before everyone had answered'))
+  if (w.includes('outside')) parts.push(L('bekreftet uten svar fra personer utenfor boet', 'confirmed without answers from people outside the estate'))
   return parts.length ? parts.join(', ') : null
 }

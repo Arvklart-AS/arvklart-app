@@ -21,12 +21,12 @@ Lovtolkningen er en lesning av lovteksten, ikke juridisk rådgivning.
 
 **Overlevert til veiviser-økten:** funn 4 og 5 og kravene under E. Den økten eier `public/arveveiviser/`, `GuidePage.jsx` og testene for veiviseren.
 
+**Databasesperrene** (`supabase/migrations/20261220120000_fordeling_sperrer.sql`, egen PR, ikke kjørt i produksjon): tildelinger med varsler må bekreftes (`"confirmed": true`) og varslene logges; personer på listen uten konto krever «Vi har snakket med …» for alle metoder; én loddtrekning per ønskeliste; disponering bare når alle har sagt nei takk. Svar registrert av administrator eller representant på vegne av personer uten konto er ikke bygget.
+
 **Venter (krever migrering eller produktvalg):**
-- **Funn 2, databasedelen.** `item_pending_members()` (`20261023_settled_assignment_checks.sql`) teller bare kontoer. Personer med `receives_items` uten konto bør telle som ubesvart. Alternativt kan administrator eller en bekreftet representant registrere svar på vegne av dem, merket «registrert av X for Y» og logget. Klienten (`pendingMembersFor`) og `test/testdata/settled_cases.json` må endres samtidig.
-- **Nye loddtrekninger.** `draw_lot` tillater nye trekninger uten grense. Forslag: logg grunnen for nye trekninger, eller krev at en annen beslutningstaker bekrefter. Protokollen viser allerede antall trekninger.
+- **Funn 2, svar på vegne av andre.** Databasen krever nå en logget bekreftelse når noen på listen ikke er med i boet (over). Den riktigere løsningen på sikt er at administrator eller en bekreftet representant kan registrere «vil ha» eller «nei takk» for dem, merket «registrert av X for Y». Det krever en ny tabell, endringer i alle metodene og i `item_pending_members()`/`pendingMembersFor` (med `test/testdata/settled_cases.json`).
 - **Funn 3, kjennetegn på gjenstanden.** Forslag til skjema: `items.hold_reason` (null | `bequeathed` | `prior_gift` | `ownership_disputed` | `spouse_right` | `on_hold`), `items.hold_note` (tekst) og `items.hold_heir_id` (testamentert til eller gitt til). Kolonnene skal være beskyttet (`protected_columns`) og settes med en RPC som logger. Gjenstander med kjennetegn holdes utenfor metodene og godkjenningen til de er avklart, og står for seg i protokollen.
 - **P1 og P2 under:** «Usikker» og hjertegjenstander, åpne verdiforslag med dato og kilde, plassering og oppbevarer, gjennomføringsstatus, skjult første runde, spørsmål om uskifte, og en setning om affeksjonsverdi på forsiden.
-- **Kontroller:** `set_dispositions` krever ikke at alle har sagt nei takk før salg, gave eller kasting settes. Den avviser bare tildelte gjenstander (`20261019_item_disposition.sql`). «Ingen vil ha» sier det, men databasen håndhever det ikke.
 
 ---
 

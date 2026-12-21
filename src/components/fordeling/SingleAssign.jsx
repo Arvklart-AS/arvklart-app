@@ -36,7 +36,7 @@ export default function SingleAssign({ estateId, data, refetch, onDone, onToast 
       onToast(L('Ønskene er endret – ingenting ble tildelt. Se over listen på nytt.', 'The wishes have changed – nothing was assigned. Please review the list again.'), 'error')
       return
     }
-    const { data: res, error } = await assignItems(estateId, shown.map(r => ({ item_id: r.item.id, heir_id: r.heir.id })), 'single')
+    const { data: res, error } = await assignItems(estateId, shown.map(r => ({ item_id: r.item.id, heir_id: r.heir.id, ...(outside.length ? { confirmed: true } : {}) })), 'single')
     setBusy(false); setOpen(false)
     onDone()
     if (error) { onToast(L('Ingenting ble tildelt. Prøv igjen.', 'Nothing was assigned. Please try again.'), 'error'); return }
