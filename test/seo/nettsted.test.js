@@ -230,7 +230,7 @@ test('produktpåstander: ingen av de uriktige formuleringene står igjen', () =>
   for (const [feil, hvorfor] of [
     [/hvor mange runder, avtaler dere selv/i, 'antall runder følger av gjenstandene, ikke av en avtale'],
     [/hva bare én vil ha/i, 'det finnes ingen «bare én»-fane i galleriet'],
-    [/hva ingen har svart på ennå/i, '«Ingen vil ha» samler også ubesvarte; det finnes ingen egen fane'],
+    [/hva ingen har svart på ennå/i, '«Ingen ønsker ennå» samler også ubesvarte; det finnes ingen egen fane'],
     [/Alle kan foreslå en verdi/i, 'verdiforslag går bare som «Uenig» på et eksisterende KI-anslag'],
     [/Deltakere kan foreslå sin egen verdi/i, 'samme: forutsetter et KI-anslag'],
     [/Ingen frist i løsningen/i, 'familien kan selv sette datoer på oppgaver; Arvklart setter ingen'],

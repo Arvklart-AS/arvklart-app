@@ -104,12 +104,12 @@ await check('Gjenstandslisten på PC: søket og filtrene står alltid synlig, ut
 await check('Gjenstandslisten: kortet åpner gjenstanden, og «Tilbake» går til samme utvalg', async page => {
   await page.goto(`${BASE}/estate/${EST}/gjenstander?vis=ingen-vil-ha`)
   await page.getByRole('heading', { name: 'Gjenstander', level: 1 }).waitFor()
-  assert(await page.getByRole('combobox', { name: 'Vis' }).inputValue() === 'ingen-vil-ha', '«Vis» er ikke «Ingen vil ha» før gjenstanden åpnes')
+  assert(await page.getByRole('combobox', { name: 'Vis' }).inputValue() === 'ingen-vil-ha', '«Vis» er ikke «Ingen ønsker ennå» før gjenstanden åpnes')
   await page.getByRole('link', { name: /^Gyngestol/ }).click()
   await page.waitForURL(`**/estate/${EST}/item/${ITEM}`)
   await page.getByRole('link', { name: '← Gjenstander' }).first().click()
   await page.waitForURL(`**/estate/${EST}/gjenstander?vis=ingen-vil-ha`)
-  assert(await page.getByRole('combobox', { name: 'Vis' }).inputValue() === 'ingen-vil-ha', '«Vis» er ikke «Ingen vil ha»')
+  assert(await page.getByRole('combobox', { name: 'Vis' }).inputValue() === 'ingen-vil-ha', '«Vis» er ikke «Ingen ønsker ennå»')
 })
 
 await check('Gjenstandslisten: «Analyse» viser fordelingen per kategori og status', async page => {
@@ -117,7 +117,7 @@ await check('Gjenstandslisten: «Analyse» viser fordelingen per kategori og sta
   await page.getByRole('button', { name: 'Søk og filtrer' }).click()
   await page.getByRole('button', { name: 'Analyse' }).click()
   await page.getByRole('heading', { name: 'Gjenstander per kategori' }).waitFor()
-  await page.getByText('Ingen vil ha 1').waitFor()
+  await page.getByText('Ingen ønsker ennå 1').waitFor()
   assert(page.url().includes('visning=analyse'), 'visningen står ikke i adressen')
 })
 

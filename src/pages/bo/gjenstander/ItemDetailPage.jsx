@@ -124,6 +124,13 @@ export default function ItemDetailPage({ session, onToast, isDemo }) {
   // Medlemmer som ikke har svart på gjenstanden (rådgiverroller teller ikke). Manglende svar er ikke «nei takk».
   const pending = isAssigned ? [] : pendingMembersFor(item, members, passes, heirs)
   const pendingNames = pending.map(m => m.user_id === userId ? L('du', 'you') : (m.profiles?.display_name || L('en arving', 'an heir'))).join(', ')
+  // Manuell tildeling krever et ekstra trykk når noen ikke har svart, når flere ønsker gjenstanden, og når
+  // administrator tildeler den til seg selv. Administratorrollen er en tilgang i verktøyet, ikke en fullmakt.
+  const wantNames = (item.interests || []).map(x => people.find(h => h.user_id === x.user_id)?.name
+    || members.find(m => m.user_id === x.user_id)?.profiles?.display_name).filter(Boolean).join(', ')
+  const pickedPerson = people.find(h => h.id === assignPick) || null
+  const pickedSelf = !!pickedPerson?.user_id && pickedPerson.user_id === userId
+  const needsConfirm = h => pending.length > 0 || contested || (!!h.user_id && h.user_id === userId)
   const accountName = members.find(m => m.user_id === item.assigned_to)?.profiles?.display_name || L('et tidligere medlem', 'a former member')
   const indexOf = uid => Math.max(0, members.findIndex(m => m.user_id === uid))
   const cat = item.categories ? categoryLabel(item.categories.label) : L('Uten kategori', 'No category')
@@ -379,15 +386,28 @@ export default function ItemDetailPage({ session, onToast, isDemo }) {
                 {L('Tildeler du nå, registreres det at de ikke hadde svart. Det betyr ikke at de har sagt nei takk.', 'If you assign it now, it is recorded that they had not answered. It does not mean they said no thanks.')}
               </p>
             )}
+            {assignPick && contested && (
+              <p className="a-box" role="status">
+                <strong>{L(`Flere ønsker den: ${wantNames}.`, `Several people want it: ${wantNames}.`)}</strong>{' '}
+                {L('Tildel den bare hvis dere er enige, eller bruk en fordelingsmetode på «Fordel». Tildelingen står i historikken og i protokollen.', 'Only assign it if you agree, or use a distribution method under «Distribute». The assignment is shown in the history and in the record.')}
+              </p>
+            )}
+            {assignPick && pickedSelf && (
+              <p className="a-box" role="status">
+                {L('Du tildeler gjenstanden til deg selv. Det står i historikken og i protokollen, og de andre beslutningstakerne må godkjenne fordelingen.', 'You are assigning the item to yourself. This is shown in the history and in the record, and the other decision-makers must approve the distribution.')}
+              </p>
+            )}
             {assignPick && (
               <div className="a-rowb">
                 <button type="button" className="a-btn" onClick={() => handleAssign(assignPick)} disabled={busy}>
-                  {L(`Tildel til ${people.find(h => h.id === assignPick)?.name || ''} før alle har svart`, `Assign to ${people.find(h => h.id === assignPick)?.name || ''} before everyone has answered`)}
+                  {pending.length
+                    ? L(`Tildel til ${pickedPerson?.name || ''} før alle har svart`, `Assign to ${pickedPerson?.name || ''} before everyone has answered`)
+                    : L(`Tildel til ${pickedPerson?.name || ''}`, `Assign to ${pickedPerson?.name || ''}`)}
                 </button>
                 <button type="button" className="a-ghost" onClick={() => setAssignPick(null)}>{L('Avbryt', 'Cancel')}</button>
               </div>
             )}
-            {personList(h => (pending.length ? setAssignPick(h.id) : handleAssign(h.id)), h => (h.user_id && item.interests?.some(x => x.user_id === h.user_id) ? L('ønsker den', 'wants it') : null))}
+            {personList(h => (needsConfirm(h) ? setAssignPick(h.id) : handleAssign(h.id)), h => (h.user_id && item.interests?.some(x => x.user_id === h.user_id) ? L('ønsker den', 'wants it') : null))}
           </div>
         )}
         {contested && (

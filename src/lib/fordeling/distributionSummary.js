@@ -6,9 +6,12 @@
 import { L } from '../oversettelse/lang.js'
 import { formatNOK } from '../oversettelse/format.js'
 import { itemValue, confirmedWeights } from './distribution.js'
-import { recipientsOf, recipientOf } from './recipients.js'
+import { recipientsOf, recipientOf, recipientsWithoutAccount } from './recipients.js'
+import { pendingMembersFor } from '../bo/estateProgress.js'
 
-export function summarizeDistribution({ items = [], members = [], heirs = [], estate = null }) {
+// passes («nei takk») skiller «alle har sagt nei takk» fra «ikke alle har svart». Uten passes (øyeblikksbildet av et
+// forslag lagrer dem ikke) regnes en gjenstand uten ønsker som ubesvart: manglende svar er aldri «nei takk».
+export function summarizeDistribution({ items = [], members = [], heirs = [], estate = null, passes = null }) {
   // Per person på listen som kan få gjenstander (også uten konto). Brukerrollen teller ikke: en administrator
   // vises bare når hen står på listen. Fra eldre data kan en tildeling peke på en konto uten person på
   // listen; den vises da under kontonavnet, så ingenting forsvinner.
@@ -36,33 +39,45 @@ export function summarizeDistribution({ items = [], members = [], heirs = [], es
     return { ...h, sum: known.reduce((a, i) => a + itemValue(i), 0), unknown: h.items.length - known.length }
   })
   const totalKnown = perHeir.reduce((a, h) => a + h.sum, 0)
+  // Avvik regnes bare mot arveandeler administratoren har bekreftet for innbo og løsøre. Uten dem antar vi ikke
+  // like andeler (ektefelle, felleseie og testament kan gi helt andre andeler): share, target og diff er null.
   const weights = confirmedWeights(heirs, estate)
-  const shareBase = people.length || perHeir.length
   for (const h of perHeir) {
-    const share = weights ? (weights[h.heir_id] || 0) : (h.receives ? 1 / shareBase : 0)
+    const share = weights ? (weights[h.heir_id] || 0) : null
     h.share = share
-    h.target = Math.round(totalKnown * share)
-    h.diff = Math.round(h.sum - h.target)
+    h.target = share === null ? null : Math.round(totalKnown * share)
+    h.diff = share === null ? null : Math.round(h.sum - h.target)
   }
 
   const open = items.filter(i => i.status !== 'assigned')
   const unwanted = open.filter(i => !i.interests?.length)
   const byDisp = d => unwanted.filter(i => (i.disposition || null) === d)
   const pending = open.filter(i => i.interests?.length)
+  // Uten disponering: «alle har sagt nei takk» bare når alle medlemmer som skal ta stilling, har sagt det, og ingen
+  // mottaker står utenfor boet (de har ikke kunnet svare). Ellers er gjenstanden ubesvart.
+  // Bare med dagens medlemmer og svar (passes); øyeblikksbildet har ikke medlemslisten
+  const withoutAccount = Array.isArray(passes) ? recipientsWithoutAccount(members, heirs) : []
+  const allSaidNo = i => Array.isArray(passes) && !withoutAccount.length && pendingMembersFor(i, members, passes, heirs).length === 0
+  const noDecision = byDisp(null)
+  const undecided = noDecision.filter(allSaidNo)
+  const unanswered = noDecision.filter(i => !allSaidNo(i))
   return {
     perHeir, totalKnown, weighted: !!weights,
-    unwanted: { sell: byDisp('sell'), donate: byDisp('donate'), discard: byDisp('discard'), undecided: byDisp(null) },
+    unwanted: { sell: byDisp('sell'), donate: byDisp('donate'), discard: byDisp('discard'), undecided },
+    unanswered, // ingen har sagt «vil ha», men ikke alle har svart (eller det er ukjent)
+    withoutAccount, // mottakere som ikke er med i boet og ikke har kunnet svare
     pending, // ønsket av noen, men ikke tildelt ennå
-    complete: pending.length === 0 && byDisp(null).length === 0,
+    complete: pending.length === 0 && noDecision.length === 0,
     hasRecipients: people.length > 0,
     itemCount: items.length,
   }
 }
 
-// «ca. 4 000 kr mer enn en lik andel» – bare som beslutningsstøtte. Små avvik (under 2 % av totalen
-// eller 100 kr) regnes som på linje.
-export function diffText(h, { totalKnown, weighted }) {
-  const of = weighted ? L('sin andel', 'their share') : L('en lik andel', 'an equal share')
+// «ca. 4 000 kr mer enn sin andel» – bare som beslutningsstøtte, og bare med bekreftede andeler (ellers null).
+// Små avvik (under 2 % av totalen eller 100 kr) regnes som på linje.
+export function diffText(h, { totalKnown }) {
+  if (h.diff === null || h.diff === undefined) return null
+  const of = L('sin andel', 'their share')
   const tolerance = Math.max(100, totalKnown * 0.02)
   if (Math.abs(h.diff) <= tolerance) return L(`på linje med ${of}`, `in line with ${of}`)
   const amount = formatNOK(Math.abs(h.diff))
@@ -81,4 +96,42 @@ export function snapshotInput(snapshot = {}) {
     heirs: snapshot.heirs || [],
     estate: { shares_confirmed: snapshot.shares_confirmed, split_mode: snapshot.split_mode },
   }
+}
+
+// Hvordan hver gjenstand ble tildelt, fra fordelingsloggen (estate_events: 'assigned' og 'lottery_draw'), til
+// protokollen: metoden i siste tildeling, hvor mange ganger det er trukket lodd, og om den som tildelte, selv er
+// mottakeren. before (ISO-tid) tar bare med hendelser fram til forslaget ble lagt frem (øyeblikksbildet).
+export function assignmentNotes(events = [], { before = null } = {}) {
+  const notes = new Map()
+  const upTo = e => !before || !e.created_at || e.created_at <= before
+  const ordered = [...events].filter(upTo).sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')) || (a.id || 0) - (b.id || 0))
+  for (const e of ordered) {
+    if (!e.item_id) continue
+    const n = notes.get(e.item_id) || { method: null, draws: 0, self: false }
+    if (e.kind === 'lottery_draw') n.draws += 1
+    if (e.kind === 'assigned') {
+      n.method = e.data?.method || null
+      n.self = !!e.actor && !!e.data?.to && e.actor === e.data.to
+    }
+    notes.set(e.item_id, n)
+  }
+  return notes
+}
+
+const METHOD_TEXT = {
+  manual: () => L('tildelt manuelt', 'assigned manually'),
+  single: () => L('bare én ønsket den', 'only one person wanted it'),
+  lottery: () => L('loddtrekning', 'lottery'),
+  snake: () => L('vekslende runder', 'alternating rounds'),
+  equal: () => L('jevn verdifordeling', 'even value split'),
+}
+
+// «loddtrekning, trukket 3 ganger» – eller null når loggen ikke sier noe (eldre tildelinger)
+export function noteText(n) {
+  if (!n) return null
+  const parts = []
+  if (n.method && METHOD_TEXT[n.method]) parts.push(METHOD_TEXT[n.method]())
+  if (n.draws > 1) parts.push(L(`trukket ${n.draws} ganger`, `drawn ${n.draws} times`))
+  if (n.self) parts.push(L('tildelt av mottakeren selv', 'assigned by the recipient themselves'))
+  return parts.length ? parts.join(', ') : null
 }

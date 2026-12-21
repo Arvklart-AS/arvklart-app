@@ -18,7 +18,7 @@ export function overviewCounts({ items: all, userId, extras }) {
     total: all.length,
     assigned: all.filter(i => i.status === 'assigned').length,
     contested: all.filter(isContested).length,
-    // Samme regel som filteret «Ingen vil ha» i gjenstandslisten (itemFilters.js) og unwantedItems()
+    // Samme regel som filteret «Ingen ønsker ennå» i gjenstandslisten (itemFilters.js) og unwantedItems()
     unwanted: all.filter(i => i.status !== 'assigned' && !i.interests?.length).length,
     mine: mine.length,
     myContested: mine.filter(isContested).length,

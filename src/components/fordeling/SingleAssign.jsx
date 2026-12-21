@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { L } from '../../lib/oversettelse/lang'
 import { singleInterestAssignments } from '../../lib/fordeling/distribution'
+import { recipientsWithoutAccount } from '../../lib/fordeling/recipients'
 import { assignItems } from '../../lib/fordeling/assignments'
 import { Modal } from '../felles/UI'
 import { ItemHead } from '../felles/ItemThumb'
@@ -17,7 +18,12 @@ const count = n => L(`${n} ${n === 1 ? 'gjenstand' : 'gjenstander'}`, `${n} ${n 
 export default function SingleAssign({ estateId, data, refetch, onDone, onToast }) {
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [talked, setTalked] = useState(false)
   const single = singleInterestAssignments(data.items, data.members, data.passes, data.heirs)
+  // Personer på listen som ikke er med i boet, har ikke kunnet svare. «Avklart» gjelder bare medlemmene, så
+  // administrator må bekrefte at dere har snakket med dem før tildelingen.
+  const outside = recipientsWithoutAccount(data.members, data.heirs)
+  const outsideNames = outside.map(h => h.name).join(', ')
   if (!single.ready.length && !single.unlinked.length) return null
 
   const assign = async (shown) => {
@@ -65,13 +71,22 @@ export default function SingleAssign({ estateId, data, refetch, onDone, onToast 
       {open && (
         <Modal onClose={() => !busy && setOpen(false)} labelledBy="single-title" maxWidth={460}>
           <h2 id="single-title" style={{ fontSize: '1.375rem', margin: '0 0 8px' }}>{L('Tildel det bare én ønsker', 'Assign what only one person wants')}</h2>
-          <p className="a-itxt" style={{ marginBottom: '10px' }}>{L('Alle som skal ta stilling, har svart på disse gjenstandene, og bare én ønsker hver av dem. Hver tildeling logges.', 'Everyone who should decide has answered on these items, and only one person wants each of them. Each assignment is logged.')}</p>
+          <p className="a-itxt" style={{ marginBottom: '10px' }}>{outside.length
+            ? L('Alle som er med i boet, har svart på disse gjenstandene, og bare én av dem ønsker hver av dem. Hver tildeling logges.', 'Everyone who has joined the estate has answered on these items, and only one of them wants each of them. Each assignment is logged.')
+            : L('Alle som skal ta stilling, har svart på disse gjenstandene, og bare én ønsker hver av dem. Hver tildeling logges.', 'Everyone who should decide has answered on these items, and only one person wants each of them. Each assignment is logged.')}</p>
+          {outside.length > 0 && <>
+            <p className="a-note" style={{ marginBottom: '8px' }}>{L(`${outsideNames} står på listen, men er ikke med i boet og har ikke kunnet svare.`, `${outsideNames} ${outside.length === 1 ? 'is' : 'are'} on the list, but ${outside.length === 1 ? 'has' : 'have'} not joined the estate and could not answer.`)}</p>
+            <label style={{ display: 'flex', gap: '8px', alignItems: 'flex-start', marginBottom: '12px', fontSize: '0.875rem' }}>
+              <input type="checkbox" checked={talked} onChange={e => setTalked(e.target.checked)} disabled={busy} />
+              <span>{L(`Vi har snakket med ${outsideNames}, og ingen av dem ønsker disse gjenstandene`, `We have talked to ${outsideNames}, and none of them wants these items`)}</span>
+            </label>
+          </>}
           <ul style={{ listStyle: 'none', padding: 0, display: 'grid', gap: '10px', maxHeight: '50vh', overflowY: 'auto', margin: '0 0 16px' }}>
             {single.ready.map(r => <li key={r.item.id} style={{ display: 'flex' }}><ItemHead item={r.item} size={72} still><span style={{ fontSize: '0.875rem' }}>{L('Til', 'To')} <strong>{r.heir.name}</strong></span></ItemHead></li>)}
           </ul>
           <div className="a-rowb">
             <button type="button" className="a-ghost" onClick={() => setOpen(false)} disabled={busy}>{L('Avbryt', 'Cancel')}</button>
-            <button type="button" className="a-btn" onClick={() => assign(single.ready)} disabled={busy}>
+            <button type="button" className="a-btn" onClick={() => assign(single.ready)} disabled={busy || (outside.length > 0 && !talked)}>
               {busy ? L('Tildeler…', 'Assigning…') : L(`Tildel ${single.ready.length}`, `Assign ${single.ready.length}`)}
             </button>
           </div>
