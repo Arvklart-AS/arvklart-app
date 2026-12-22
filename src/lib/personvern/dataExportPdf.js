@@ -35,7 +35,7 @@ const fmtValue = v => {
 
 export function buildDataExportPdf({
   email, profile, estates = [], interests = [], passes = [], comments = [], items = [], documents = [], feedback = [],
-  exportedAt = new Date(), userId = null, votes = [], tasks = [], gifts = [] }) {
+  exportedAt = new Date(), userId = null, votes = [], tasks = [], gifts = [], claims = [] }) {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
   const M = 20
   const W = doc.internal.pageSize.getWidth() - M * 2
@@ -62,7 +62,7 @@ export function buildDataExportPdf({
   text(L('Mine data – Arvklart', 'My data – Arvklart'), { size: 20, color: BLEKK, bold: true, gap: 2 })
   text(`${L('Eksportert', 'Exported')} ${fmtDate(exportedAt)}`, { color: SKIFER, gap: 0.5 })
   if (email) text(`${L('Konto', 'Account')}: ${email}`, { color: SKIFER })
-  text(L('Dette dokumentet inneholder personopplysningene Arvklart har lagret om deg: profil, bo du er med i, interesser, nei takk, kommentarer, gjenstander (med AI-vurdering) og dokumenter du har lagt inn, verdivurderinger du har stemt på, oppgaver, tidligere gaver du har registrert eller som er registrert til deg, og tilbakemeldinger.', 'This document contains the personal data Arvklart has stored about you: profile, estates you belong to, interests, declined items, comments, items (with AI assessment) and documents you have added, value estimates you have voted on, tasks, earlier gifts you have registered or that are registered to you, and feedback.'), { size: 9.5, color: SKIFER, gap: 2 })
+  text(L('Dette dokumentet inneholder personopplysningene Arvklart har lagret om deg: profil, bo du er med i, interesser, nei takk, kommentarer, gjenstander (med AI-vurdering) og dokumenter du har lagt inn, verdivurderinger du har stemt på, oppgaver, tidligere gaver du har registrert eller som er registrert til deg, krav på eierskap du har meldt eller avklart eller som gjelder deg, og tilbakemeldinger.', 'This document contains the personal data Arvklart has stored about you: profile, estates you belong to, interests, declined items, comments, items (with AI assessment) and documents you have added, value estimates you have voted on, tasks, earlier gifts you have registered or that are registered to you, ownership claims you have reported or settled or that concern you, and feedback.'), { size: 9.5, color: SKIFER, gap: 2 })
 
   heading(L('Profil', 'Profile'))
   const entries = Object.entries(profile || {}).filter(([, v]) => v !== null && v !== '')
@@ -133,6 +133,15 @@ export function buildDataExportPdf({
     head: g.description, date: g.created_at,
     body: [g.estates?.name && `${L('Bo', 'Estate')}: ${g.estates.name}`, g.heirs?.name && `${L('Til', 'To')}: ${g.heirs.name}`, giftDetails(g), g.note,
       g.created_by === userId && L('Registrert av deg', 'Registered by you')].filter(Boolean).join('\n'),
+  }))
+  const claimStatus = c => ({ open: c.proposed_outcome ? L('Åpent, avklaring foreslått', 'Open, outcome proposed') : L('Åpent', 'Open'),
+    accepted: L('Godtatt: hører ikke til boet', 'Accepted: not part of the estate'), rejected: L('Avvist', 'Rejected'), withdrawn: L('Trukket', 'Withdrawn') })[c.status] || c.status
+  addEntries(L('Krav på eierskap', 'Ownership claims'), claims, L('Ingen krav på eierskap er meldt av deg, avklart av deg eller gjelder deg.', 'No ownership claims are reported or settled by you, or concern you.'), c => ({
+    head: c.items?.title || L('Gjenstand', 'Item'), date: c.created_at,
+    body: [c.estates?.name && `${L('Bo', 'Estate')}: ${c.estates.name}`, `${L('Krav fra', 'Claimed by')}: ${c.heirs?.name || c.claimant_name || ''}`,
+      `«${c.reason}»`, claimStatus(c), c.proposed_note,
+      c.created_by === userId && L('Meldt av deg', 'Reported by you'), c.proposed_by === userId && L('Avklaring foreslått av deg', 'Outcome proposed by you'),
+      c.decided_by === userId && L('Bekreftet eller trukket av deg', 'Confirmed or withdrawn by you')].filter(Boolean).join('\n'),
   }))
   addEntries(L('Dokumenter du har lastet opp', 'Documents you have uploaded'), documents, L('Du har ikke lastet opp noen dokumenter.', 'You have not uploaded any documents.'), d => ({
     head: d.name, date: d.created_at, body: d.estates?.name && `${L('Bo', 'Estate')}: ${d.estates.name}`,

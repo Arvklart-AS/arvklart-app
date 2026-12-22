@@ -12,6 +12,8 @@ import { dispositionLabel } from '../../../lib/fordeling/dispositionLabels'
 import { bequestDisclaimer } from '../../../lib/fordeling/bequest'
 import { giftDetails, priorGiftDisclaimer } from '../../../lib/fordeling/priorGifts'
 import { loadPriorGifts } from '../../../lib/fordeling/priorGiftsApi'
+import { loadClaims } from '../../../lib/fordeling/ownershipApi'
+import { ownershipDisclaimer } from '../../../lib/fordeling/ownership'
 import ApprovalPanel from '../../../components/fordeling/ApprovalPanel'
 import OverviewTable from '../../../components/fordeling/OverviewTable'
 import { StepTop, PageHead, StatusIcon } from '../../../components/felles/Steps'
@@ -31,13 +33,13 @@ export default function DistributionPage({ session, onToast, isDemo }) {
   const [info, setInfo] = useState(null) // 'svar' | 'flere' | 'ingen': forklaringen som er åpen
 
   const load = async () => {
-    const [{ data: items }, extras, { data: estate }, { data: mem }, { data: gifts }] = await Promise.all([
+    const [{ data: items }, extras, { data: estate }, { data: mem }, { data: gifts }, { data: claims }] = await Promise.all([
       getItems(id), loadStatusExtras(id),
       supabase.from('estates').select('name, split_mode, shares_confirmed, status').eq('id', id).maybeSingle(),
       supabase.from('estate_members').select('role').eq('estate_id', id).eq('user_id', session.user.id).maybeSingle(),
-      loadPriorGifts(id),
+      loadPriorGifts(id), loadClaims(id),
     ])
-    setData({ items: items || [], members: extras.members, heirs: extras.heirs, passes: extras.passes, estate, isAdmin: mem?.role === 'admin', priorGifts: gifts || [] })
+    setData({ items: items || [], members: extras.members, heirs: extras.heirs, passes: extras.passes, estate, isAdmin: mem?.role === 'admin', priorGifts: gifts || [], claims: claims || [] })
   }
   useEffect(() => { load() }, [id])
 
@@ -205,6 +207,20 @@ export default function DistributionPage({ session, onToast, isDemo }) {
             <p className="a-itxt" style={{ margin: 0 }}><strong>{L('Testamentert:', 'Left by will:')}</strong>{' '}
               {s.bequeathed.map((b, n) => <span key={b.item.id}>{n > 0 && ', '}<Link to={`/estate/${id}/item/${b.item.id}`}>{b.item.title}</Link> ({L('til', 'to')} {b.name})</span>)}</p>
             <p className="a-note" style={{ margin: '4px 0 0' }}>{bequestDisclaimer()}</p>
+          </div>
+        )}
+        {/* Krav på eierskap: på vent (ikke avklart) eller hører ikke til boet; utenfor summene */}
+        {(s.disputed.length > 0 || s.notEstate.length > 0) && (
+          <div>
+            {s.disputed.length > 0 && (
+              <p className="a-itxt" style={{ margin: 0 }}><strong>{L('På vent, noen gjør krav på dem:', 'On hold, someone claims them:')}</strong>{' '}
+                {s.disputed.map((b, n) => <span key={b.item.id}>{n > 0 && ', '}<Link to={`/estate/${id}/item/${b.item.id}#eierskap`}>{b.item.title}</Link> ({b.name})</span>)}</p>
+            )}
+            {s.notEstate.length > 0 && (
+              <p className="a-itxt" style={{ margin: s.disputed.length ? '4px 0 0' : 0 }}><strong>{L('Hører ikke til boet:', 'Not part of the estate:')}</strong>{' '}
+                {s.notEstate.map((b, n) => <span key={b.item.id}>{n > 0 && ', '}<Link to={`/estate/${id}/item/${b.item.id}#eierskap`}>{b.item.title}</Link> ({L('tilhører', 'belongs to')} {b.name})</span>)}</p>
+            )}
+            <p className="a-note" style={{ margin: '4px 0 0' }}>{ownershipDisclaimer()}</p>
           </div>
         )}
         {/* Tidligere gaver: opplysninger ved siden av summene, aldri trukket fra */}

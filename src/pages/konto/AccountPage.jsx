@@ -37,13 +37,16 @@ export default function AccountPage({ session, onToast }) {
         supabase.from('tasks').select('title, completed, completed_at, estates(name)').or(`assigned_to.eq.${uid},completed_by.eq.${uid}`),
         // Tidligere gaver brukeren har registrert eller endret, eller som står på arvingen kontoen er koblet til
         supabase.from('prior_gifts').select('description, given_year, value_then, advance, note, created_at, created_by, updated_by, estates(name), heirs(name, user_id)'),
+        // Krav på eierskap brukeren har meldt, foreslått eller bekreftet avklaringen av, eller som gjelder arvingen kontoen er koblet til
+        supabase.from('ownership_claims').select('claimant_name, reason, status, proposed_outcome, proposed_note, created_at, created_by, proposed_by, decided_by, decided_at, items(title), estates(name), heirs(name, user_id)'),
       ])
       const failed = results.find(r => r.error)
       if (failed) throw failed.error
-      const [profile, estates, interests, passes, comments, items, documents, feedback, votes, tasks, allGifts] = results.map(r => r.data)
+      const [profile, estates, interests, passes, comments, items, documents, feedback, votes, tasks, allGifts, allClaims] = results.map(r => r.data)
       const gifts = (allGifts || []).filter(g => g.created_by === uid || g.updated_by === uid || g.heirs?.user_id === uid)
+      const claims = (allClaims || []).filter(c => [c.created_by, c.proposed_by, c.decided_by].includes(uid) || c.heirs?.user_id === uid)
       const { buildDataExportPdf } = await import('../../lib/personvern/dataExportPdf')
-      buildDataExportPdf({ email: session.user.email, userId: uid, profile, estates, interests, passes, comments, items, documents, feedback, votes, tasks, gifts }).save(L('mine-data-arvklart.pdf', 'my-data-arvklart.pdf'))
+      buildDataExportPdf({ email: session.user.email, userId: uid, profile, estates, interests, passes, comments, items, documents, feedback, votes, tasks, gifts, claims }).save(L('mine-data-arvklart.pdf', 'my-data-arvklart.pdf'))
       onToast(L('Data lastet ned', 'Data downloaded'))
     } catch (e) {
       console.error('Eksport feilet:', e)

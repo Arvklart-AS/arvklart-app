@@ -100,6 +100,7 @@ test('founder-delete sletter ett bo med godkjenninger, fullmakter og logg; andre
   await must(db.from('estate_events').insert({ estate_id: A, item_id: item.id, actor: OWNER, kind: 'assigned', data: { heir_id: heir.id } }))
   const [rep] = await must(db.from('heir_representatives').insert({ estate_id: A, heir_id: heir.id, user_id: REP, kind: 'fullmakt', basis: 'Skriftlig fullmakt datert i dag' }).select('id'))
   await must(db.from('prior_gifts').insert({ estate_id: A, heir_id: heir.id, description: 'Penger til bolig', created_by: OWNER }))
+  await must(db.from('ownership_claims').insert({ estate_id: A, item_id: item.id, claimant_heir_id: heir.id, reason: 'Fikk den i 2018', created_by: OWNER }))
   const [version] = await must(db.from('distribution_versions').insert({ estate_id: A, version_no: 1, snapshot: {}, state_hash: 'x', required: [{ heir_id: heir.id }], created_by: OWNER }).select('id'))
   await must(db.from('distribution_responses').insert({ version_id: version.id, heir_id: heir.id, heir_name: 'Arving A', responder: REP, representative_id: rep.id, decision: 'approve', item_id: item.id }))
   await must(db.from('ai_usage').insert({ user_id: OWNER, fn: 'analyze-item', estate_id: A, session_id: 'founder-delete-test' }))
@@ -119,7 +120,7 @@ test('founder-delete sletter ett bo med godkjenninger, fullmakter og logg; andre
   const res = await call({ kind: 'estate', id: A, confirm: 'Dødsbo A' })
   assert.equal(res.status, 200, await res.clone().text())
   for (const [table, col, val] of [['estates', 'id', A], ['items', 'estate_id', A], ['heirs', 'estate_id', A], ['estate_members', 'estate_id', A],
-    ['estate_events', 'estate_id', A], ['heir_representatives', 'estate_id', A], ['distribution_versions', 'estate_id', A], ['prior_gifts', 'estate_id', A],
+    ['estate_events', 'estate_id', A], ['heir_representatives', 'estate_id', A], ['distribution_versions', 'estate_id', A], ['prior_gifts', 'estate_id', A], ['ownership_claims', 'estate_id', A],
     ['distribution_responses', 'version_id', version.id], ['interests', 'item_id', item.id]]) {
     assert.equal((await must(db.from(table).select('*').eq(col, val))).length, 0, `${table} fra bo A er borte`)
   }

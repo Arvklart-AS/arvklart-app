@@ -16,6 +16,7 @@ import { diffText, noteText } from './distributionSummary.js'
 import { dispositionLabel } from './dispositionLabels.js'
 import { bequestDisclaimer } from './bequest.js'
 import { giftDetails, priorGiftDisclaimer } from './priorGifts.js'
+import { ownershipDisclaimer, outcomeLabel } from './ownership.js'
 
 const BLEKK = '#1F2326' // produktpaletten (lys), som i appen
 const SKIFER = '#575B5E'
@@ -96,6 +97,32 @@ export function buildDistributionPdf({ estateName, summary, kind = 'draft', gene
       if (b.note) text(b.note, { indent: 8, size: 9, color: SKIFER, gap: 0.3 })
     }
     y += 2
+  }
+
+  // Krav på eierskap: på vent (ikke avklart, fordeles ikke) og gjenstander som ikke hører til boet
+  const disputed = summary.disputed || []
+  const notEstate = summary.notEstate || []
+  if (disputed.length || notEstate.length) {
+    heading(L('Krav på eierskap', 'Ownership claims'))
+    text(ownershipDisclaimer(), { size: 9, color: SKIFER, gap: 1.5 })
+    const who = b => b.outside ? L(`${b.name} (står ikke på listen)`, `${b.name} (not on the list)`) : b.name
+    if (disputed.length) {
+      text(L(`På vent, ikke avklart (${disputed.length})`, `On hold, not settled (${disputed.length})`), { bold: true, color: BLEKK, gap: 0.5 })
+      for (const b of disputed) {
+        text(`• ${b.item.title} – ${L('krav fra', 'claimed by')} ${who(b)}`, { indent: 4, gap: 0.3 })
+        if (b.reason) text(`«${b.reason}»`, { indent: 8, size: 9, color: SKIFER, gap: 0.3 })
+        if (b.proposed) text(L(`Foreslått, ikke bekreftet: ${outcomeLabel(b.proposed)}`, `Proposed, not confirmed: ${outcomeLabel(b.proposed)}`), { indent: 8, size: 9, color: SKIFER, gap: 0.3 })
+      }
+      y += 2
+    }
+    if (notEstate.length) {
+      text(L(`Hører ikke til boet (${notEstate.length})`, `Not part of the estate (${notEstate.length})`), { bold: true, color: BLEKK, gap: 0.5 })
+      for (const b of notEstate) {
+        text(`• ${b.item.title} – ${L('tilhører', 'belongs to')} ${who(b)}`, { indent: 4, gap: 0.3 })
+        if (b.reason) text(`«${b.reason}»`, { indent: 8, size: 9, color: SKIFER, gap: 0.3 })
+      }
+      y += 2
+    }
   }
 
   // Tidligere gaver: registrert av familien, står for seg og trekkes aldri fra

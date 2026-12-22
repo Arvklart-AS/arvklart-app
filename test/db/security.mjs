@@ -32,7 +32,8 @@ const ID = {
   aDoc: 'a0000003-0000-4000-8000-000000000001', bDoc: 'b0000003-0000-4000-8000-000000000001',
   aTask: 'a0000004-0000-4000-8000-000000000001', aChore: 'a0000005-0000-4000-8000-000000000001',
   aCategory: 'a0000006-0000-4000-8000-000000000001', aComment: 'a0000007-0000-4000-8000-000000000001',
-  aGift: 'a0000008-0000-4000-8000-000000000001',
+  aGift: 'a0000008-0000-4000-8000-000000000001', aItem3: 'a0000001-0000-4000-8000-000000000003',
+  aClaim: 'a0000009-0000-4000-8000-000000000001',
 }
 const CODE_A = 'SIKKA1', CODE_B = 'SIKKB1'
 const DOC_A = `documents/${A}/testament.pdf`, DOC_B = `documents/${B}/skifte.pdf`
@@ -98,6 +99,7 @@ const fingerprint = estate => psql(`select md5(string_agg(r, '|' order by r)) fr
   union all select 'orders:' || to_jsonb(o)::text from estate_orders o where estate_id = '${estate}'
   union all select 'reps:' || to_jsonb(r)::text from heir_representatives r where estate_id = '${estate}'
   union all select 'gifts:' || to_jsonb(g)::text from prior_gifts g where estate_id = '${estate}'
+  union all select 'claims:' || to_jsonb(c)::text from ownership_claims c where estate_id = '${estate}'
   union all select 'storage:' || bucket_id || '/' || name || '/' || coalesce(owner::text, '') from storage.objects where name like '%${estate}%'
 ) s`)
 
@@ -133,6 +135,7 @@ insert into items (id, estate_id, title, description, estimated_value, added_by,
   ('${ID.aItem1}', '${A}', 'Sølvbestikk A', 'Hemmelig beskrivelse', '25000', '${U.aAdmin[0]}', '${ID.aCategory}', 'https://x/storage/v1/object/public/item-images/${IMG_A}',
    '{"v":2,"ai":{"title":"Sølv"},"valuation":{"low":20000,"high":30000,"method":"model"}}'),
   ('${ID.aItem2}', '${A}', 'Lenestol A', null, '1500', '${U.aHeir[0]}', null, null, null),
+  ('${ID.aItem3}', '${A}', 'Klokke A', null, null, '${U.aAdmin[0]}', null, null, null),
   ('${ID.bItem1}', '${B}', 'Bord B', null, '900', '${U.bAdmin[0]}', null, 'https://x/storage/v1/object/public/item-images/${IMG_B}', null);
 insert into interests (item_id, user_id, reason) values
   ('${ID.aItem1}', '${U.aHeir[0]}', 'Privat begrunnelse'), ('${ID.aItem1}', '${U.aRemoved[0]}', 'Fjernet ønsker også'),
@@ -149,6 +152,10 @@ insert into chores (id, estate_id, title, added_by) values ('${ID.aChore}', '${A
 -- Registrert av medlemmet som senere fjernes (tidligere gaver, 20261222120000)
 insert into prior_gifts (id, estate_id, heir_id, description, given_year, value_then, advance, created_by) values
   ('${ID.aGift}', '${A}', '${ID.aHeirRow}', 'Hemmelig gave', 2018, 50000, 'oral', '${U.aRemoved[0]}');
+-- Krav på eierskap (20261223120000), meldt av medlemmet som senere fjernes
+insert into ownership_claims (id, estate_id, item_id, claimant_heir_id, reason, created_by) values
+  ('${ID.aClaim}', '${A}', '${ID.aItem3}', '${ID.aHeirRow}', 'Hemmelig krav', '${U.aRemoved[0]}');
+update items set ownership_status = 'disputed' where id = '${ID.aItem3}';
 insert into storage.objects (bucket_id, name, owner) values
   ('estate-docs', '${DOC_A}', '${U.aAdmin[0]}'), ('estate-docs', '${DOC_B}', '${U.bAdmin[0]}'),
   ('item-images', '${IMG_A}', '${U.aAdmin[0]}'), ('item-images', '${IMG_B}', '${U.bAdmin[0]}');
@@ -172,7 +179,7 @@ test('kontroll: administrator og arving i A ser bo A (ellers beviser de andre te
   for (const name of ['aAdmin', 'aHeir']) {
     const db = as(name)
     assert.equal((await db.from('estates').select('id').eq('id', A)).data.length, 1)
-    assert.equal((await db.from('items').select('id').eq('estate_id', A)).data.length, 2)
+    assert.equal((await db.from('items').select('id').eq('estate_id', A)).data.length, 3)
     assert.equal((await db.from('documents').select('id').eq('estate_id', A)).data.length, 1)
     assert.equal((await db.from('distribution_versions').select('id').eq('estate_id', A)).data.length, 1)
     assert.ok((await db.from('estate_events').select('id').eq('estate_id', A)).data.length > 0)
@@ -193,7 +200,7 @@ const READS = [
   ['categories', q => q.eq('estate_id', A)], ['estate_events', q => q.eq('estate_id', A)], ['goodwill_log', q => q.eq('estate_id', A)],
   ['distribution_versions', q => q.eq('estate_id', A)], ['distribution_responses', q => q.eq('version_id', ID.aVersion)],
   ['heir_representatives', q => q.eq('estate_id', A)], ['estate_orders', q => q.eq('estate_id', A)],
-  ['prior_gifts', q => q.eq('estate_id', A)],
+  ['prior_gifts', q => q.eq('estate_id', A)], ['ownership_claims', q => q.eq('estate_id', A)],
   ['profiles', q => q.in('user_id', [U.aAdmin[0], U.aHeir[0]])],
 ]
 for (const who of OUTSIDERS) {
@@ -252,6 +259,9 @@ for (const who of OUTSIDERS) {
       await db.from('feedback').insert({ estate_id: A, user_id: U.aHeir[0], content: 'x' })
       await db.from('prior_gifts').insert({ estate_id: A, heir_id: ID.aHeirRow, description: 'x', created_by: uid })
       await db.from('prior_gifts').update({ value_then: 1 }).eq('estate_id', A)
+      await db.from('ownership_claims').insert({ estate_id: A, item_id: ID.aItem1, claimant_name: 'x', reason: 'x', created_by: uid })
+      await db.from('ownership_claims').update({ status: 'accepted' }).eq('estate_id', A)
+      await db.from('items').update({ ownership_status: null }).eq('id', ID.aItem3)
 
       await db.from('estates').update({ name: 'Overtatt', invite_code: 'HACKED' }).eq('id', A)
       await db.from('items').update({ title: 'Endret', description: 'x', image_url: 'x' }).eq('estate_id', A)
@@ -264,7 +274,7 @@ for (const who of OUTSIDERS) {
       await db.from('estate_members').update({ role: 'admin' }).eq('estate_id', A)
       await db.from('profiles').update({ display_name: 'x' }).eq('user_id', U.aAdmin[0])
 
-      for (const t of ['items', 'documents', 'tasks', 'chores', 'categories', 'heirs', 'estate_members', 'estate_events', 'distribution_versions', 'prior_gifts'])
+      for (const t of ['items', 'documents', 'tasks', 'chores', 'categories', 'heirs', 'estate_members', 'estate_events', 'distribution_versions', 'prior_gifts', 'ownership_claims'])
         await db.from(t).delete().eq('estate_id', A)
       await db.from('estates').delete().eq('id', A)
       await db.from('comments').delete().eq('item_id', ID.aItem1)
@@ -299,6 +309,10 @@ for (const who of OUTSIDERS) {
         ['save_prior_gift', { p_estate: A, p_gift: null, p_heir: ID.aHeirRow, p_description: 'Innbrudd' }],
         ['save_prior_gift', { p_estate: null, p_gift: ID.aGift, p_heir: ID.aHeirRow, p_description: 'Endret' }],
         ['delete_prior_gift', { p_gift: ID.aGift }],
+        ['add_ownership_claim', { p_item: ID.aItem1, p_heir: null, p_name: 'Innbrudd', p_reason: 'x' }],
+        ['propose_claim_outcome', { p_claim: ID.aClaim, p_outcome: 'rejected', p_note: null }],
+        ['confirm_claim_outcome', { p_claim: ID.aClaim }],
+        ['withdraw_ownership_claim', { p_claim: ID.aClaim }],
       ]
       for (const [fn, args] of calls) {
         const r = await db.rpc(fn, args)
@@ -504,7 +518,7 @@ test('S2: bare administrator i boet kan gi tilgangen tilbake; da kan personen bl
     assert.equal(psql(`select count(*) from estate_events where estate_id = '${A}' and kind = 'member_access_restored'`), '1')
     const back = await as('aRemoved').rpc('join_estate', { p_code: CODE_A })
     assert.equal(back.error, null, back.error?.message)
-    assert.equal((await as('aRemoved').from('items').select('id').eq('estate_id', A)).data.length, 2)
+    assert.equal((await as('aRemoved').from('items').select('id').eq('estate_id', A)).data.length, 3)
   } finally {
     // Tilbake til utgangspunktet: fjernet og merket, slik de andre testene forventer
     const rm = await as('aAdmin').rpc('remove_estate_member', { p_estate_id: A, p_user_id: U.aRemoved[0] })

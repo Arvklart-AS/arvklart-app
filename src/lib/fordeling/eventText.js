@@ -84,6 +84,16 @@ export function eventText(e, nameOf) {
     case 'gift_added': return L(`${who} registrerte en tidligere gave til ${d.name}: ${d.description}`, `${who} registered an earlier gift to ${d.name}: ${d.description}`)
     case 'gift_changed': return L(`${who} endret en tidligere gave til ${d.name}: ${d.description}`, `${who} changed an earlier gift to ${d.name}: ${d.description}`)
     case 'gift_removed': return L(`${who} fjernet en tidligere gave til ${d.previous?.name || L('en person', 'a person')}: ${d.previous?.description || ''}`, `${who} removed an earlier gift to ${d.previous?.name || 'a person'}: ${d.previous?.description || ''}`)
+    // Krav på eierskap (20261223120000): d.name er den som gjør krav, d.outside at hen ikke står på listen
+    case 'claim_added': return L(`${who} registrerte at ${d.name}${d.outside ? ' (står ikke på listen)' : ''} gjør krav på gjenstanden: «${d.reason}». Den står på vent.`,
+      `${who} registered that ${d.name}${d.outside ? ' (not on the list)' : ''} claims the item: «${d.reason}». It is on hold.`)
+    case 'claim_outcome_proposed': return d.outcome === 'accepted'
+      ? L(`${who} foreslo at kravet fra ${d.name} godtas: gjenstanden hører ikke til boet`, `${who} proposed accepting the claim from ${d.name}: the item is not part of the estate`)
+      : L(`${who} foreslo at kravet fra ${d.name} avvises: gjenstanden fordeles som før`, `${who} proposed rejecting the claim from ${d.name}: the item is distributed as before`)
+    case 'claim_confirmed': return d.outcome === 'accepted'
+      ? L(`${who} bekreftet at kravet fra ${d.name} godtas: gjenstanden hører ikke til boet`, `${who} confirmed accepting the claim from ${d.name}: the item is not part of the estate`)
+      : L(`${who} bekreftet at kravet fra ${d.name} avvises: gjenstanden fordeles som før`, `${who} confirmed rejecting the claim from ${d.name}: the item is distributed as before`)
+    case 'claim_withdrawn': return L(`${who} trakk kravet fra ${d.name}. Gjenstanden fordeles som før.`, `${who} withdrew the claim from ${d.name}. The item is distributed as before.`)
     case 'heir_added': return L(`${who} la ${d.name} til på arvelisten${d.must_approve ? '' : ' (godkjenner ikke)'}`, `${who} added ${d.name} to the list of heirs${d.must_approve ? '' : ' (does not approve)'}`)
     case 'heir_removed': return L(`${who} fjernet ${d.name} fra arvelisten`, `${who} removed ${d.name} from the list of heirs`)
     case 'heir_changed': return L(`${who} endret ${d.name} på arvelisten`, `${who} changed ${d.name} on the list of heirs`)

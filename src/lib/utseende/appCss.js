@@ -285,10 +285,10 @@ html:has(.a-top){scroll-padding-top:64px}
 .a-big .a-btn,.a-big .a-ghost{min-height:48px;font-size:0.875rem}
 .a-aband{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 18px;color:#ECF0E2;background:${KORN},radial-gradient(120% 140% at 15% 0%,#2f4a37 0%,#24392A 55%,#1B3527 100%)}
 .a-aband span{font-weight:700;font-size:1rem;display:flex;align-items:center;gap:8px}
-.a-aband button{font:inherit;font-size:0.8125rem;background:none;border:0;padding:6px 0;min-height:36px;cursor:pointer;color:var(--messing);text-decoration:underline;text-underline-offset:3px}
+.a-aband button,.a-aband a{font:inherit;font-size:0.8125rem;background:none;border:0;padding:6px 0;min-height:36px;cursor:pointer;color:var(--messing);text-decoration:underline;text-underline-offset:3px}
 .a-aband :focus-visible{outline:2px solid var(--messing);outline-offset:2px}
 .a-aband.nei{background:var(--silke);color:var(--ink)}
-.a-aband.nei button{color:var(--teak)}
+.a-aband.nei button,.a-aband.nei a{color:var(--teak)}
 .a-aband.nei :focus-visible{outline-color:var(--smaragd)}
 .a-iform{width:100%;margin-top:6px}
 .a-iform .a-ig{align-items:flex-start}

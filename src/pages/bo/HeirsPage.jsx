@@ -178,12 +178,16 @@ export default function HeirsPage({ session, profile, onToast, isDemo }) {
   const removeHeir = async (heirId) => {
     setConfirmHeir(null)
     const { error } = await supabase.from('heirs').delete().eq('id', heirId)
-    // Sperrene i databasen gir en forklaring: tidligere gaver eller en testamentert gjenstand står på personen
-    if (error) onToast?.(/gaver/i.test(error.message || '')
+    // Sperrene i databasen gir en forklaring: tidligere gaver, en testamentert gjenstand eller et krav på eierskap
+    // står på personen
+    const msg = error?.message || ''
+    if (error) onToast?.(/gaver/i.test(msg)
       ? L('Personen har registrerte tidligere gaver. Fjern gavene først.', 'The person has registered earlier gifts. Remove the gifts first.')
-      : /testament/i.test(error.message || '')
+      : /testament/i.test(msg)
         ? L('Personen står som mottaker av en testamentert gjenstand. Fjern merket først.', 'The person is the recipient of an item left by will. Remove the mark first.')
-        : L('Kunne ikke fjerne arvingen', 'Could not remove the heir'), 'error')
+        : /krav/i.test(msg)
+          ? L('Personen har gjort krav på en gjenstand, og kravet står i historikken. Personen kan derfor ikke fjernes fra listen.', 'The person has claimed an item, and the claim is part of the history. The person therefore cannot be removed from the list.')
+          : L('Kunne ikke fjerne arvingen', 'Could not remove the heir'), 'error')
     load()
   }
 

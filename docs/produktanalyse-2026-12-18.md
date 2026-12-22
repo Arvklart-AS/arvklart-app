@@ -26,8 +26,9 @@ Lovtolkningen er en lesning av lovteksten, ikke juridisk rådgivning.
 **Venter (krever migrering eller produktvalg):**
 - **Funn 2, svar på vegne av andre.** Databasen krever nå en logget bekreftelse når noen på listen ikke er med i boet (over). Den riktigere løsningen på sikt er at administrator eller en bekreftet representant kan registrere «vil ha» eller «nei takk» for dem, merket «registrert av X for Y». Det krever en ny tabell, endringer i alle metodene og i `item_pending_members()`/`pendingMembersFor` (med `test/testdata/settled_cases.json`).
 - **Funn 3, kjennetegn på gjenstanden.** Forslag til skjema: `items.hold_reason` (null | `bequeathed` | `prior_gift` | `ownership_disputed` | `spouse_right` | `on_hold`), `items.hold_note` (tekst) og `items.hold_heir_id` (testamentert til eller gitt til). Kolonnene skal være beskyttet (`protected_columns`) og settes med en RPC som logger. Gjenstander med kjennetegn holdes utenfor metodene og godkjenningen til de er avklart, og står for seg i protokollen.
-  - **Testamentert er bygget** (migreringen `20261221120000_testamenterte_gjenstander.sql`, ikke kjørt i prod). Det ble egne kolonner (`bequest_heir_id`, `bequest_name`, `bequest_note`) i stedet for én felles `hold_reason`. Grunnen er at et testament har en mottaker som også kan stå utenfor listen, og at «på vent» og «omstridt» trenger en annen tilstand: de skal avklares, mens testamentet er avklart. En testamentert gjenstand fordeles ikke, regnes ikke med i summene og står for seg i protokollen. Omstridt eierskap og ektefellens rett gjenstår.
+  - **Testamentert er bygget** (migreringen `20261221120000_testamenterte_gjenstander.sql`, ikke kjørt i prod). Det ble egne kolonner (`bequest_heir_id`, `bequest_name`, `bequest_note`) i stedet for én felles `hold_reason`. Grunnen er at et testament har en mottaker som også kan stå utenfor listen, og at «på vent» og «omstridt» trenger en annen tilstand: de skal avklares, mens testamentet er avklart. En testamentert gjenstand fordeles ikke, regnes ikke med i summene og står for seg i protokollen. Ektefellens rett gjenstår.
   - **Tidligere gaver er bygget** (migreringen `20261222120000_tidligere_gaver.sql`, ikke kjørt i prod) som en egen liste i boet (`prior_gifts`), ikke som et kjennetegn på gjenstanden: gavene etter § 75 og gml. § 38 er gitt bort mens arvelateren levde og står ikke i innboet. Alle medlemmer kan registrere, og gavene trekkes aldri fra. En gjenstand i boet som noen sier de alt har fått, hører til omstridt eierskap.
+  - **Omstridt eierskap er bygget** (migreringen `20261223120000_omstridt_eierskap.sql`, ikke kjørt i prod) som en egen tabell (`ownership_claims`) og en speilet tilstand på gjenstanden (`items.ownership_status`: på vent eller hører ikke til boet). Alle medlemmer kan melde krav, også på vegne av andre; avklaringen foreslås av den som meldte kravet eller administrator, og gjelder først når en annen beslutningstaker bekrefter den (ikke den som foreslo, ikke den som gjør krav). En gjenstand på vent fordeles ikke og er ikke avklart, uten å blokkere resten. «Verdi omstridt» er ikke en del av dette; den hører til verdiforslagene (punkt 5 under).
 - **P1 og P2 under:** «Usikker» og hjertegjenstander, åpne verdiforslag med dato og kilde, plassering og oppbevarer, gjennomføringsstatus, skjult første runde, spørsmål om uskifte, og en setning om affeksjonsverdi på forsiden.
 
 ---
@@ -76,7 +77,7 @@ Tillitsmodellen på serversiden er derimot sterk: RLS, beskyttede kolonner, RPC-
 | Kilde, dato og endringer dokumentert | ◐ | `agreed_value_set` logges med forrige verdi. Endringer i `estimated_value` og verdiforslag logges ikke; `estimated_value` er en tekstkolonne |
 | Uenighet om verdi vises og håndteres | ◐ | Forslagene vises i kursiv. Det finnes ingen status for «verdi omstridt» og ingen vei til takst eller skiftetakst |
 | KI- og adminverdi er ikke bindende takst | ✅ | «Veiledende», «Foreslått» til godkjenning, `valueAdvice` holder tilbake tall for dyre kategorier |
-| Tidligere gaver, omstridt eierskap, testamentert | ◐ | Testamentert (`20261221120000`) og tidligere gaver (`20261222120000`) er bygget, ikke i prod; omstridt eierskap mangler (funn 3) |
+| Tidligere gaver, omstridt eierskap, testamentert | ✅ | Testamentert (`20261221120000`), tidligere gaver (`20261222120000`) og omstridt eierskap (`20261223120000`) er bygget, ikke i prod (funn 3) |
 
 **B. Affeksjonsverdi og ønsker**
 | Krav | Status | Merknad |
@@ -97,7 +98,7 @@ Tillitsmodellen på serversiden er derimot sterk: RLS, beskyttede kolonner, RPC-
 | Ubesvart er ikke «nei» | ◐ | Riktig i fordelingslogikken, **feil i protokollen og i filteret «Ingen vil ha»** (funn 1), og arvinger uten konto er ikke med (funn 2) |
 | Tydelig status for uavklart | ✅ | «Venter», «ikke avklart – omfattes ikke av godkjenningen» |
 | Endre ønsker og diskutere | ✅ | «Trekk ønsket mitt» og angre, kommentarer |
-| Sette omstridt eierskap eller verdi på vent | ✗ | Ingen «på vent»-tilstand |
+| Sette omstridt eierskap eller verdi på vent | ◐ | Eierskap kan settes på vent (`20261223120000`, ikke i prod); verdi kan ikke |
 | Uenighet blokkerer ikke resten | ✅ | Godkjenningen gjelder bare det som er avklart |
 | Ingen automatisk tildeling uten myndighet | ◐ | Det skjer aldri automatisk, men administrator kan tildele alene (funn 6). «Tildel det bare én ønsker» er gruppetildeling, og det er rimelig når alle har svart |
 | Frivillig enighet dokumenteres | ◐ | Godkjenningen dokumenteres. Avtalen om **metode** og **verdier** dokumenteres ikke |
