@@ -45,6 +45,17 @@ const errorsOf = page => {
   return errors
 }
 const ready = page => page.locator('#arvWizard:not([data-prerendered]) .aw-card').first().waitFor()
+// Veiviseren overser trykk på svar de første 350 ms etter at et spørsmål er vist (SETTLE_MS i
+// public/arveveiviser/ui.js, mot dobbeltklikk). Tidspunktet settes før spørsmålet tegnes, så venter vi
+// litt lenger enn det etter at spørsmålet er synlig, er sperren alltid over, uansett belastning. Uten
+// ventetiden kom trykket under last etter under 300 ms og ble oversett (22.12.2026, «svaret ble ikke lagret»).
+const SETTLE_MS = 350
+const settle = page => page.waitForTimeout(SETTLE_MS + 150)
+const choose = async (page, question, value) => {
+  await page.getByText(question).waitFor()
+  await settle(page)
+  await page.locator(`#arvWizard button.aw-option[data-value="${value}"]`).click()
+}
 
 await check('Uten JavaScript: all tekst, alle lenker og forklaringer står i HTML-en for /veiviser, i samme rekkefølge', async () => {
   const ctx = await browser.newContext({ javaScriptEnabled: false })
@@ -210,6 +221,8 @@ await check('Dobbeltklikk på et svar svarer ikke på det neste spørsmålet, og
   await page.goto(`${BASE}/veiviser`)
   await ready(page)
   await page.getByRole('button', { name: 'Start', exact: true }).click()
+  await page.getByRole('heading', { name: 'Hvem er du i dette arveoppgjøret?' }).waitFor()
+  await settle(page)
   await page.getByRole('button', { name: /Barn av avdøde/ }).click()
   await page.locator('.aw-date').fill('2026-06-01')
   await page.getByRole('button', { name: 'Neste' }).click()
@@ -387,8 +400,7 @@ await check('F11: lagret svar med et barn som er dødt, uten spørsmålet om fle
   assert(text.includes('Svar på spørsmålet om flere ledd'), 'blokkeringen om flere ledd mangler')
   assert(!/\d[\d ]* kr(?!, engangsbeløp)/.test(text), 'viser beløp selv om beregningen er blokkert') // prisen for et bo («Ta vare på resultatet») er ikke et arvebeløp
   await page.locator('#arvWizard [data-action="edit"][data-q="deeperDescendants"]').click()
-  await page.getByText('Er noen av barnebarna også døde, og etterlot de seg egne barn?').waitFor()
-  await page.locator('#arvWizard button.aw-option[data-value="no"]').click()
+  await choose(page, 'Er noen av barnebarna også døde, og etterlot de seg egne barn?', 'no')
   // Når spørsmålet er besvart, går veiviseren tilbake til resultatet, som nå kan beregnes
   await page.getByText('Slik blir arveoppgjøret – basert på svarene dine').waitFor()
   assert((await storedAnswers(page)).deeperDescendants === 'no', 'svaret ble ikke lagret')
@@ -402,9 +414,9 @@ await check('F14: lagret «Ja, forskudd» uten gavetidspunkt gir ingen fordeling
   assert(text.includes('Vi kan ikke beregne fordelingen mellom barna sikkert'), 'blokkeringen om forskudd mangler')
   assert(!/\d[\d ]* kr(?!, engangsbeløp)/.test(text), 'viser beløp selv om beregningen er blokkert') // prisen for et bo («Ta vare på resultatet») er ikke et arvebeløp
   await page.locator('#arvWizard [data-action="edit"][data-q="advancementTiming"]').click()
-  await page.getByText('Når ble gavene gitt?').waitFor()
-  await page.locator('#arvWizard button.aw-option[data-value="before2021"]').click()
-  await page.locator('#arvWizard [data-action="next"]').click()
+  await choose(page, 'Når ble gavene gitt?', 'before2021')
+  // Svaret lagres, og veiviseren går selv videre til spørsmålet som gaver før 2021 gjør aktuelt
+  await page.getByText('Var gaven betydelig, uten at de andre barna har fått tilsvarende?').waitFor()
   assert((await storedAnswers(page)).advancementTiming === 'before2021', 'svaret ble ikke lagret')
 }, { loggedIn: false })
 
