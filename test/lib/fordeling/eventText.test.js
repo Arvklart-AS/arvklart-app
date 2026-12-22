@@ -61,10 +61,12 @@ test('testament registrert, endret og fjernet', () => {
   assert.equal(eventText({ kind: 'claim_outcome_proposed', actor: 'a', data: { name: 'Lars', outcome: 'accepted' } }, nameOf), 'Kari foreslo at kravet fra Lars godtas: gjenstanden hører ikke til boet')
   assert.equal(eventText({ kind: 'claim_confirmed', actor: 'b', data: { name: 'Lars', outcome: 'rejected' } }, nameOf), 'Lars bekreftet at kravet fra Lars avvises: gjenstanden fordeles som før')
   assert.equal(eventText({ kind: 'claim_withdrawn', actor: 'b', data: { name: 'Lars' } }, nameOf), 'Lars trakk kravet fra Lars. Gjenstanden fordeles som før.')
-  // Ektefellens rett (20261224120000)
-  assert.equal(eventText({ kind: 'claim_added', actor: 'a', data: { name: 'Siv', kind: 'spouse_right', reason: 'Innbo' } }, nameOf), 'Kari registrerte at Siv (ektefelle) vil overta gjenstanden etter arveloven §§ 113–114: «Innbo». Den står på vent.')
-  assert.equal(eventText({ kind: 'claim_confirmed', actor: 'b', data: { name: 'Siv', kind: 'spouse_right', outcome: 'accepted' } }, nameOf), 'Lars bekreftet at Siv (ektefelle) overtar gjenstanden')
-  assert.equal(eventText({ kind: 'assigned', actor: 'b', data: { name: 'Siv', method: 'spouse_right' } }, nameOf), 'Lars tildelte gjenstanden til Siv (ektefellen overtar etter arveloven §§ 113–114)')
+  // Ektefellens rett (20261224120000); fra 20261226120000 står relasjonen i hendelsen, eldre hendelser har den ikke
+  assert.equal(eventText({ kind: 'claim_added', actor: 'a', data: { name: 'Siv', kind: 'spouse_right', reason: 'Innbo', relationship: 'Ektefelle / registrert partner' } }, nameOf), 'Kari registrerte at Siv (ektefelle) vil overta gjenstanden etter arveloven §§ 113–114: «Innbo». Den står på vent.')
+  assert.equal(eventText({ kind: 'claim_added', actor: 'a', data: { name: 'Vera', kind: 'spouse_right', reason: 'Innbo', relationship: 'Samboer' } }, nameOf), 'Kari registrerte at Vera (samboer) vil overta gjenstanden etter husstandsfellesskapsloven § 2: «Innbo». Den står på vent.')
+  assert.equal(eventText({ kind: 'claim_added', actor: 'a', data: { name: 'Siv', kind: 'spouse_right', reason: 'Innbo' } }, nameOf), 'Kari registrerte at Siv (ektefelle eller samboer) vil overta gjenstanden etter arveloven §§ 113–114 eller husstandsfellesskapsloven § 2: «Innbo». Den står på vent.')
+  assert.equal(eventText({ kind: 'claim_confirmed', actor: 'b', data: { name: 'Vera', kind: 'spouse_right', outcome: 'accepted', relationship: 'Samboer' } }, nameOf), 'Lars bekreftet at Vera (samboer) overtar gjenstanden')
+  assert.equal(eventText({ kind: 'assigned', actor: 'b', data: { name: 'Siv', method: 'spouse_right' } }, nameOf), 'Lars tildelte gjenstanden til Siv (gjenlevende ektefelle eller samboer overtar (arveloven §§ 113–114 eller husstandsfellesskapsloven § 2))')
 })
 
 test('tidligere gave registrert, endret og fjernet', () => {

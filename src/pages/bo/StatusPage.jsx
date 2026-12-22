@@ -2,7 +2,8 @@
 // (src/lib/bo/estateProgress.js).
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { getEstate, getItems } from '../../lib/supabase'
+import { getEstate } from '../../lib/supabase'
+import { getItemsWithResponses } from '../../lib/bo/heirResponsesApi'
 import { buildRemainingSteps } from '../../lib/bo/estateProgress'
 import { loadStatusExtras } from '../../lib/bo/decisions'
 import { proposalForMe } from '../../lib/fordeling/approval'
@@ -20,7 +21,7 @@ export default function StatusPage({ session }) {
 
   useEffect(() => {
     (async () => {
-      const [{ data: est }, { data: its }] = await Promise.all([getEstate(id), getItems(id)])
+      const [{ data: est }, { data: its }] = await Promise.all([getEstate(id), getItemsWithResponses(id)])
       const all = its || []
       const [extras, proposal] = await Promise.all([loadStatusExtras(id), proposalForMe(id, session.user.id).catch(() => null)])
       setEstate(est)

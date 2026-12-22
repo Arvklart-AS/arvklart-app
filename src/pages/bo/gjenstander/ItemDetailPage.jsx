@@ -4,7 +4,7 @@
 // sammenligning med markedet og historikken.
 import { useEffect, useState } from 'react'
 import { Link, useParams, useNavigate, useLocation } from 'react-router-dom'
-import { getItem, removeInterest, getComments, addComment, deleteComment, getEstateMembers, supabase } from '../../../lib/supabase'
+import { removeInterest, getComments, addComment, deleteComment, getEstateMembers, supabase } from '../../../lib/supabase'
 import { getPasses, addPass, removePass, addInterestClearingPass } from '../../../lib/bo/decisions'
 import { refreshEstateStatus } from '../../../hooks/useEstateStatus'
 import { formatNOK, parseNOK } from '../../../lib/oversettelse/format'
@@ -23,6 +23,9 @@ import { withCorrections } from '../../../lib/ai/aiCorrections'
 import { formatRange, withheldFor } from '../../../lib/verdi/valueAdvice'
 import { assignItems, unassignItem } from '../../../lib/fordeling/assignments'
 import { recipientsOf, recipientOf, isUnconfirmedAssignment, recipientsWithoutAccount } from '../../../lib/fordeling/recipients'
+import { proxyPasses, myProxyAnswer, personOfWish, isCountedWish, outsideFor as outsideWithoutResponse, personWants, registeredByText } from '../../../lib/bo/heirResponses'
+import { getItemWithResponses, setHeirResponse } from '../../../lib/bo/heirResponsesApi'
+import ProxyAnswersPanel from '../../../components/arvinger/ProxyAnswersPanel'
 import { pendingMembersFor } from '../../../lib/bo/estateProgress'
 import { isBequeathed, bequestText } from '../../../lib/fordeling/bequest'
 import BequestPanel from '../../../components/fordeling/BequestPanel'
@@ -73,8 +76,8 @@ export default function ItemDetailPage({ session, onToast, isDemo }) {
   }, [loading, location.hash])
 
   const load = async () => {
-    const [{ data: it }, { data: cms }, { data: mems }, { data: mem }, ps, { data: hs }] = await Promise.all([
-      getItem(itemId),
+    const [{ data: it, responses }, { data: cms }, { data: mems }, { data: mem }, ps, { data: hs }] = await Promise.all([
+      getItemWithResponses(itemId),
       getComments(itemId),
       getEstateMembers(id),
       supabase.from('estate_members').select('role').eq('estate_id', id).eq('user_id', userId).single(),
@@ -83,7 +86,8 @@ export default function ItemDetailPage({ session, onToast, isDemo }) {
     ])
     setHeirs(hs || [])
     setItem(it)
-    setPasses(ps)
+    // «nei takk» som er registrert for personer uten konto, ligger sammen med de vanlige (heirResponses.js)
+    setPasses([...ps, ...proxyPasses(responses || [], hs || [])])
     setComments(cms || [])
     setMembers(mems || [])
     setMyRole(mem?.role || 'member')
@@ -97,6 +101,7 @@ export default function ItemDetailPage({ session, onToast, isDemo }) {
       .on('postgres_changes', { event:'*', schema:'public', table:'comments', filter:`item_id=eq.${itemId}` }, load)
       .on('postgres_changes', { event:'*', schema:'public', table:'interests', filter:`item_id=eq.${itemId}` }, load)
       .on('postgres_changes', { event:'*', schema:'public', table:'item_passes', filter:`item_id=eq.${itemId}` }, load)
+      .on('postgres_changes', { event:'*', schema:'public', table:'heir_responses', filter:`item_id=eq.${itemId}` }, load)
       .subscribe()
     return () => supabase.removeChannel(channel)
   }, [itemId])
@@ -111,6 +116,8 @@ export default function ItemDetailPage({ session, onToast, isDemo }) {
 
   const myInterest = item.interests?.find(x => x.user_id === userId)
   const myPass = passes.some(p => p.user_id === userId)
+  // Svaret kan være registrert for meg før jeg ble med i boet (heirResponses.js); da fjernes det med set_heir_response
+  const myProxy = myProxyAnswer(item, passes, userId)
   const isAssigned = item.status === 'assigned'
   // Testamentert: står utenfor fordelingen (ingen svar, tildeling eller metoder; bequest.js)
   const bequeathed = isBequeathed(item)
@@ -136,13 +143,16 @@ export default function ItemDetailPage({ session, onToast, isDemo }) {
   // Manuell tildeling krever et ekstra trykk når noen ikke har svart, når andre enn mottakeren ønsker gjenstanden,
   // når noen på listen ikke er med i boet, og når administrator tildeler den til seg selv. Administratorrollen er en
   // tilgang i verktøyet, ikke en fullmakt. Databasen krever det samme ("confirmed", 20261220120000_fordeling_sperrer.sql).
-  const wantNames = (item.interests || []).map(x => people.find(h => h.user_id === x.user_id)?.name
+  const wantNames = (item.interests || []).map(x => personOfWish(x, people)?.name
     || members.find(m => m.user_id === x.user_id)?.profiles?.display_name).filter(Boolean).join(', ')
   const pickedPerson = people.find(h => h.id === assignPick) || null
   const pickedSelf = !!pickedPerson?.user_id && pickedPerson.user_id === userId
-  const memberWishes = (item.interests || []).filter(x => members.some(m => m.user_id === x.user_id))
-  const othersWant = h => !outOfPlay && memberWishes.some(x => x.user_id !== h?.user_id)
-  const outside = recipientsWithoutAccount(members, heirs)
+  const memberIds = new Set(members.map(m => m.user_id))
+  const memberWishes = (item.interests || []).filter(x => isCountedWish(x, memberIds))
+  const othersWant = h => !outOfPlay && memberWishes.some(x => (x.proxy ? x.heir_id !== h?.id : x.user_id !== h?.user_id))
+  // Personer uten konto som ikke har et registrert svar på gjenstanden (samme regel som databasen)
+  const outsideAll = recipientsWithoutAccount(members, heirs)
+  const outside = outsideWithoutResponse(outsideAll, [item], passes)
   const outsideFor = h => outside.filter(o => o.id !== h?.id)
   const pickedOutside = outsideFor(pickedPerson)
   const needsConfirm = h => pending.length > 0 || othersWant(h) || outsideFor(h).length > 0 || (!!h.user_id && h.user_id === userId)
@@ -184,13 +194,13 @@ export default function ItemDetailPage({ session, onToast, isDemo }) {
     if (ok) { setJustWanted(true); setWithdrawn(null) }
   }
   const handlePass = () => run(() => addPass(itemId, userId), L('Registrert at du ikke skal ha denne', 'Noted that you do not want this'), L('Kunne ikke lagre. Prøv igjen.', 'Could not save. Please try again.'))
-  const undoPass = () => run(() => removePass(itemId, userId), L('Svaret ditt er fjernet', 'Your answer has been removed'), L('Kunne ikke angre. Prøv igjen.', 'Could not undo. Please try again.'))
+  const undoPass = () => run(() => (myProxy ? setHeirResponse(itemId, myProxy.heir_id, null) : removePass(itemId, userId)), L('Svaret ditt er fjernet', 'Your answer has been removed'), L('Kunne ikke angre. Prøv igjen.', 'Could not undo. Please try again.'))
 
   // Ønsket trekkes («Endre svar», eller «Trekk ønsket mitt» når flere ønsker den, K4). Det kan angres: ønsket
   // og begrunnelsen legges inn igjen. Begge deler logges av databasen.
   const withdrawWish = async () => {
     const saved = { reason: myInterest?.reason || '', contested }
-    const ok = await run(() => removeInterest(itemId, userId), contested ? L('Du har trukket ønsket ditt', 'You have withdrawn your wish') : null, L('Kunne ikke trekke ønsket. Prøv igjen.', 'Could not withdraw your wish. Please try again.'))
+    const ok = await run(() => (myInterest?.proxy ? setHeirResponse(itemId, myInterest.heir_id, null) : removeInterest(itemId, userId)), contested ? L('Du har trukket ønsket ditt', 'You have withdrawn your wish') : null, L('Kunne ikke trekke ønsket. Prøv igjen.', 'Could not withdraw your wish. Please try again.'))
     if (ok) { setWithdrawn(saved); setJustWanted(false) }
   }
   const undoWithdraw = async () => {
@@ -361,7 +371,7 @@ export default function ItemDetailPage({ session, onToast, isDemo }) {
               </div>
             ) : myPass ? (
               <div className="a-aband nei">
-                <span>{L('Du har sagt nei takk', 'You said no thanks')}</span>
+                <span>{myProxy?.response === 'pass' ? L('«Nei takk» ble registrert for deg', '«No thanks» was registered for you') : L('Du har sagt nei takk', 'You said no thanks')}</span>
                 <button type="button" onClick={changeAnswer} disabled={busy}>{L('Endre svar', 'Change answer')}</button>
               </div>
             ) : (
@@ -441,7 +451,7 @@ export default function ItemDetailPage({ session, onToast, isDemo }) {
                 <button type="button" className="a-ghost" onClick={() => setAssignPick(null)}>{L('Avbryt', 'Cancel')}</button>
               </div>
             )}
-            {personList(h => (needsConfirm(h) ? setAssignPick(h.id) : handleAssign(h.id)), h => (h.user_id && item.interests?.some(x => x.user_id === h.user_id) ? L('ønsker den', 'wants it') : null))}
+            {personList(h => (needsConfirm(h) ? setAssignPick(h.id) : handleAssign(h.id)), h => (personWants(item, h) ? L('ønsker den', 'wants it') : null))}
           </div>
         )}
         {contested && (
@@ -466,11 +476,14 @@ export default function ItemDetailPage({ session, onToast, isDemo }) {
         {item.interests?.length ? item.interests.map(x => {
           const me = x.user_id === userId
           const name = x.profiles?.display_name || L('Ukjent', 'Unknown')
+          // Registrert for en person uten konto (heirResponses.js): begrunnelsen kan bare endres av den som svarer for hen
+          const by = x.proxy ? registeredByText(x.registered_by, members, userId) : null
           return (
             <div key={x.id} className="a-irow">
               <span className="a-iw"><Ini name={name} index={indexOf(x.user_id)} title={name} /><b>{me ? L('Du', 'You') : firstName(name)}</b></span>
               <div className="a-ireason">
-                {me
+                {by && <span className="a-muted a-sm">{me ? L(`Svaret ble ${by} før du ble med. Du kan endre det.`, `The answer was ${by} before you joined. You can change it.`) : by}</span>}
+                {me && !x.proxy
                   ? <ReasonEditor key={itemId} itemId={itemId} userId={userId} savedReason={x.reason || null} onToast={onToast} onSaved={load} startOpen={justWanted && !x.reason} />
                   : x.reason ? <span>«{x.reason}»</span> : <i className="a-muted">{L('Har ikke skrevet hvorfor', 'Has not written why')}</i>}
                 {contested && me && (
@@ -480,6 +493,10 @@ export default function ItemDetailPage({ session, onToast, isDemo }) {
             </div>
           )
         }) : <p className="a-muted a-ie">{L('Ingen har sagt at de vil ha den ennå.', 'No one has said they want it yet.')}</p>}
+        {!outOfPlay && !isDemo && outsideAll.length > 0 && (
+          <ProxyAnswersPanel item={item} outside={outsideAll} passes={passes} members={members} userId={userId}
+            isAdmin={isAdmin} estateId={id} onToast={onToast} onChanged={() => { load(); refreshEstateStatus(id) }} />
+        )}
       </section>
 
       {item.estimated_value && (

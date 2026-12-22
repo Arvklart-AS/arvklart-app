@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { supabase, getItems } from '../../../lib/supabase'
+import { supabase } from '../../../lib/supabase'
+import { getItemsWithResponses } from '../../../lib/bo/heirResponsesApi'
 import { loadStatusExtras } from '../../../lib/bo/decisions'
 import { decidingMembers } from '../../../lib/bo/estateProgress'
 import { estateFacts } from '../../../lib/bo/estateSteps'
@@ -8,6 +9,7 @@ import { L } from '../../../lib/oversettelse/lang'
 import { formatNOK } from '../../../lib/oversettelse/format'
 import { itemValue } from '../../../lib/fordeling/distribution'
 import { recipientsWithoutAccount } from '../../../lib/fordeling/recipients'
+import { outsideFor } from '../../../lib/bo/heirResponses'
 import { DISPOSITIONS, dispositionAction, dispositionLabel, setDispositions, unwantedItems } from '../../../lib/fordeling/disposition'
 import ItemThumb from '../../../components/felles/ItemThumb'
 import { StepTop, PageHead } from '../../../components/felles/Steps'
@@ -33,15 +35,17 @@ export default function UnwantedPage({ session, onToast, isDemo }) {
 
   const load = async () => {
     const [{ data: its }, extras, { data: mem }, { data: est }] = await Promise.all([
-      getItems(id), loadStatusExtras(id),
+      getItemsWithResponses(id), loadStatusExtras(id),
       supabase.from('estate_members').select('role').eq('estate_id', id).eq('user_id', session.user.id).maybeSingle(),
       supabase.from('estates').select('status').eq('id', id).maybeSingle(),
     ])
-    setItems(unwantedItems(its || []))
+    const unwanted = unwantedItems(its || [])
+    setItems(unwanted)
     setFacts(estateFacts({ userId: session.user.id, items: its || [], extras }))
     setPasses(extras.passes)
     setDeciders(decidingMembers(extras.members, extras.heirs))
-    setOutside(recipientsWithoutAccount(extras.members, extras.heirs))
+    // Bare dem som mangler et registrert svar på noen av gjenstandene (heirResponses.js)
+    setOutside(outsideFor(recipientsWithoutAccount(extras.members, extras.heirs), unwanted, extras.passes))
     setIsAdmin(mem?.role === 'admin')
     setClosed(est?.status === 'closed')
     setLoading(false)

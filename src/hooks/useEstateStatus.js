@@ -3,7 +3,8 @@
 // viser det samme, så det hentes én gang per bo og deles. Endres gjenstander, ønsker eller «nei takk»
 // (sanntid), eller ber en side om det (refreshEstateStatus), hentes det på nytt.
 import { useEffect, useMemo, useState } from 'react'
-import { getEstate, getItems, supabase } from '../lib/supabase'
+import { getEstate, supabase } from '../lib/supabase'
+import { getItemsWithResponses } from '../lib/bo/heirResponsesApi'
 import { loadStatusExtras } from '../lib/bo/decisions'
 import { approvalSummary } from '../lib/fordeling/approval'
 import { estateSteps, currentStep, estateFacts } from '../lib/bo/estateSteps'
@@ -16,7 +17,7 @@ const FRESH_MS = 20000
 async function fetchStatus(estateId, userId) {
   const [{ data: estate }, { data: items }, { data: membership }, extras, approval] = await Promise.all([
     getEstate(estateId),
-    getItems(estateId),
+    getItemsWithResponses(estateId),
     supabase.from('estate_members').select('role').eq('estate_id', estateId).eq('user_id', userId).maybeSingle(),
     loadStatusExtras(estateId),
     approvalSummary(estateId, userId).catch(() => null),

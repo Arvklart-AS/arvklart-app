@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom'
 import { L } from '../../lib/oversettelse/lang'
 import { singleInterestAssignments } from '../../lib/fordeling/distribution'
 import { recipientsWithoutAccount } from '../../lib/fordeling/recipients'
+import { outsideFor } from '../../lib/bo/heirResponses'
 import { assignItems } from '../../lib/fordeling/assignments'
 import { Modal } from '../felles/UI'
 import { ItemHead } from '../felles/ItemThumb'
@@ -20,9 +21,10 @@ export default function SingleAssign({ estateId, data, refetch, onDone, onToast 
   const [busy, setBusy] = useState(false)
   const [talked, setTalked] = useState(false)
   const single = singleInterestAssignments(data.items, data.members, data.passes, data.heirs)
-  // Personer på listen som ikke er med i boet, har ikke kunnet svare. «Avklart» gjelder bare medlemmene, så
-  // administrator må bekrefte at dere har snakket med dem før tildelingen.
-  const outside = recipientsWithoutAccount(data.members, data.heirs)
+  // Personer på listen som ikke er med i boet, har ikke kunnet svare (med mindre et svar er registrert for dem på
+  // gjenstandene, heirResponses.js). «Avklart» gjelder bare medlemmene, så administrator må bekrefte at dere har
+  // snakket med dem før tildelingen.
+  const outside = outsideFor(recipientsWithoutAccount(data.members, data.heirs), single.ready.map(r => r.item), data.passes || [])
   const outsideNames = outside.map(h => h.name).join(', ')
   if (!single.ready.length && !single.unlinked.length) return null
 

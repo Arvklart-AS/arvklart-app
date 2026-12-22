@@ -3,7 +3,9 @@
 // jevn verdifordeling. Bare administrator fordeler, og bare avklarte gjenstander.
 import { useEffect, useState } from 'react'
 import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom'
-import { supabase, getItems } from '../../../lib/supabase'
+import { supabase } from '../../../lib/supabase'
+import { getItemsWithResponses } from '../../../lib/bo/heirResponsesApi'
+import { isCountedWish, wishKey, personWants, outsideFor } from '../../../lib/bo/heirResponses'
 import { loadStatusExtras } from '../../../lib/bo/decisions'
 import { decidingMembers, getUndecided, isContested, isSettled, pendingMembersFor } from '../../../lib/bo/estateProgress'
 import { inPlay } from '../../../lib/fordeling/bequest'
@@ -60,7 +62,7 @@ export default function ConflictPage({ session, onToast, isDemo }) {
 
   const load = async () => {
     const [{ data: its }, extras, { data: mem }, { data: est }] = await Promise.all([
-      getItems(id),
+      getItemsWithResponses(id),
       loadStatusExtras(id),
       supabase.from('estate_members').select('role').eq('estate_id', id).eq('user_id', session.user.id).maybeSingle(),
       supabase.from('estates').select('split_mode, shares_confirmed, status').eq('id', id).maybeSingle(),
@@ -70,8 +72,8 @@ export default function ConflictPage({ session, onToast, isDemo }) {
     setEstate(est || null)
     const ms = extras.members
     const memberIds = new Set(ms.map(m => m.user_id))
-    // Interesser fra tidligere medlemmer teller ikke med i fordelingen
-    const all = (its || []).map(i => ({ ...i, interests: (i.interests || []).filter(x => memberIds.has(x.user_id)) }))
+    // Interesser fra tidligere medlemmer teller ikke med i fordelingen; svar registrert for personer uten konto gjør det
+    const all = (its || []).map(i => ({ ...i, interests: (i.interests || []).filter(x => isCountedWish(x, memberIds)) }))
     // Bare avklarte gjenstander fordeles: manglende svar regnes aldri som «nei takk» (samme regel i databasen)
     const omstridt = all.filter(isContested)
     setContested(omstridt)
@@ -166,7 +168,7 @@ export default function ConflictPage({ session, onToast, isDemo }) {
     return order[posInRound]
   }
 
-  const wants = (pid, item) => { const uid = getPerson(pid)?.user_id; return !!uid && !!item.interests?.some(x => x.user_id === uid) }
+  const wants = (pid, item) => personWants(item, getPerson(pid))
   const wantsAny = (pid, list) => list.some(i => wants(pid, i))
 
   // Neste plass i rekkefølgen der arvingen fortsatt vil ha noe av det som er igjen.
@@ -209,14 +211,14 @@ export default function ConflictPage({ session, onToast, isDemo }) {
     setApplying(true)
     // Databasen krever bekreftelsen når noen på listen ikke er med i boet (20261220120000_fordeling_sperrer.sql)
     const list = Object.entries(resolutions).map(([item_id, heir_id]) => ({ item_id, heir_id, ...(outsideList.length ? { confirmed: true } : {}) }))
-    const [{ data: fresh }, extras] = await Promise.all([getItems(id), loadStatusExtras(id)])
+    const [{ data: fresh }, extras] = await Promise.all([getItemsWithResponses(id), loadStatusExtras(id)])
     const memberIds = new Set(extras.members.map(m => m.user_id))
-    const wishes = i => (i?.interests || []).map(x => x.user_id).filter(u => memberIds.has(u)).sort().join(',')
+    const wishes = i => (i?.interests || []).filter(x => isCountedWish(x, memberIds)).map(wishKey).sort().join(',')
     const changed = list.some(({ item_id }) => {
       const before = items.find(i => i.id === item_id)
       const now = (fresh || []).find(i => i.id === item_id)
       if (!now || now.status === 'assigned') return false // allerede tildelt: hoppes over av databasen
-      const nowMembers = { ...now, interests: (now.interests || []).filter(x => memberIds.has(x.user_id)) }
+      const nowMembers = { ...now, interests: (now.interests || []).filter(x => isCountedWish(x, memberIds)) }
       return wishes(before) !== wishes(now) || !isSettled(nowMembers, extras.members, extras.passes, extras.heirs)
     })
     if (changed) {
@@ -267,7 +269,7 @@ export default function ConflictPage({ session, onToast, isDemo }) {
   const singles = isAdmin && !closed && (
     <SingleAssign estateId={id} data={{ items: allItems, ...extras }} onToast={onToast} onDone={load}
       refetch={async () => {
-        const [{ data: its }, ex] = await Promise.all([getItems(id), loadStatusExtras(id)])
+        const [{ data: its }, ex] = await Promise.all([getItemsWithResponses(id), loadStatusExtras(id)])
         return { items: its || [], members: ex.members, passes: ex.passes, heirs: ex.heirs }
       }} />
   )
@@ -308,7 +310,7 @@ export default function ConflictPage({ session, onToast, isDemo }) {
                 <Link key={i.id} className="a-wrow" to={`/estate/${id}/item/${i.id}`}>
                   <Pic item={i} alt="" />
                   <span className="a-wn">{i.title}</span>
-                  <span className="a-ww">{L('Ønskes av', 'Wanted by')} {names((i.interests || []).map(x => x.user_id === session.user.id ? L('deg', 'you') : firstName(nameOf(x.user_id))))}</span>
+                  <span className="a-ww">{L('Ønskes av', 'Wanted by')} {names((i.interests || []).map(x => x.user_id === session.user.id ? L('deg', 'you') : firstName(x.proxy ? x.profiles?.display_name : nameOf(x.user_id))))}</span>
                   <span className="a-wv">{valueMeta(i)}</span>
                 </Link>
               ))}
@@ -320,8 +322,9 @@ export default function ConflictPage({ session, onToast, isDemo }) {
   }
 
   const tabs = <FordelTabs estateId={id} current={tab} contested={facts.contested} unwanted={facts.unwanted} />
-  // Personer på listen som ikke er med i boet, har ikke kunnet svare: «avklart» gjelder bare medlemmene
-  const outsideList = recipientsWithoutAccount(members, heirs)
+  // Personer på listen som ikke er med i boet og ikke har et registrert svar på gjenstandene som fordeles, har ikke
+  // kunnet svare: «avklart» gjelder bare medlemmene (heirResponses.js, item_heirs_without_response i databasen)
+  const outsideList = outsideFor(recipientsWithoutAccount(members, heirs), items, extras?.passes || [])
   const outsideNames = outsideList.map(h => h.name).join(', ')
   const outsideBlocks = outsideList.length > 0 && !talkedOutside
 

@@ -100,6 +100,7 @@ const fingerprint = estate => psql(`select md5(string_agg(r, '|' order by r)) fr
   union all select 'reps:' || to_jsonb(r)::text from heir_representatives r where estate_id = '${estate}'
   union all select 'gifts:' || to_jsonb(g)::text from prior_gifts g where estate_id = '${estate}'
   union all select 'claims:' || to_jsonb(c)::text from ownership_claims c where estate_id = '${estate}'
+  union all select 'proxy:' || to_jsonb(r)::text from heir_responses r where estate_id = '${estate}'
   union all select 'storage:' || bucket_id || '/' || name || '/' || coalesce(owner::text, '') from storage.objects where name like '%${estate}%'
 ) s`)
 
@@ -156,6 +157,9 @@ insert into prior_gifts (id, estate_id, heir_id, description, given_year, value_
 insert into ownership_claims (id, estate_id, item_id, claimant_heir_id, reason, created_by) values
   ('${ID.aClaim}', '${A}', '${ID.aItem3}', '${ID.aHeirRow}', 'Hemmelig krav', '${U.aRemoved[0]}');
 update items set ownership_status = 'disputed' where id = '${ID.aItem3}';
+-- Svar registrert for personen som ikke er med i boet (20261225120000)
+insert into heir_responses (estate_id, item_id, heir_id, response, reason, registered_by) values
+  ('${A}', '${ID.aItem2}', '${ID.aHeirRowRemoved}', 'want', 'Hemmelig begrunnelse', '${U.aAdmin[0]}');
 insert into storage.objects (bucket_id, name, owner) values
   ('estate-docs', '${DOC_A}', '${U.aAdmin[0]}'), ('estate-docs', '${DOC_B}', '${U.bAdmin[0]}'),
   ('item-images', '${IMG_A}', '${U.aAdmin[0]}'), ('item-images', '${IMG_B}', '${U.bAdmin[0]}');
@@ -201,6 +205,7 @@ const READS = [
   ['distribution_versions', q => q.eq('estate_id', A)], ['distribution_responses', q => q.eq('version_id', ID.aVersion)],
   ['heir_representatives', q => q.eq('estate_id', A)], ['estate_orders', q => q.eq('estate_id', A)],
   ['prior_gifts', q => q.eq('estate_id', A)], ['ownership_claims', q => q.eq('estate_id', A)],
+  ['heir_responses', q => q.eq('estate_id', A)],
   ['profiles', q => q.in('user_id', [U.aAdmin[0], U.aHeir[0]])],
 ]
 for (const who of OUTSIDERS) {
@@ -261,6 +266,8 @@ for (const who of OUTSIDERS) {
       await db.from('prior_gifts').update({ value_then: 1 }).eq('estate_id', A)
       await db.from('ownership_claims').insert({ estate_id: A, item_id: ID.aItem1, claimant_name: 'x', reason: 'x', created_by: uid })
       await db.from('ownership_claims').update({ status: 'accepted' }).eq('estate_id', A)
+      await db.from('heir_responses').insert({ estate_id: A, item_id: ID.aItem1, heir_id: ID.aHeirRowRemoved, response: 'pass' })
+      await db.from('heir_responses').update({ response: 'pass' }).eq('estate_id', A)
       await db.from('items').update({ ownership_status: null }).eq('id', ID.aItem3)
 
       await db.from('estates').update({ name: 'Overtatt', invite_code: 'HACKED' }).eq('id', A)
@@ -274,7 +281,7 @@ for (const who of OUTSIDERS) {
       await db.from('estate_members').update({ role: 'admin' }).eq('estate_id', A)
       await db.from('profiles').update({ display_name: 'x' }).eq('user_id', U.aAdmin[0])
 
-      for (const t of ['items', 'documents', 'tasks', 'chores', 'categories', 'heirs', 'estate_members', 'estate_events', 'distribution_versions', 'prior_gifts', 'ownership_claims'])
+      for (const t of ['items', 'documents', 'tasks', 'chores', 'categories', 'heirs', 'estate_members', 'estate_events', 'distribution_versions', 'prior_gifts', 'ownership_claims', 'heir_responses'])
         await db.from(t).delete().eq('estate_id', A)
       await db.from('estates').delete().eq('id', A)
       await db.from('comments').delete().eq('item_id', ID.aItem1)
@@ -313,6 +320,8 @@ for (const who of OUTSIDERS) {
         ['propose_claim_outcome', { p_claim: ID.aClaim, p_outcome: 'rejected', p_note: null }],
         ['confirm_claim_outcome', { p_claim: ID.aClaim }],
         ['withdraw_ownership_claim', { p_claim: ID.aClaim }],
+        ['set_heir_response', { p_item: ID.aItem2, p_heir: ID.aHeirRowRemoved, p_response: 'pass', p_reason: null }],
+        ['set_heir_response', { p_item: ID.aItem2, p_heir: ID.aHeirRowRemoved, p_response: null, p_reason: null }],
       ]
       for (const [fn, args] of calls) {
         const r = await db.rpc(fn, args)
@@ -346,6 +355,9 @@ test('arving i A kan ikke gjøre administratorhandlinger i A', async () => {
       ['set_receives_items', { p_heir: ID.aAdminHeirRow, p_value: false }],
       ['restore_member_access', { p_heir: ID.aHeirRowRemoved }],
       ['respond_distribution', { p_version: ID.aVersion, p_heir: ID.aAdminHeirRow, p_decision: 'reject', p_reason: 'x' }],
+      // Arvingen er ikke representant for personen utenfor boet, og kan ikke svare for eller fjerne svaret hens
+      ['set_heir_response', { p_item: ID.aItem2, p_heir: ID.aHeirRowRemoved, p_response: 'pass', p_reason: null }],
+      ['set_heir_response', { p_item: ID.aItem2, p_heir: ID.aHeirRowRemoved, p_response: null, p_reason: null }],
     ]) {
       const r = await db.rpc(fn, args)
       assert.ok(r.error, `arvingen fikk kalle ${fn}`)

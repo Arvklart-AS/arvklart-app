@@ -2,6 +2,11 @@
 // senere i protokollen. nameOf(userId) gir visningsnavnet; ukjente og slettede brukere får en fast tekst.
 import { L } from '../oversettelse/lang.js'
 import { formatNOK } from '../oversettelse/format.js'
+import { spouseKind, spouseRole, spouseLaw } from './ownership.js'
+
+// Ektefelle, samboer eller ikke avklart for en hendelse om ektefellens rett
+const kindOfEvent = d => spouseKind(d?.relationship) || 'unclear'
+const role = d => spouseRole(kindOfEvent(d))
 
 const formatKr = v => formatNOK(Number(v))
 
@@ -13,7 +18,7 @@ export const methodLabel = m => ({
   lottery: L('etter loddtrekning', 'after drawing lots'),
   snake: L('i runder', 'in rounds'),
   equal: L('etter jevn verdifordeling', 'by equal value'),
-  spouse_right: L('ektefellen overtar etter arveloven §§ 113–114', 'the spouse takes it over under the Inheritance Act sections 113–114'),
+  spouse_right: L('gjenlevende ektefelle eller samboer overtar (arveloven §§ 113–114 eller husstandsfellesskapsloven § 2)', 'the surviving spouse or cohabitant takes it over (Inheritance Act sections 113–114 or Joint Household Act section 2)'),
 }[m] || '')
 
 export function makeNameOf(members = []) {
@@ -82,28 +87,38 @@ export function eventText(e, nameOf) {
     }
     case 'bequest_cleared': return L(`${who} fjernet merket om at gjenstanden er testamentert`, `${who} removed the mark that the item is left by will`)
     // Tidligere gaver (20261222120000): d.name er mottakeren på listen, d.description gaven
+    // Svar registrert for en person uten konto (20261225120000). replaced_by_own: personen har svart selv
+    case 'proxy_response': {
+      const n = d.name || L('en person', 'a person')
+      if (d.replaced_by_own) return L(`${n} svarte selv, og svaret som var registrert for ${n}, ble erstattet`, `${n} answered themselves, and the answer registered for them was replaced`)
+      if (!d.response) return L(`${who} fjernet svaret som var registrert for ${n}`, `${who} removed the answer registered for ${n}`)
+      return d.response === 'want'
+        ? L(`${who} registrerte at ${n} vil ha gjenstanden`, `${who} registered that ${n} wants the item`)
+        : L(`${who} registrerte at ${n} sier nei takk`, `${who} registered that ${n} says no thanks`)
+    }
     case 'gift_added': return L(`${who} registrerte en tidligere gave til ${d.name}: ${d.description}`, `${who} registered an earlier gift to ${d.name}: ${d.description}`)
     case 'gift_changed': return L(`${who} endret en tidligere gave til ${d.name}: ${d.description}`, `${who} changed an earlier gift to ${d.name}: ${d.description}`)
     case 'gift_removed': return L(`${who} fjernet en tidligere gave til ${d.previous?.name || L('en person', 'a person')}: ${d.previous?.description || ''}`, `${who} removed an earlier gift to ${d.previous?.name || 'a person'}: ${d.previous?.description || ''}`)
     // Krav på eierskap (20261223120000): d.name er den som gjør krav, d.outside at hen ikke står på listen
-    // Ektefellens rett (20261224120000): d.kind === 'spouse_right'
-    case 'claim_added': if (d.kind === 'spouse_right') return L(`${who} registrerte at ${d.name} (ektefelle) vil overta gjenstanden etter arveloven §§ 113–114: «${d.reason}». Den står på vent.`,
-      `${who} registered that ${d.name} (spouse) wants to take over the item under the Inheritance Act sections 113–114: «${d.reason}». It is on hold.`)
+    // Ektefellens rett (20261224120000): d.kind === 'spouse_right'. Fra 20261226120000 logger add_spouse_claim også
+    // relasjonen (d.relationship); uten den står «ektefelle eller samboer»
+    case 'claim_added': if (d.kind === 'spouse_right') return L(`${who} registrerte at ${d.name} (${role(d)}) vil overta gjenstanden etter ${spouseLaw(kindOfEvent(d))}: «${d.reason}». Den står på vent.`,
+      `${who} registered that ${d.name} (${role(d)}) wants to take over the item under the ${spouseLaw(kindOfEvent(d))}: «${d.reason}». It is on hold.`)
       return L(`${who} registrerte at ${d.name}${d.outside ? ' (står ikke på listen)' : ''} gjør krav på gjenstanden: «${d.reason}». Den står på vent.`,
       `${who} registered that ${d.name}${d.outside ? ' (not on the list)' : ''} claims the item: «${d.reason}». It is on hold.`)
     case 'claim_outcome_proposed': if (d.kind === 'spouse_right') return d.outcome === 'accepted'
-      ? L(`${who} foreslo at ${d.name} (ektefelle) overtar gjenstanden`, `${who} proposed that ${d.name} (spouse) takes over the item`)
-      : L(`${who} foreslo at ${d.name} (ektefelle) ikke overtar gjenstanden: den fordeles som før`, `${who} proposed that ${d.name} (spouse) does not take over the item: it is distributed as before`)
+      ? L(`${who} foreslo at ${d.name} (${role(d)}) overtar gjenstanden`, `${who} proposed that ${d.name} (${role(d)}) takes over the item`)
+      : L(`${who} foreslo at ${d.name} (${role(d)}) ikke overtar gjenstanden: den fordeles som før`, `${who} proposed that ${d.name} (${role(d)}) does not take over the item: it is distributed as before`)
       return d.outcome === 'accepted'
       ? L(`${who} foreslo at kravet fra ${d.name} godtas: gjenstanden hører ikke til boet`, `${who} proposed accepting the claim from ${d.name}: the item is not part of the estate`)
       : L(`${who} foreslo at kravet fra ${d.name} avvises: gjenstanden fordeles som før`, `${who} proposed rejecting the claim from ${d.name}: the item is distributed as before`)
     case 'claim_confirmed': if (d.kind === 'spouse_right') return d.outcome === 'accepted'
-      ? L(`${who} bekreftet at ${d.name} (ektefelle) overtar gjenstanden`, `${who} confirmed that ${d.name} (spouse) takes over the item`)
-      : L(`${who} bekreftet at ${d.name} (ektefelle) ikke overtar gjenstanden: den fordeles som før`, `${who} confirmed that ${d.name} (spouse) does not take over the item: it is distributed as before`)
+      ? L(`${who} bekreftet at ${d.name} (${role(d)}) overtar gjenstanden`, `${who} confirmed that ${d.name} (${role(d)}) takes over the item`)
+      : L(`${who} bekreftet at ${d.name} (${role(d)}) ikke overtar gjenstanden: den fordeles som før`, `${who} confirmed that ${d.name} (${role(d)}) does not take over the item: it is distributed as before`)
       return d.outcome === 'accepted'
       ? L(`${who} bekreftet at kravet fra ${d.name} godtas: gjenstanden hører ikke til boet`, `${who} confirmed accepting the claim from ${d.name}: the item is not part of the estate`)
       : L(`${who} bekreftet at kravet fra ${d.name} avvises: gjenstanden fordeles som før`, `${who} confirmed rejecting the claim from ${d.name}: the item is distributed as before`)
-    case 'claim_withdrawn': if (d.kind === 'spouse_right') return L(`${who} trakk at ${d.name} (ektefelle) vil overta gjenstanden. Den fordeles som før.`, `${who} withdrew that ${d.name} (spouse) wants to take over the item. It is distributed as before.`)
+    case 'claim_withdrawn': if (d.kind === 'spouse_right') return L(`${who} trakk at ${d.name} (${role(d)}) vil overta gjenstanden. Den fordeles som før.`, `${who} withdrew that ${d.name} (${role(d)}) wants to take over the item. It is distributed as before.`)
       return L(`${who} trakk kravet fra ${d.name}. Gjenstanden fordeles som før.`, `${who} withdrew the claim from ${d.name}. The item is distributed as before.`)
     case 'heir_added': return L(`${who} la ${d.name} til på arvelisten${d.must_approve ? '' : ' (godkjenner ikke)'}`, `${who} added ${d.name} to the list of heirs${d.must_approve ? '' : ' (does not approve)'}`)
     case 'heir_removed': return L(`${who} fjernet ${d.name} fra arvelisten`, `${who} removed ${d.name} from the list of heirs`)

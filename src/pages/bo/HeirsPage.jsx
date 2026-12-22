@@ -12,11 +12,15 @@ import { StepTop, PageHead, Ini } from '../../components/felles/Steps'
 import { itemValue } from '../../lib/fordeling/distribution'
 import { parseNOK } from '../../lib/oversettelse/format'
 import InviteCard from '../../components/arvinger/InviteCard'
+import { SPOUSE, COHABITANT, SPOUSE_UNCLEAR, isSpouseRelationship } from '../../lib/fordeling/ownership'
 
-const RELATIONSHIPS = ['Barn', 'Ektefelle / Partner', 'Søsken', 'Forelder', 'Barnebarn', 'Bobestyrer', 'Advokat', 'Rådgiver', 'Annen']
+// Ektefelle/registrert partner og samboer er egne valg (ulike regler for innboet, src/lib/fordeling/ownership.js). Den
+// eldre verdien «Ektefelle / Partner» (også fra arveveiviseren) kan ikke velges, vises som ikke avklart, og
+// administrator bes velge en av de to.
+const RELATIONSHIPS = ['Barn', SPOUSE, COHABITANT, 'Søsken', 'Forelder', 'Barnebarn', 'Bobestyrer', 'Advokat', 'Rådgiver', 'Annen']
 // Relasjonen lagres på norsk (også fra arveveiviseren) og oversettes bare ved visning
-const RELATIONSHIP_EN = { 'Barn': 'Child', 'Ektefelle / Partner': 'Spouse / Partner', 'Søsken': 'Sibling', 'Forelder': 'Parent', 'Barnebarn': 'Grandchild', 'Bobestyrer': 'Estate administrator', 'Advokat': 'Lawyer', 'Rådgiver': 'Adviser', 'Annen': 'Other' }
-const relLabel = r => L(r, RELATIONSHIP_EN[r] || r)
+const RELATIONSHIP_EN = { 'Barn': 'Child', [SPOUSE]: 'Spouse / registered partner', [COHABITANT]: 'Cohabitant', 'Søsken': 'Sibling', 'Forelder': 'Parent', 'Barnebarn': 'Grandchild', 'Bobestyrer': 'Estate administrator', 'Advokat': 'Lawyer', 'Rådgiver': 'Adviser', 'Annen': 'Other' }
+const relLabel = r => r === SPOUSE_UNCLEAR ? L('Ektefelle eller samboer – ikke avklart', 'Spouse or cohabitant – not clarified') : L(r, RELATIONSHIP_EN[r] || r)
 const normEmail = e => (e || '').trim().toLowerCase()
 const isEmail = e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)
 
@@ -165,6 +169,14 @@ export default function HeirsPage({ session, profile, onToast, isDemo }) {
     const { error } = await supabase.from('heirs').update({ email: email || null }).eq('id', emailEdit.id)
     if (error) { onToast?.(L('Kunne ikke lagre e-post: ', 'Could not save email: ') + error.message, 'error'); return }
     setEmailEdit(null)
+    load()
+  }
+
+  // «Ektefelle / Partner» avklares til ektefelle/registrert partner eller samboer (bare administrator, RLS)
+  const saveRelationship = async (heir, relationship) => {
+    const { error } = await supabase.from('heirs').update({ relationship }).eq('id', heir.id)
+    if (error) { onToast?.(L('Kunne ikke lagre relasjonen. Prøv igjen.', 'Could not save the relationship. Please try again.'), 'error'); return }
+    onToast?.(L(`${heir.name} er registrert som ${relLabel(relationship).toLowerCase()}`, `${heir.name} is registered as ${relLabel(relationship).toLowerCase()}`))
     load()
   }
 
@@ -335,7 +347,14 @@ export default function HeirsPage({ session, profile, onToast, isDemo }) {
                 <article key={heir.id} className="a-hcard">
                   <h3 title={heir.name}>{heir.name}</h3>
                   <dl>
-                    <div><dt>{L('Relasjon', 'Relationship')}</dt><dd>{relLabel(heir.relationship)}</dd></div>
+                    <div><dt>{L('Relasjon', 'Relationship')}</dt><dd>{relLabel(heir.relationship)}
+                      {heir.relationship === SPOUSE_UNCLEAR && canEdit && (
+                        <span className="a-rowb" role="group" aria-label={L(`Avklar relasjonen for ${heir.name}`, `Clarify the relationship for ${heir.name}`)} style={{ marginTop: '6px' }}>
+                          <button type="button" className="a-ghost a-sm" onClick={() => saveRelationship(heir, SPOUSE)}>{L('Ektefelle / registrert partner', 'Spouse / registered partner')}</button>
+                          <button type="button" className="a-ghost a-sm" onClick={() => saveRelationship(heir, COHABITANT)}>{L('Samboer', 'Cohabitant')}</button>
+                        </span>
+                      )}
+                    </dd></div>
                     <div><dt>{L('E-post', 'Email')}</dt><dd>
                       {emailEdit?.id === heir.id ? (
                         <span className="a-hmail">
@@ -439,7 +458,7 @@ export default function HeirsPage({ session, profile, onToast, isDemo }) {
               ? L('Bekreftet: andelene brukes som beslutningsstøtte når innbo og løsøre fordeles (jevn fordeling vektes etter dem).', 'Confirmed: the shares are used as decision support when the household contents are divided (the equal distribution is weighted by them).')
               : L('Gjelder disse andelene også fordelingen av innbo og løsøre? Først når administrator har bekreftet det, vektes jevn fordeling etter dem, og oversikten viser avvik fra andelene. Ellers regner jevn fordeling alle likt, og ingen avvik vises.', 'Do these shares also apply to the household contents? Only when the administrator has confirmed it is the equal distribution weighted by them, and the overview shows deviations from the shares. Otherwise the equal distribution counts everyone the same, and no deviations are shown.')}</span>
             {/* Med ektefelle eller samboer er andelene av arven ikke andeler av innboet (arveloven §§ 109, 113–114) */}
-            {heirs.some(h => h.relationship === 'Ektefelle / Partner') && (
+            {heirs.some(h => isSpouseRelationship(h.relationship)) && (
               <span className="a-note" style={{ display: 'block' }}>{L('Med ektefelle eller samboer gjelder egne regler for innboet. I et felleseie er halvparten ektefellens og ikke arv, og gjenlevende ektefelle eller samboer kan ha rett til å overta innbo fra den felles boligen (arveloven §§ 109, 113 og 114). Prosentene fra arveveiviseren er andeler av arven, ikke av innboet. Er dere usikre, spør tingretten eller en advokat før dere bekrefter.',
                 'With a spouse or cohabitant, special rules apply to the household contents. In community property, half belongs to the spouse and is not inheritance, and a surviving spouse or cohabitant may have the right to take over contents from the shared home (Inheritance Act §§ 109, 113 and 114). The percentages from the inheritance guide are shares of the inheritance, not of the contents. If you are unsure, ask the district court or a lawyer before you confirm.')}</span>
             )}

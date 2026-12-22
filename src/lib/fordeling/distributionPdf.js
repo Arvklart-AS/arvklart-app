@@ -16,7 +16,7 @@ import { diffText, noteText } from './distributionSummary.js'
 import { dispositionLabel } from './dispositionLabels.js'
 import { bequestDisclaimer } from './bequest.js'
 import { giftDetails, priorGiftDisclaimer } from './priorGifts.js'
-import { ownershipDisclaimer, outcomeLabel, spouseDisclaimer } from './ownership.js'
+import { ownershipDisclaimer, outcomeLabel, spouseDisclaimer, spouseRole, spouseLaw, spouseKindOf } from './ownership.js'
 
 const BLEKK = '#1F2326' // produktpaletten (lys), som i appen
 const SKIFER = '#575B5E'
@@ -66,6 +66,12 @@ export function buildDistributionPdf({ estateName, summary, kind = 'draft', gene
     text(L(`${names} står på listen, men er ikke med i boet i Arvklart og har ikke registrert ønsker der.`,
       `${names} ${outside.length === 1 ? 'is' : 'are'} on the list, but ${outside.length === 1 ? 'has' : 'have'} not joined the estate in Arvklart and ${outside.length === 1 ? 'has' : 'have'} not registered wishes there.`), { bold: true, color: BLEKK, gap: 2 })
   }
+  // Svar som administrator eller en bekreftet representant har registrert for personer uten konto
+  for (const p of summary.proxyAnswers || []) {
+    const by = p.by.length ? p.by.join(', ') : L('et medlem', 'a member')
+    text(L(`For ${p.name} er ${p.count} svar («vil ha» eller «nei takk») registrert av ${by}, ikke av ${p.name} selv.`,
+      `For ${p.name}, ${p.count} ${p.count === 1 ? 'answer' : 'answers'} («want» or «no thanks») ${p.count === 1 ? 'was' : 'were'} registered by ${by}, not by ${p.name}.`), { color: BLEKK, gap: 2 })
+  }
   const notSettled = summary.pending.length + summary.unwanted.undecided.length + unanswered.length
   if (notSettled) {
     text(L(`Delvis fordeling: ${notSettled} ${notSettled === 1 ? 'gjenstand er' : 'gjenstander er'} ikke avklart og omfattes ikke av denne fordelingen (se siste avsnitt).`,
@@ -105,16 +111,16 @@ export function buildDistributionPdf({ estateName, summary, kind = 'draft', gene
   if (disputed.length || notEstate.length) {
     heading(L('Krav på eierskap', 'Ownership claims'))
     text(ownershipDisclaimer(), { size: 9, color: SKIFER, gap: 1.5 })
-    if (disputed.some(b => b.spouse)) text(spouseDisclaimer(), { size: 9, color: SKIFER, gap: 1.5 })
+    if (disputed.some(b => b.spouse)) text(spouseDisclaimer(spouseKindOf(disputed)), { size: 9, color: SKIFER, gap: 1.5 })
     const who = b => b.outside ? L(`${b.name} (står ikke på listen)`, `${b.name} (not on the list)`) : b.name
     if (disputed.length) {
       text(L(`På vent, ikke avklart (${disputed.length})`, `On hold, not settled (${disputed.length})`), { bold: true, color: BLEKK, gap: 0.5 })
       for (const b of disputed) {
         text(b.spouse
-          ? `• ${b.item.title} – ${L(`${who(b)} (ektefelle) vil overta den (arveloven §§ 113–114)`, `${who(b)} (spouse) wants to take it over (Inheritance Act sections 113–114)`)}`
+          ? `• ${b.item.title} – ${L(`${who(b)} (${spouseRole(b.spouseKind)}) vil overta den (${spouseLaw(b.spouseKind)})`, `${who(b)} (${spouseRole(b.spouseKind)}) wants to take it over (${spouseLaw(b.spouseKind)})`)}`
           : `• ${b.item.title} – ${L('krav fra', 'claimed by')} ${who(b)}`, { indent: 4, gap: 0.3 })
         if (b.reason) text(`«${b.reason}»`, { indent: 8, size: 9, color: SKIFER, gap: 0.3 })
-        if (b.proposed) text(L(`Foreslått, ikke bekreftet: ${outcomeLabel(b.proposed, b.spouse ? 'spouse_right' : null)}`, `Proposed, not confirmed: ${outcomeLabel(b.proposed, b.spouse ? 'spouse_right' : null)}`), { indent: 8, size: 9, color: SKIFER, gap: 0.3 })
+        if (b.proposed) text(L(`Foreslått, ikke bekreftet: ${outcomeLabel(b.proposed, b.spouse ? 'spouse_right' : null, b.spouseKind || 'unclear')}`, `Proposed, not confirmed: ${outcomeLabel(b.proposed, b.spouse ? 'spouse_right' : null, b.spouseKind || 'unclear')}`), { indent: 8, size: 9, color: SKIFER, gap: 0.3 })
       }
       y += 2
     }

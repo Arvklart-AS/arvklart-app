@@ -12,6 +12,7 @@ import { parseNOK } from '../oversettelse/format.js'
 import { recipientsOf, recipientIdOf, interestedPeople, receivesItems } from './recipients.js'
 import { isSettled, pendingMembersFor } from '../bo/estateProgress.js'
 import { inPlay } from './bequest.js'
+import { isCountedWish, wishKey } from '../bo/heirResponses.js'
 
 // Fordelingsverdien; null = ukjent
 export const itemValue = (item) => {
@@ -72,7 +73,8 @@ export function valueTotal(items) {
   return { sum, unknown }
 }
 
-// «Tildel alle som bare én ønsker»: åpne gjenstander med nøyaktig én interesse fra et nåværende medlem.
+// «Tildel alle som bare én ønsker»: åpne gjenstander med nøyaktig én interesse fra et nåværende medlem, eller ett
+// ønske registrert for en person uten konto.
 // ready: avklart (alle som skal ta stilling, har svart) og interessenten er én person på listen med «Kan få
 // gjenstander» → { item, heir }. waiting: noen har ikke svart → { item, pending }; manglende svar er aldri
 // «nei takk». unlinked: interessenten er ikke en person som kan få gjenstander → { item, reason }.
@@ -82,11 +84,14 @@ export function singleInterestAssignments(items, members, passes, heirs = []) {
   const out = { ready: [], waiting: [], unlinked: [] }
   for (const raw of items) {
     if (!inPlay(raw)) continue // tildelt eller testamentert
-    const wanters = [...new Set((raw.interests || []).map(x => x.user_id).filter(u => memberIds.has(u)))]
-    if (wanters.length !== 1) continue
-    const item = { ...raw, interests: (raw.interests || []).filter(x => memberIds.has(x.user_id)) }
+    // Ønsker fra medlemmer og ønsker registrert for personer uten konto (heirResponses.js), én per person eller konto
+    const wishes = (raw.interests || []).filter(x => isCountedWish(x, memberIds))
+    const keys = [...new Set(wishes.map(wishKey))]
+    if (keys.length !== 1) continue
+    const item = { ...raw, interests: wishes }
     if (!isSettled(item, members, passes, heirs)) { out.waiting.push({ item, pending: pendingMembersFor(item, members, passes, heirs) }); continue }
-    const linked = heirs.filter(h => h.user_id && h.user_id === wanters[0])
+    const w = wishes[0]
+    const linked = w.proxy ? heirs.filter(h => h.id === w.heir_id) : heirs.filter(h => h.user_id && h.user_id === w.user_id)
     if (linked.length !== 1) { out.unlinked.push({ item, reason: 'no_person' }); continue }
     if (!receivesItems(linked[0])) { out.unlinked.push({ item, reason: 'not_recipient' }); continue }
     out.ready.push({ item, heir: linked[0] })

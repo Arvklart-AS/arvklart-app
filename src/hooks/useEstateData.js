@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import { getEstate, getItems, getCategories, supabase } from '../lib/supabase'
+import { getEstate, getCategories, supabase } from '../lib/supabase'
+import { getItemsWithResponses } from '../lib/bo/heirResponsesApi'
 import { loadStatusExtras } from '../lib/bo/decisions'
 import { proposalForMe } from '../lib/fordeling/approval'
 
@@ -23,7 +24,7 @@ export function useEstateData(estateId, userId, { withProgress = false } = {}) {
     const run = ++latest.current
     const [{ data: estate }, { data: items }, { data: categories }, { data: membership }] = await Promise.all([
       getEstate(estateId),
-      getItems(estateId),
+      getItemsWithResponses(estateId),
       getCategories(estateId),
       supabase.from('estate_members').select('role').eq('estate_id', estateId).eq('user_id', userId).single(),
     ])

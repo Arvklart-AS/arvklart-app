@@ -6,6 +6,7 @@ import { refreshEstateStatus } from '../../../hooks/useEstateStatus'
 import { getStatusBreakdown, getUndecided, decidingMembers } from '../../../lib/bo/estateProgress'
 import { ITEM_FILTERS, filterByKey, filterItems, filterCounts } from '../../../lib/bo/itemFilters'
 import { answerOf, setAnswer } from '../../../lib/bo/answers'
+import { myProxyAnswer } from '../../../lib/bo/heirResponses'
 import { addInterestClearingPass, setInterestReason } from '../../../lib/bo/decisions'
 import { readReasonDraft, writeReasonDraft, clearReasonDraft } from '../../../lib/bo/reasonDraft'
 import { itemValue } from '../../../lib/fordeling/distribution'
@@ -151,7 +152,7 @@ export default function EstateItemsPage({ session, onToast, isDemo }) {
     setOverrides(o => ({ ...o, [item.id]: kind }))
     // Ønsket fjernes: en påbegynt begrunnelse på det går også
     if (kind !== 'ja') clearReasonDraft(userId, item.id)
-    const { error } = await setAnswer(item.id, userId, kind, cur)
+    const { error } = await setAnswer(item.id, userId, kind, cur, myProxyAnswer(item, passes, userId)?.heir_id)
     if (error) {
       setOverrides(o => { const n = { ...o }; delete n[item.id]; return n })
       onToast(L('Kunne ikke lagre svaret. Prøv igjen.', 'Could not save your answer. Please try again.'), 'error')
@@ -170,7 +171,7 @@ export default function EstateItemsPage({ session, onToast, isDemo }) {
     const failed = []
     for (let n = 0; n < todo.length; n += BATCH) {
       await Promise.all(todo.slice(n, n + BATCH).map(async i => {
-        const { error } = await setAnswer(i.id, userId, kind, prev[i.id].answer)
+        const { error } = await setAnswer(i.id, userId, kind, prev[i.id].answer, myProxyAnswer(i, passes, userId)?.heir_id)
         if (error) failed.push(i.id)
       }))
     }
