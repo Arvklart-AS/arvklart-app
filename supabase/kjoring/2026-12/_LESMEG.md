@@ -19,8 +19,9 @@ de tre som skilte seg ut (`cleanup_old_closed_estates`, `set_estate_closed_at`, 
 
 ## Før
 
-- [ ] Personvernerklæringen er oppdatert (tidligere gaver, krav på eierskap, svar registrert for andre), og
-      nytt vedlegg 1 med Hetzner er vurdert.
+- [ ] Personvernerklæringen med de nye opplysningene (testament, tidligere gaver, krav på eierskap, svar registrert
+      for andre) er publisert (`PrivacyPage.jsx`, «Sist oppdatert» 22.12.2026), og founders har lest den.
+- [ ] Vedlegg 1 med Hetzner er avgjort: dekket som i dag, eller ny avtale (vurderingen står i `docs/sikkerhetskopi.md`, punkt 3).
 - [ ] Beslutningene i produktanalysen er tatt (`docs/produktanalyse-2026-12-18.md`).
 - [ ] Nattens sikkerhetskopi gikk bra (`.github/workflows/backup.yml`), eller ta en ny dump rett før.
 - [ ] Lesesjekk i SQL Editor (begge skal være 0; var 0 den 22.12.2026):
