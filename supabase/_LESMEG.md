@@ -7,6 +7,7 @@ supabase/
 ├── legacy/       Opprinnelig oppsett (01–05). Allerede kjørt i produksjon – kjøres bare på en ny, tom database.
 ├── migrations/   Endringer etter oppsettet, kjøres i navnerekkefølge (YYYYMMDD_navn.sql).
 ├── rollback/     Tilbakerulling av en migrering (`<migrering>.down.sql`). Kjøres bare ved feil, etter godkjenning.
+├── kjoring/      Kjøreskript for migreringer som kjøres for hånd i produksjonen, med sjekkliste (`2026-12/`, laget av `scripts/kjoreskript.mjs`).
 ├── seed/         Demo-boet «Fam. Hansen sitt bo».
 ├── e-postmaler/  E-postene fra Supabase Auth (norsk og engelsk), lagt inn i dashbordet for hånd.
 ├── functions/    Edge-funksjoner (Deno). Felles kode ligger i _shared/.
