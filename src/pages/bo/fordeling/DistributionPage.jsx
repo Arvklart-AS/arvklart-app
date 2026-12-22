@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { supabase, getItems, fetchAll } from '../../../lib/supabase'
+import { supabase, fetchAll } from '../../../lib/supabase'
+import { getItemsWithResponses } from '../../../lib/bo/heirResponsesApi'
 import { loadStatusExtras } from '../../../lib/bo/decisions'
 import { decidingMembers, getUndecided } from '../../../lib/bo/estateProgress'
 import { estateFacts } from '../../../lib/bo/estateSteps'
@@ -34,7 +35,7 @@ export default function DistributionPage({ session, onToast, isDemo }) {
 
   const load = async () => {
     const [{ data: items }, extras, { data: estate }, { data: mem }, { data: gifts }, { data: claims }] = await Promise.all([
-      getItems(id), loadStatusExtras(id),
+      getItemsWithResponses(id), loadStatusExtras(id),
       supabase.from('estates').select('name, split_mode, shares_confirmed, status').eq('id', id).maybeSingle(),
       supabase.from('estate_members').select('role').eq('estate_id', id).eq('user_id', session.user.id).maybeSingle(),
       loadPriorGifts(id), loadClaims(id),

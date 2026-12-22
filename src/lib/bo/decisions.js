@@ -1,4 +1,6 @@
 import { supabase, addInterest, getEstateMembers, fetchAll } from '../supabase'
+import { proxyPasses } from './heirResponses.js'
+import { getEstateHeirResponses } from './heirResponsesApi.js'
 
 // Lagring av «nei takk» (item_passes). Reglene for hva som gjenstår ligger i estateProgress.js.
 
@@ -48,12 +50,14 @@ export const setInterestReason = async (item_id, user_id, reason) => {
 }
 
 // Henter det som trengs utover gjenstandene for å vite hva som gjenstår i boet.
+// passes har også «nei takk» som er registrert for personer uten konto (proxy: true, heirResponses.js).
 export const loadStatusExtras = async (estateId) => {
-  const [{ data: members }, passes, { data: heirs }, { data: tasks }] = await Promise.all([
+  const [{ data: members }, passes, { data: heirs }, { data: tasks }, responses] = await Promise.all([
     getEstateMembers(estateId),
     getEstatePasses(estateId),
     supabase.from('heirs').select('id, name, email, relationship, percentage, user_id, must_approve, receives_items, exclusion_requested_by, exclusion_reason').eq('estate_id', estateId),
     supabase.from('tasks').select('id, completed').eq('estate_id', estateId),
+    getEstateHeirResponses(estateId),
   ])
-  return { members: members || [], passes, heirs: heirs || [], tasks: tasks || [] }
+  return { members: members || [], passes: [...passes, ...proxyPasses(responses, heirs || [])], heirs: heirs || [], tasks: tasks || [] }
 }

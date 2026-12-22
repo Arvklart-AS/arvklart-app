@@ -82,6 +82,15 @@ export function eventText(e, nameOf) {
     }
     case 'bequest_cleared': return L(`${who} fjernet merket om at gjenstanden er testamentert`, `${who} removed the mark that the item is left by will`)
     // Tidligere gaver (20261222120000): d.name er mottakeren på listen, d.description gaven
+    // Svar registrert for en person uten konto (20261225120000). replaced_by_own: personen har svart selv
+    case 'proxy_response': {
+      const n = d.name || L('en person', 'a person')
+      if (d.replaced_by_own) return L(`${n} svarte selv, og svaret som var registrert for ${n}, ble erstattet`, `${n} answered themselves, and the answer registered for them was replaced`)
+      if (!d.response) return L(`${who} fjernet svaret som var registrert for ${n}`, `${who} removed the answer registered for ${n}`)
+      return d.response === 'want'
+        ? L(`${who} registrerte at ${n} vil ha gjenstanden`, `${who} registered that ${n} wants the item`)
+        : L(`${who} registrerte at ${n} sier nei takk`, `${who} registered that ${n} says no thanks`)
+    }
     case 'gift_added': return L(`${who} registrerte en tidligere gave til ${d.name}: ${d.description}`, `${who} registered an earlier gift to ${d.name}: ${d.description}`)
     case 'gift_changed': return L(`${who} endret en tidligere gave til ${d.name}: ${d.description}`, `${who} changed an earlier gift to ${d.name}: ${d.description}`)
     case 'gift_removed': return L(`${who} fjernet en tidligere gave til ${d.previous?.name || L('en person', 'a person')}: ${d.previous?.description || ''}`, `${who} removed an earlier gift to ${d.previous?.name || 'a person'}: ${d.previous?.description || ''}`)

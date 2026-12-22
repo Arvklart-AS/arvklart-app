@@ -2152,3 +2152,183 @@ exception when insufficient_privilege then raise notice 'OK   demokontoen kan ik
 end $$;
 reset role;
 select t_as(null);
+
+-- ── Svar for arvinger uten konto (20261225120000) ─────────────────────────────
+-- Ada (admin, barn), Ben (barn), Rut (advokat, representant for Cleo). Cleo og Dag står på listen uten konto.
+select t_as(null);
+insert into auth.users (id, email) values
+  ('b7000000-0000-0000-0000-0000000000a1', 'ada25@test.no'), ('b7000000-0000-0000-0000-0000000000b1', 'ben25@test.no'),
+  ('b7000000-0000-0000-0000-0000000000d1', 'rut25@test.no');
+insert into profiles (user_id, display_name, email) values
+  ('b7000000-0000-0000-0000-0000000000a1', 'Ada', 'ada25@test.no'), ('b7000000-0000-0000-0000-0000000000b1', 'Ben', 'ben25@test.no'),
+  ('b7000000-0000-0000-0000-0000000000d1', 'Rut', 'rut25@test.no');
+insert into estates (id, name, owner_id, invite_code) values ('b7000000-0000-0000-0000-000000000001', 'Svar-bo', 'b7000000-0000-0000-0000-0000000000a1', 'B25B25');
+insert into estate_members (estate_id, user_id, role) values
+  ('b7000000-0000-0000-0000-000000000001', 'b7000000-0000-0000-0000-0000000000a1', 'admin'),
+  ('b7000000-0000-0000-0000-000000000001', 'b7000000-0000-0000-0000-0000000000b1', 'member'),
+  ('b7000000-0000-0000-0000-000000000001', 'b7000000-0000-0000-0000-0000000000d1', 'member');
+insert into heirs (id, estate_id, name, email, relationship, user_id) values
+  ('b7000000-0000-0000-0000-0000000000f1', 'b7000000-0000-0000-0000-000000000001', 'Ada', 'ada25@test.no', 'Barn', 'b7000000-0000-0000-0000-0000000000a1'),
+  ('b7000000-0000-0000-0000-0000000000f2', 'b7000000-0000-0000-0000-000000000001', 'Ben', 'ben25@test.no', 'Barn', 'b7000000-0000-0000-0000-0000000000b1'),
+  ('b7000000-0000-0000-0000-0000000000f3', 'b7000000-0000-0000-0000-000000000001', 'Cleo', 'cleo25@test.no', 'Barn', null),
+  ('b7000000-0000-0000-0000-0000000000f4', 'b7000000-0000-0000-0000-000000000001', 'Dag', null, 'Barn', null),
+  ('b7000000-0000-0000-0000-0000000000f5', 'b7000000-0000-0000-0000-000000000001', 'Rut', 'rut25@test.no', 'Advokat', 'b7000000-0000-0000-0000-0000000000d1');
+update heirs set must_approve = false where id = 'b7000000-0000-0000-0000-0000000000f5';
+insert into heir_representatives (estate_id, heir_id, user_id, kind, basis, created_by, verified_by, verified_at) values
+  ('b7000000-0000-0000-0000-000000000001', 'b7000000-0000-0000-0000-0000000000f3', 'b7000000-0000-0000-0000-0000000000d1', 'fullmakt',
+   'Skriftlig fullmakt fra Cleo', 'b7000000-0000-0000-0000-0000000000a1', 'b7000000-0000-0000-0000-0000000000a1', now());
+insert into items (id, estate_id, title, added_by, agreed_value) select ('b7000000-0000-0000-0000-0000000000e' || n)::uuid, 'b7000000-0000-0000-0000-000000000001', 'R' || n, 'b7000000-0000-0000-0000-0000000000a1', 1000 * n from generate_series(1, 6) n;
+
+select t_eq(public.item_heirs_without_response('b7000000-0000-0000-0000-0000000000e1'),
+  array['b7000000-0000-0000-0000-0000000000f3', 'b7000000-0000-0000-0000-0000000000f4']::uuid[], 'før noe er registrert, gir Cleo og Dag varselet «utenfor boet»');
+
+select t_as('ben25@test.no'); set role authenticated;
+do $$ begin
+  perform set_heir_response('b7000000-0000-0000-0000-0000000000e1', 'b7000000-0000-0000-0000-0000000000f3', 'want');
+  raise exception 'FAIL: et vanlig medlem svarte for en annen';
+exception when insufficient_privilege then raise notice 'OK   et vanlig medlem kan ikke svare for en annen';
+end $$;
+do $$ begin
+  insert into heir_responses (estate_id, item_id, heir_id, response) values ('b7000000-0000-0000-0000-000000000001', 'b7000000-0000-0000-0000-0000000000e1', 'b7000000-0000-0000-0000-0000000000f3', 'want');
+  raise exception 'FAIL: direkte innsetting';
+exception when insufficient_privilege then raise notice 'OK   ingen kan skrive i heir_responses direkte';
+end $$;
+reset role;
+select t_as('rut25@test.no'); set role authenticated;
+do $$ begin
+  perform set_heir_response('b7000000-0000-0000-0000-0000000000e1', 'b7000000-0000-0000-0000-0000000000f4', 'want');
+  raise exception 'FAIL: representant svarte for en hen ikke representerer';
+exception when insufficient_privilege then raise notice 'OK   en representant kan bare svare for personen hen representerer';
+end $$;
+select t_eq((set_heir_response('b7000000-0000-0000-0000-0000000000e1', 'b7000000-0000-0000-0000-0000000000f3', 'want', '  Farfars klokke  '))->>'changed', 'true',
+  'en bekreftet representant registrerer «vil ha» for Cleo');
+select t_eq((select response || '|' || reason || '|' || registered_by::text from heir_responses where item_id = 'b7000000-0000-0000-0000-0000000000e1'),
+  'want|Farfars klokke|b7000000-0000-0000-0000-0000000000d1', 'svaret lagres med begrunnelse og hvem som registrerte det');
+select t_eq((set_heir_response('b7000000-0000-0000-0000-0000000000e1', 'b7000000-0000-0000-0000-0000000000f3', 'want', 'Farfars klokke'))->>'changed', 'false',
+  'samme svar igjen endrer ingenting');
+reset role;
+select t_eq((select data->>'name' || '|' || (data->>'response') || '|' || actor::text from estate_events where item_id = 'b7000000-0000-0000-0000-0000000000e1' and kind = 'proxy_response'),
+  'Cleo|want|b7000000-0000-0000-0000-0000000000d1', 'svaret logges med personen og hvem som registrerte det (én gang)');
+
+select t_as('ada25@test.no'); set role authenticated;
+do $$ begin
+  perform set_heir_response('b7000000-0000-0000-0000-0000000000e1', 'b7000000-0000-0000-0000-0000000000f2', 'pass');
+  raise exception 'FAIL: admin svarte for en som er med i boet';
+exception when sqlstate '22023' then raise notice 'OK   administrator kan ikke svare for en som er med i boet';
+end $$;
+select t_eq((set_heir_response('b7000000-0000-0000-0000-0000000000e1', 'b7000000-0000-0000-0000-0000000000f4', 'pass', 'Ingen grunn'))->>'changed', 'true', 'administrator registrerer «nei takk» for Dag');
+select t_eq((select coalesce(reason, 'ingen') from heir_responses where heir_id = 'b7000000-0000-0000-0000-0000000000f4' and item_id = 'b7000000-0000-0000-0000-0000000000e1'), 'ingen', '«nei takk» lagres uten begrunnelse');
+insert into interests (item_id, user_id) values ('b7000000-0000-0000-0000-0000000000e1', 'b7000000-0000-0000-0000-0000000000a1');
+reset role;
+select t_as('ben25@test.no'); set role authenticated;
+insert into item_passes (item_id, user_id) values ('b7000000-0000-0000-0000-0000000000e1', 'b7000000-0000-0000-0000-0000000000b1');
+reset role;
+select t_eq(public.item_pending_members('b7000000-0000-0000-0000-0000000000e1'), '{}'::uuid[], 'R1 er avklart for medlemmene');
+select t_eq(public.item_heirs_without_response('b7000000-0000-0000-0000-0000000000e1'), '{}'::uuid[], 'med svar for Cleo og Dag gir R1 ikke lenger varselet «utenfor boet»');
+select t_eq(public.item_wanting_heirs('b7000000-0000-0000-0000-0000000000e1'),
+  array['b7000000-0000-0000-0000-0000000000f1', 'b7000000-0000-0000-0000-0000000000f3']::uuid[], 'Ada (eget ønske) og Cleo (registrert) ønsker R1');
+
+-- Loddtrekningen tar med Cleo, og tildelingen etter trekningen trenger ingen bekreftelse
+select t_as('ada25@test.no'); set role authenticated;
+create temp table b25 (k text primary key, v text);
+insert into b25 values ('draw', (draw_lot('b7000000-0000-0000-0000-0000000000e1'))::text);
+select t_eq((select (v::jsonb->'candidate_heirs')::text from b25 where k = 'draw'),
+  '["b7000000-0000-0000-0000-0000000000f1", "b7000000-0000-0000-0000-0000000000f3"]', 'loddtrekningen er mellom Ada og Cleo');
+select t_eq((assign_items('b7000000-0000-0000-0000-000000000001',
+  jsonb_build_array(jsonb_build_object('item_id', 'b7000000-0000-0000-0000-0000000000e1', 'heir_id', (select v::jsonb->>'winner_heir' from b25 where k = 'draw'))), 'lottery'))->>'assigned',
+  '1', 'vinneren tildeles uten «Vi har snakket med …», fordi alle på listen har svart');
+select t_eq((select coalesce(data->'warnings', '[]'::jsonb)::text from estate_events where item_id = 'b7000000-0000-0000-0000-0000000000e1' and kind = 'assigned'), '[]', 'tildelingen logges uten varsler');
+do $$ begin
+  perform set_heir_response('b7000000-0000-0000-0000-0000000000e1', 'b7000000-0000-0000-0000-0000000000f3', 'pass');
+  raise exception 'FAIL: svar på tildelt gjenstand';
+exception when sqlstate '22023' then raise notice 'OK   svar kan ikke registreres på en tildelt gjenstand';
+end $$;
+
+-- «Bare én ønsker»: Cleo er den eneste som vil ha R2
+select t_eq((set_heir_response('b7000000-0000-0000-0000-0000000000e2', 'b7000000-0000-0000-0000-0000000000f3', 'want'))->>'changed', 'true', 'administrator registrerer «vil ha» for Cleo');
+do $$ begin perform set_heir_response('b7000000-0000-0000-0000-0000000000e2', 'b7000000-0000-0000-0000-0000000000f4', 'pass'); end $$;
+insert into item_passes (item_id, user_id) values ('b7000000-0000-0000-0000-0000000000e2', 'b7000000-0000-0000-0000-0000000000a1');
+reset role;
+select t_as('ben25@test.no'); set role authenticated;
+insert into item_passes (item_id, user_id) values ('b7000000-0000-0000-0000-0000000000e2', 'b7000000-0000-0000-0000-0000000000b1');
+reset role;
+select t_as('ada25@test.no'); set role authenticated;
+select t_eq((assign_items('b7000000-0000-0000-0000-000000000001',
+  '[{"item_id":"b7000000-0000-0000-0000-0000000000e2","heir_id":"b7000000-0000-0000-0000-0000000000f2"}]'::jsonb, 'single'))->>'assigned', '0',
+  '«bare én ønsker» tildeler ikke til en annen enn den som ønsker');
+select t_eq((assign_items('b7000000-0000-0000-0000-000000000001',
+  '[{"item_id":"b7000000-0000-0000-0000-0000000000e2","heir_id":"b7000000-0000-0000-0000-0000000000f3"}]'::jsonb, 'single'))->>'assigned', '1',
+  '«bare én ønsker» tildeler til Cleo, som har et registrert ønske, uten bekreftelse');
+
+-- Et registrert ønske stopper «Ingen vil ha» og gir varselet «andre ønsker den» ved manuell tildeling
+do $$ begin perform set_heir_response('b7000000-0000-0000-0000-0000000000e3', 'b7000000-0000-0000-0000-0000000000f3', 'want'); end $$;
+do $$ begin perform set_heir_response('b7000000-0000-0000-0000-0000000000e3', 'b7000000-0000-0000-0000-0000000000f4', 'pass'); end $$;
+insert into item_passes (item_id, user_id) values ('b7000000-0000-0000-0000-0000000000e3', 'b7000000-0000-0000-0000-0000000000a1');
+reset role;
+select t_as('ben25@test.no'); set role authenticated;
+insert into item_passes (item_id, user_id) values ('b7000000-0000-0000-0000-0000000000e3', 'b7000000-0000-0000-0000-0000000000b1');
+do $$ begin
+  perform set_heir_response('b7000000-0000-0000-0000-0000000000e3', 'b7000000-0000-0000-0000-0000000000f3', null);
+  raise exception 'FAIL: vanlig medlem fjernet svaret';
+exception when insufficient_privilege then raise notice 'OK   et vanlig medlem kan ikke fjerne et svar registrert for en annen';
+end $$;
+reset role;
+select t_as('ada25@test.no'); set role authenticated;
+do $$ begin
+  perform set_dispositions('b7000000-0000-0000-0000-000000000001', '[{"item_id":"b7000000-0000-0000-0000-0000000000e3","disposition":"sell"}]'::jsonb);
+  raise exception 'FAIL: disponering selv om Cleo ønsker den';
+exception when sqlstate '22023' then raise notice 'OK   «Ingen vil ha» avvises når noen har et registrert ønske';
+end $$;
+do $$ begin
+  perform assign_items('b7000000-0000-0000-0000-000000000001', '[{"item_id":"b7000000-0000-0000-0000-0000000000e3","heir_id":"b7000000-0000-0000-0000-0000000000f2"}]'::jsonb, 'manual');
+  raise exception 'FAIL: manuell tildeling uten bekreftelse';
+exception when sqlstate '22023' then
+  if sqlerrm like '%others_want%' then raise notice 'OK   manuell tildeling når Cleo ønsker den, krever bekreftelse (others_want)';
+  else raise exception 'FAIL: feil varsel: %', sqlerrm; end if;
+end $$;
+select t_eq((set_heir_response('b7000000-0000-0000-0000-0000000000e3', 'b7000000-0000-0000-0000-0000000000f3', null))->>'changed', 'true', 'administrator fjerner svaret');
+reset role;
+select t_eq(public.item_heirs_without_response('b7000000-0000-0000-0000-0000000000e3'), array['b7000000-0000-0000-0000-0000000000f3']::uuid[], 'uten svar gir Cleo igjen varselet «utenfor boet»');
+select t_as('ada25@test.no'); set role authenticated;
+select t_eq((select data->>'response' is null and data->>'previous' = 'want' from estate_events where item_id = 'b7000000-0000-0000-0000-0000000000e3' and kind = 'proxy_response' order by id desc limit 1), true, 'fjerningen logges med forrige svar');
+
+-- Når Cleo blir med i boet, gjelder svarene fortsatt; hen kan fjerne dem eller svare selv
+do $$ begin perform set_heir_response('b7000000-0000-0000-0000-0000000000e4', 'b7000000-0000-0000-0000-0000000000f3', 'want', 'Mors vase'); end $$;
+do $$ begin perform set_heir_response('b7000000-0000-0000-0000-0000000000e5', 'b7000000-0000-0000-0000-0000000000f3', 'pass'); end $$;
+do $$ begin perform set_heir_response('b7000000-0000-0000-0000-0000000000e6', 'b7000000-0000-0000-0000-0000000000f3', 'pass'); end $$;
+insert into item_passes (item_id, user_id) select ('b7000000-0000-0000-0000-0000000000e' || n)::uuid, 'b7000000-0000-0000-0000-0000000000a1' from generate_series(4, 6) n;
+reset role;
+select t_as(null);
+insert into auth.users (id, email) values ('b7000000-0000-0000-0000-0000000000c1', 'cleo25@test.no');
+insert into profiles (user_id, display_name, email) values ('b7000000-0000-0000-0000-0000000000c1', 'Cleo', 'cleo25@test.no');
+insert into estate_members (estate_id, user_id, role) values ('b7000000-0000-0000-0000-000000000001', 'b7000000-0000-0000-0000-0000000000c1', 'member');
+update heirs set user_id = 'b7000000-0000-0000-0000-0000000000c1' where id = 'b7000000-0000-0000-0000-0000000000f3';
+insert into item_passes (item_id, user_id) select ('b7000000-0000-0000-0000-0000000000e' || n)::uuid, 'b7000000-0000-0000-0000-0000000000b1' from generate_series(4, 6) n;
+select t_eq(public.item_pending_members('b7000000-0000-0000-0000-0000000000e4'), '{}'::uuid[], 'etter at Cleo ble med, teller svaret som var registrert for hen');
+select t_eq(public.item_wanting_heirs('b7000000-0000-0000-0000-0000000000e4'), array['b7000000-0000-0000-0000-0000000000f3']::uuid[], 'og det registrerte ønsket gjelder fortsatt');
+select t_as('ada25@test.no'); set role authenticated;
+do $$ begin
+  perform set_heir_response('b7000000-0000-0000-0000-0000000000e4', 'b7000000-0000-0000-0000-0000000000f3', 'pass');
+  raise exception 'FAIL: admin endret svaret for en som nå er med';
+exception when sqlstate '22023' then raise notice 'OK   etter at personen er med, kan ingen registrere nye svar for hen';
+end $$;
+reset role;
+select t_as('cleo25@test.no'); set role authenticated;
+select t_eq((set_heir_response('b7000000-0000-0000-0000-0000000000e5', 'b7000000-0000-0000-0000-0000000000f3', null))->>'changed', 'true', 'Cleo fjerner selv et svar som var registrert for hen');
+insert into interests (item_id, user_id) values ('b7000000-0000-0000-0000-0000000000e6', 'b7000000-0000-0000-0000-0000000000c1');
+reset role;
+select t_eq(public.item_pending_members('b7000000-0000-0000-0000-0000000000e5'), array['b7000000-0000-0000-0000-0000000000c1']::uuid[], 'og har da ikke svart på den gjenstanden');
+select t_eq((select count(*)::int from heir_responses where item_id = 'b7000000-0000-0000-0000-0000000000e6'), 0, 'når Cleo svarer selv, fjernes svaret som var registrert for hen');
+select t_eq((select (data->>'replaced_by_own') from estate_events where item_id = 'b7000000-0000-0000-0000-0000000000e6' and kind = 'proxy_response' order by id desc limit 1), 'true', 'og det logges at eget svar erstattet det');
+
+select t_eq(has_function_privilege('anon', 'public.set_heir_response(uuid, uuid, text, text)', 'EXECUTE'), false, 'anon kan ikke kalle set_heir_response');
+select t_eq(has_function_privilege('authenticated', 'public.set_heir_response(uuid, uuid, text, text)', 'EXECUTE'), true, 'innloggede kan kalle set_heir_response');
+select t_eq(has_function_privilege('authenticated', 'public.item_wanting_heirs(uuid)', 'EXECUTE'), false, 'innloggede kan ikke kalle item_wanting_heirs');
+select t_as('mona.demo@heirsplit.no'); set role authenticated;
+do $$ begin
+  perform set_heir_response('face0010-0000-0000-0000-000000000010', (select id from heirs where estate_id = 'deed0001-0000-0000-0000-000000000001' limit 1), 'want');
+  raise exception 'FAIL: demo registrerte svar for andre';
+exception when insufficient_privilege then raise notice 'OK   demokontoen kan ikke registrere svar for andre';
+end $$;
+reset role;
+select t_as(null);

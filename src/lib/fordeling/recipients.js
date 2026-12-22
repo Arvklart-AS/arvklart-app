@@ -6,8 +6,10 @@
 // når hen står på listen som mottaker. Personer uten konto kan også få gjenstander.
 //
 // Tildelinger peker på personen (items.assigned_heir_id), ikke på kontoen. Ønsker og «nei takk» er
-// registrert av kontoer (interests.user_id), og kobles til personen via heirs.user_id.
+// registrert av kontoer (interests.user_id), og kobles til personen via heirs.user_id. Svar som er registrert for en
+// person uten konto (src/lib/bo/heirResponses.js), har heir_id.
 import { ADVISOR_RELATIONSHIPS } from '../bo/estateProgress.js'
+import { personOfWish } from '../bo/heirResponses.js'
 
 // Standard før familien har valgt: alle unntatt bobestyrer, advokat og rådgiver (som i databasen)
 export const receivesItems = h => (h?.receives_items ?? !ADVISOR_RELATIONSHIPS.includes(h?.relationship)) === true
@@ -31,9 +33,9 @@ export const recipientIdOf = (item, heirs = []) => recipientOf(item, heirs)?.id 
 // Personen (mottaker) som er koblet til kontoen, eller null
 export const personOfUser = (userId, people = []) => (userId ? people.find(p => p.user_id === userId) || null : null)
 
-// Mottakerne blant dem som ønsker gjenstanden
+// Mottakerne blant dem som ønsker gjenstanden (eget ønske via kontoen, eller registrert for personen)
 export const interestedPeople = (item, people = []) =>
-  (item?.interests || []).map(x => personOfUser(x.user_id, people)).filter(Boolean)
+  (item?.interests || []).map(x => personOfWish(x, people)).filter(Boolean)
     .filter((p, i, a) => a.findIndex(q => q.id === p.id) === i)
 
 // Tildelt, men uten bekreftet person på listen: eldre tildeling som ikke kunne kobles, eller tildeling der

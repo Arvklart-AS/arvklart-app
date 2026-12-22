@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { L } from '../../lib/oversettelse/lang'
 import { removeInterest } from '../../lib/supabase'
 import { addInterestClearingPass } from '../../lib/bo/decisions'
+import { setHeirResponse } from '../../lib/bo/heirResponsesApi'
 import ItemThumb from '../felles/ItemThumb'
 import { Ini } from '../felles/Steps'
 
@@ -21,9 +22,11 @@ export default function TalkFirstList({ items, allItems = [], nameOf, myUserId, 
   const withdrawn = w0 ?? own
   const setWithdrawn = sw0 ?? setOwn
 
-  const withdraw = async (item, reason) => {
+  // Et ønske som ble registrert for meg før jeg ble med (heirResponses.js), fjernes med set_heir_response
+  const withdraw = async (item, mine) => {
+    const reason = mine?.reason
     setBusy(true)
-    const { error } = await removeInterest(item.id, myUserId)
+    const { error } = mine?.proxy ? await setHeirResponse(item.id, mine.heir_id, null) : await removeInterest(item.id, myUserId)
     setBusy(false)
     if (error) { onToast(L('Kunne ikke trekke ønsket. Prøv igjen.', 'Could not withdraw your wish. Please try again.'), 'error'); return }
     setWithdrawn(w => ({ ...w, [item.id]: reason || '' }))
@@ -59,17 +62,22 @@ export default function TalkFirstList({ items, allItems = [], nameOf, myUserId, 
               <div>
                 <h3 id={`ctd-${item.id}`}><Link to={`/estate/${estateId}/item/${item.id}`}>{item.title}</Link></h3>
                 <p className="a-ctdm">{[meta?.(item), L(`ønskes av ${n}`, `wanted by ${n}`)].filter(Boolean).join(' · ')}</p>
-                {(item.interests || []).map(x => (
-                  <p key={x.user_id} className="a-quote">
-                    <Ini name={nameOf(x.user_id)} index={indexOf(x.user_id)} />
-                    <b>{x.user_id === myUserId ? L('Du', 'You') : firstName(nameOf(x.user_id))}</b>{' '}
-                    {x.reason ? `«${x.reason}»` : <i>{L('Ingen begrunnelse ennå', 'No reason yet')}</i>}
-                  </p>
-                ))}
+                {(item.interests || []).map(x => {
+                  // Registrert for en person uten konto: navnet står på ønsket, og det står hvem som registrerte det
+                  const name = x.proxy ? x.profiles?.display_name || '' : nameOf(x.user_id)
+                  return (
+                    <p key={x.id || x.user_id} className="a-quote">
+                      <Ini name={name} index={indexOf(x.user_id)} />
+                      <b>{x.user_id === myUserId ? L('Du', 'You') : firstName(name)}</b>{' '}
+                      {x.reason ? `«${x.reason}»` : <i>{L('Ingen begrunnelse ennå', 'No reason yet')}</i>}
+                      {x.proxy && <span className="a-muted"> ({x.registered_by === myUserId ? L('registrert av deg', 'registered by you') : L(`registrert av ${firstName(nameOf(x.registered_by))}`, `registered by ${firstName(nameOf(x.registered_by))}`)})</span>}
+                    </p>
+                  )
+                })}
               </div>
               <div className="a-res">
                 {res?.(item)}
-                {mine && <button type="button" className="a-linkbtn" onClick={() => withdraw(item, mine.reason)} disabled={busy}>{L('Trekk ønsket mitt', 'Withdraw my wish')}</button>}
+                {mine && <button type="button" className="a-linkbtn" onClick={() => withdraw(item, mine)} disabled={busy}>{L('Trekk ønsket mitt', 'Withdraw my wish')}</button>}
                 {withdrawn[item.id] !== undefined && !mine && <button type="button" className="a-linkbtn" onClick={() => undo(item.id)} disabled={busy}>{L('Angre: legg inn ønsket igjen', 'Undo: add my wish again')}</button>}
                 <Link className="a-linkbtn" to={`/estate/${estateId}/item/${item.id}#kommentarer`}>{L('Skriv til de andre', 'Write to the others')}</Link>
               </div>

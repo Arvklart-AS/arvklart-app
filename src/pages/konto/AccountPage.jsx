@@ -46,8 +46,12 @@ export default function AccountPage({ session, onToast }) {
       const [profile, estates, interests, passes, comments, items, documents, feedback, votes, tasks, allGifts, allClaims] = results.map(r => r.data)
       const gifts = (allGifts || []).filter(g => g.created_by === uid || g.updated_by === uid || g.heirs?.user_id === uid)
       const claims = (allClaims || []).filter(c => [c.created_by, c.proposed_by, c.decided_by].includes(uid) || c.heirs?.user_id === uid)
+      // Svar registrert av brukeren for andre, eller for arvingen kontoen er koblet til (20261225120000). Hentes for seg:
+      // finnes ikke tabellen ennå, mangler bare denne delen, og eksporten virker som før.
+      const { data: allResponses } = await supabase.from('heir_responses').select('response, reason, created_at, registered_by, items(title), estates(name), heirs(name, user_id)')
+      const responses = (allResponses || []).filter(r => r.registered_by === uid || r.heirs?.user_id === uid)
       const { buildDataExportPdf } = await import('../../lib/personvern/dataExportPdf')
-      buildDataExportPdf({ email: session.user.email, userId: uid, profile, estates, interests, passes, comments, items, documents, feedback, votes, tasks, gifts, claims }).save(L('mine-data-arvklart.pdf', 'my-data-arvklart.pdf'))
+      buildDataExportPdf({ email: session.user.email, userId: uid, profile, estates, interests, passes, comments, items, documents, feedback, votes, tasks, gifts, claims, responses }).save(L('mine-data-arvklart.pdf', 'my-data-arvklart.pdf'))
       onToast(L('Data lastet ned', 'Data downloaded'))
     } catch (e) {
       console.error('Eksport feilet:', e)
