@@ -26,6 +26,8 @@ import { recipientsOf, recipientOf, isUnconfirmedAssignment, recipientsWithoutAc
 import { pendingMembersFor } from '../../../lib/bo/estateProgress'
 import { isBequeathed, bequestText } from '../../../lib/fordeling/bequest'
 import BequestPanel from '../../../components/fordeling/BequestPanel'
+import OwnershipPanel from '../../../components/fordeling/OwnershipPanel'
+import { hasClaim, isNotEstate } from '../../../lib/fordeling/ownership'
 
 const firstName = name => String(name || '').trim().split(/\s+/)[0] || L('Ukjent', 'Unknown')
 const Check = () => <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" strokeWidth="2" /></svg>
@@ -77,7 +79,7 @@ export default function ItemDetailPage({ session, onToast, isDemo }) {
       getEstateMembers(id),
       supabase.from('estate_members').select('role').eq('estate_id', id).eq('user_id', userId).single(),
       getPasses([itemId]),
-      supabase.from('heirs').select('id, name, email, relationship, user_id, receives_items').eq('estate_id', id).order('created_at'),
+      supabase.from('heirs').select('id, name, email, relationship, user_id, receives_items, must_approve').eq('estate_id', id).order('created_at'),
     ])
     setHeirs(hs || [])
     setItem(it)
@@ -112,12 +114,14 @@ export default function ItemDetailPage({ session, onToast, isDemo }) {
   const isAssigned = item.status === 'assigned'
   // Testamentert: står utenfor fordelingen (ingen svar, tildeling eller metoder; bequest.js)
   const bequeathed = isBequeathed(item)
-  const outOfPlay = isAssigned || bequeathed
+  // Noen gjør krav på den (på vent) eller den hører ikke til boet (ownership.js): fordeles ikke
+  const claimed = hasClaim(item)
+  const outOfPlay = isAssigned || bequeathed || claimed
   const contested = !outOfPlay && (item.interests?.length || 0) > 1
   const isAdmin = myRole === 'admin'
   const canEdit = !isDemo
   // Den som la inn gjenstanden kan slette den bare før den er tildelt (håndheves også i databasen)
-  const canDelete = !isDemo && !bequeathed && (isAdmin || (item.added_by === userId && !item.assigned_to && !isAssigned))
+  const canDelete = !isDemo && !bequeathed && !claimed && (isAdmin || (item.added_by === userId && !item.assigned_to && !isAssigned))
   // AI-ens identifikasjon kan rettes av administrator og den som la inn gjenstanden (håndheves i guard_item_update)
   const canCorrect = !isDemo && (isAdmin || item.added_by === userId)
   const hasVoted = (item.value_voter_ids || []).includes(userId)
@@ -345,6 +349,11 @@ export default function ItemDetailPage({ session, onToast, isDemo }) {
               <div className="a-aband nei">
                 <span>{bequestText(item, heirs)}</span>
               </div>
+            ) : claimed ? (
+              <div className="a-aband nei">
+                <span>{isNotEstate(item) ? L('Hører ikke til boet', 'Not part of the estate') : L('På vent: noen gjør krav på den', 'On hold: someone claims it')}</span>
+                <a href="#eierskap">{L('Se hvorfor', 'See why')}</a>
+              </div>
             ) : myInterest ? (
               <div className="a-aband">
                 <span><Check />{L('Du vil ha denne', 'You want this')}</span>
@@ -384,7 +393,8 @@ export default function ItemDetailPage({ session, onToast, isDemo }) {
         </section>
       )}
 
-      <BequestPanel item={item} heirs={heirs} canEdit={isAdmin && !isDemo} onChanged={load} onToast={onToast} />
+      <BequestPanel item={item} heirs={heirs} canEdit={isAdmin && !isDemo && !claimed} onChanged={load} onToast={onToast} />
+      <OwnershipPanel item={item} heirs={heirs} members={members} userId={userId} isAdmin={isAdmin} isDemo={isDemo} onChanged={load} onToast={onToast} />
 
       <section className="a-isec" aria-labelledby="hvem-vil-ha">
         <div className="a-eyerow">
@@ -443,6 +453,9 @@ export default function ItemDetailPage({ session, onToast, isDemo }) {
         )}
         {bequeathed && item.interests?.length > 0 && (
           <p className="a-note">{L('Ønskene står, men gjelder ikke så lenge gjenstanden er registrert som testamentert.', 'The wishes remain, but do not apply while the item is registered as left by will.')}</p>
+        )}
+        {claimed && item.interests?.length > 0 && (
+          <p className="a-note">{L('Ønskene står, men gjelder ikke mens noen gjør krav på gjenstanden eller den ikke hører til boet.', 'The wishes remain, but do not apply while someone claims the item or it is not part of the estate.')}</p>
         )}
         {withdrawn && !outOfPlay && (
           <div className="a-wdone" role="status">

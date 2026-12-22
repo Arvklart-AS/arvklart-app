@@ -13,6 +13,7 @@ export const methodLabel = m => ({
   lottery: L('etter loddtrekning', 'after drawing lots'),
   snake: L('i runder', 'in rounds'),
   equal: L('etter jevn verdifordeling', 'by equal value'),
+  spouse_right: L('ektefellen overtar etter arveloven §§ 113–114', 'the spouse takes it over under the Inheritance Act sections 113–114'),
 }[m] || '')
 
 export function makeNameOf(members = []) {
@@ -84,6 +85,26 @@ export function eventText(e, nameOf) {
     case 'gift_added': return L(`${who} registrerte en tidligere gave til ${d.name}: ${d.description}`, `${who} registered an earlier gift to ${d.name}: ${d.description}`)
     case 'gift_changed': return L(`${who} endret en tidligere gave til ${d.name}: ${d.description}`, `${who} changed an earlier gift to ${d.name}: ${d.description}`)
     case 'gift_removed': return L(`${who} fjernet en tidligere gave til ${d.previous?.name || L('en person', 'a person')}: ${d.previous?.description || ''}`, `${who} removed an earlier gift to ${d.previous?.name || 'a person'}: ${d.previous?.description || ''}`)
+    // Krav på eierskap (20261223120000): d.name er den som gjør krav, d.outside at hen ikke står på listen
+    // Ektefellens rett (20261224120000): d.kind === 'spouse_right'
+    case 'claim_added': if (d.kind === 'spouse_right') return L(`${who} registrerte at ${d.name} (ektefelle) vil overta gjenstanden etter arveloven §§ 113–114: «${d.reason}». Den står på vent.`,
+      `${who} registered that ${d.name} (spouse) wants to take over the item under the Inheritance Act sections 113–114: «${d.reason}». It is on hold.`)
+      return L(`${who} registrerte at ${d.name}${d.outside ? ' (står ikke på listen)' : ''} gjør krav på gjenstanden: «${d.reason}». Den står på vent.`,
+      `${who} registered that ${d.name}${d.outside ? ' (not on the list)' : ''} claims the item: «${d.reason}». It is on hold.`)
+    case 'claim_outcome_proposed': if (d.kind === 'spouse_right') return d.outcome === 'accepted'
+      ? L(`${who} foreslo at ${d.name} (ektefelle) overtar gjenstanden`, `${who} proposed that ${d.name} (spouse) takes over the item`)
+      : L(`${who} foreslo at ${d.name} (ektefelle) ikke overtar gjenstanden: den fordeles som før`, `${who} proposed that ${d.name} (spouse) does not take over the item: it is distributed as before`)
+      return d.outcome === 'accepted'
+      ? L(`${who} foreslo at kravet fra ${d.name} godtas: gjenstanden hører ikke til boet`, `${who} proposed accepting the claim from ${d.name}: the item is not part of the estate`)
+      : L(`${who} foreslo at kravet fra ${d.name} avvises: gjenstanden fordeles som før`, `${who} proposed rejecting the claim from ${d.name}: the item is distributed as before`)
+    case 'claim_confirmed': if (d.kind === 'spouse_right') return d.outcome === 'accepted'
+      ? L(`${who} bekreftet at ${d.name} (ektefelle) overtar gjenstanden`, `${who} confirmed that ${d.name} (spouse) takes over the item`)
+      : L(`${who} bekreftet at ${d.name} (ektefelle) ikke overtar gjenstanden: den fordeles som før`, `${who} confirmed that ${d.name} (spouse) does not take over the item: it is distributed as before`)
+      return d.outcome === 'accepted'
+      ? L(`${who} bekreftet at kravet fra ${d.name} godtas: gjenstanden hører ikke til boet`, `${who} confirmed accepting the claim from ${d.name}: the item is not part of the estate`)
+      : L(`${who} bekreftet at kravet fra ${d.name} avvises: gjenstanden fordeles som før`, `${who} confirmed rejecting the claim from ${d.name}: the item is distributed as before`)
+    case 'claim_withdrawn': if (d.kind === 'spouse_right') return L(`${who} trakk at ${d.name} (ektefelle) vil overta gjenstanden. Den fordeles som før.`, `${who} withdrew that ${d.name} (spouse) wants to take over the item. It is distributed as before.`)
+      return L(`${who} trakk kravet fra ${d.name}. Gjenstanden fordeles som før.`, `${who} withdrew the claim from ${d.name}. The item is distributed as before.`)
     case 'heir_added': return L(`${who} la ${d.name} til på arvelisten${d.must_approve ? '' : ' (godkjenner ikke)'}`, `${who} added ${d.name} to the list of heirs${d.must_approve ? '' : ' (does not approve)'}`)
     case 'heir_removed': return L(`${who} fjernet ${d.name} fra arvelisten`, `${who} removed ${d.name} from the list of heirs`)
     case 'heir_changed': return L(`${who} endret ${d.name} på arvelisten`, `${who} changed ${d.name} on the list of heirs`)

@@ -10,11 +10,14 @@ import { recipientsOf, recipientOf, recipientsWithoutAccount } from './recipient
 import { pendingMembersFor } from '../bo/estateProgress.js'
 import { inPlay, isBequeathed, bequestRecipient } from './bequest.js'
 import { giftsByHeir } from './priorGifts.js'
+import { isDisputed, isNotEstate, activeClaim, claimant } from './ownership.js'
 
 // passes («nei takk») skiller «alle har sagt nei takk» fra «ikke alle har svart». Uten passes (øyeblikksbildet av et
 // forslag lagrer dem ikke) regnes en gjenstand uten ønsker som ubesvart: manglende svar er aldri «nei takk».
 // priorGifts (tidligere gaver, priorGifts.js) står for seg per person og endrer aldri summene eller avviket.
-export function summarizeDistribution({ items = [], members = [], heirs = [], estate = null, passes = null, priorGifts = [] }) {
+// claims (krav på eierskap, ownership.js): gjenstander noen gjør krav på, står på vent og er ikke avklart;
+// gjenstander som ikke hører til boet, står for seg. Ingen av dem regnes med i summene.
+export function summarizeDistribution({ items = [], members = [], heirs = [], estate = null, passes = null, priorGifts = [], claims = [] }) {
   // Per person på listen som kan få gjenstander (også uten konto). Brukerrollen teller ikke: en administrator
   // vises bare når hen står på listen. Fra eldre data kan en tildeling peke på en konto uten person på
   // listen; den vises da under kontonavnet, så ingenting forsvinner.
@@ -57,6 +60,15 @@ export function summarizeDistribution({ items = [], members = [], heirs = [], es
     const r = bequestRecipient(item, heirs)
     return { item, name: r.name, outside: r.outside, note: item.bequest_note || null }
   })
+  // Krav på eierskap: på vent (ikke avklart) eller hører ikke til boet (avklart, fordeles ikke)
+  const claimRow = item => {
+    const c = activeClaim(item, claims)
+    const who = claimant(c, heirs)
+    return { item, name: who?.name || L('ukjent', 'unknown'), outside: !!who?.outside, reason: c?.reason || null,
+      proposed: c?.proposed_outcome || null, spouse: c?.kind === 'spouse_right' }
+  }
+  const disputed = items.filter(i => i.status !== 'assigned' && isDisputed(i)).map(claimRow)
+  const notEstate = items.filter(i => i.status !== 'assigned' && isNotEstate(i)).map(claimRow)
   const open = items.filter(inPlay)
   const unwanted = open.filter(i => !i.interests?.length)
   const byDisp = d => unwanted.filter(i => (i.disposition || null) === d)
@@ -76,8 +88,10 @@ export function summarizeDistribution({ items = [], members = [], heirs = [], es
     withoutAccount, // mottakere som ikke er med i boet og ikke har kunnet svare
     pending, // ønsket av noen, men ikke tildelt ennå
     bequeathed, // [{ item, name, outside, note }]: testamentert, fordeles ikke og regnes ikke med i summene
+    disputed, // [{ item, name, outside, reason, proposed }]: noen gjør krav på den, står på vent
+    notEstate, // [{ item, name, outside, reason }]: hører ikke til boet ifølge familien, regnes ikke med
     priorGifts: giftsByHeir(priorGifts, heirs), // [{ heir_id, name, gifts }]: opplysninger, trekkes aldri fra
-    complete: pending.length === 0 && noDecision.length === 0,
+    complete: pending.length === 0 && noDecision.length === 0 && disputed.length === 0,
     hasRecipients: people.length > 0,
     itemCount: items.length,
   }
@@ -137,6 +151,7 @@ const METHOD_TEXT = {
   lottery: () => L('loddtrekning', 'lottery'),
   snake: () => L('vekslende runder', 'alternating rounds'),
   equal: () => L('jevn verdifordeling', 'even value split'),
+  spouse_right: () => L('ektefellen overtok den (arveloven §§ 113–114, bekreftet av en annen beslutningstaker)', 'the spouse took it over (Inheritance Act sections 113–114, confirmed by another decision-maker)'),
 }
 
 // «loddtrekning, trukket 3 ganger» – eller null når loggen ikke sier noe (eldre tildelinger)

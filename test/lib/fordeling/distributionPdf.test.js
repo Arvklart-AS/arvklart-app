@@ -87,6 +87,20 @@ test('testamenterte gjenstander: egen del med mottaker og merknad, og forbeholde
   assert.doesNotMatch(without, /Testamenterte gjenstander/)
 })
 
+test('krav på eierskap: egen del med på vent og hører ikke til boet, begrunnelse og forbeholdet', () => {
+  const list = [...items,
+    { id: 'v', title: 'Lommeur', status: 'active', ownership_status: 'disputed', interests: [] },
+    { id: 'n', title: 'Speil', status: 'active', ownership_status: 'not_estate', interests: [] }]
+  const claims = [{ id: 'c1', item_id: 'v', claimant_heir_id: 'L', reason: 'Mor ga meg det', status: 'open', proposed_outcome: 'accepted' },
+    { id: 'c2', item_id: 'n', claimant_name: 'Naboen', reason: 'Lånt', status: 'accepted' }]
+  const pdf = textOf(buildDistributionPdf({ estateName: 'Testbo', summary: summarizeDistribution({ items: list, members, heirs, claims }), kind: 'draft' }))
+  for (const s of ['Krav på eierskap', 'På vent, ikke avklart', 'Lommeur', 'Mor ga meg det', 'Foreslått, ikke bekreftet', 'Hører ikke til boet', 'Speil', 'vurderer ikke hvem som eier'])
+    assert.ok(pdf.includes(s), `mangler «${s}»`)
+  assert.match(pdf, /Naboen \\\(står ikke på listen\\\)/)
+  const without = textOf(buildDistributionPdf({ estateName: 'Testbo', summary: summarizeDistribution({ items, members, heirs }), kind: 'draft' }))
+  assert.ok(!without.includes('Krav på eierskap'))
+})
+
 test('tidligere gaver: egen del per person med detaljer, merknad og forbeholdet', () => {
   const gifts = [{ id: 'g1', heir_id: 'L', description: 'Penger til bolig', given_year: 2015, value_then: null, advance: 'oral', note: 'Brev fra mor' }]
   const pdf = textOf(buildDistributionPdf({ estateName: 'Testbo', summary: summarizeDistribution({ items, members, heirs, priorGifts: gifts }), kind: 'draft' }))

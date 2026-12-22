@@ -56,6 +56,15 @@ test('testament registrert, endret og fjernet', () => {
   assert.equal(eventText({ kind: 'bequest_set', actor: 'a', data: { name: 'Lars', outside: false, previous: null } }, nameOf), 'Kari registrerte at gjenstanden er testamentert til Lars')
   assert.equal(eventText({ kind: 'bequest_set', actor: 'a', data: { name: 'Kirkens Bymisjon', outside: true, previous: { heir_id: 'x' } } }, nameOf), 'Kari endret testamentet: gjenstanden er testamentert til Kirkens Bymisjon (står ikke på listen)')
   assert.equal(eventText({ kind: 'bequest_cleared', actor: 'b', data: {} }, nameOf), 'Lars fjernet merket om at gjenstanden er testamentert')
+  // Krav på eierskap (20261223120000)
+  assert.equal(eventText({ kind: 'claim_added', actor: 'a', data: { name: 'Naboen', outside: true, reason: 'Lånt' } }, nameOf), 'Kari registrerte at Naboen (står ikke på listen) gjør krav på gjenstanden: «Lånt». Den står på vent.')
+  assert.equal(eventText({ kind: 'claim_outcome_proposed', actor: 'a', data: { name: 'Lars', outcome: 'accepted' } }, nameOf), 'Kari foreslo at kravet fra Lars godtas: gjenstanden hører ikke til boet')
+  assert.equal(eventText({ kind: 'claim_confirmed', actor: 'b', data: { name: 'Lars', outcome: 'rejected' } }, nameOf), 'Lars bekreftet at kravet fra Lars avvises: gjenstanden fordeles som før')
+  assert.equal(eventText({ kind: 'claim_withdrawn', actor: 'b', data: { name: 'Lars' } }, nameOf), 'Lars trakk kravet fra Lars. Gjenstanden fordeles som før.')
+  // Ektefellens rett (20261224120000)
+  assert.equal(eventText({ kind: 'claim_added', actor: 'a', data: { name: 'Siv', kind: 'spouse_right', reason: 'Innbo' } }, nameOf), 'Kari registrerte at Siv (ektefelle) vil overta gjenstanden etter arveloven §§ 113–114: «Innbo». Den står på vent.')
+  assert.equal(eventText({ kind: 'claim_confirmed', actor: 'b', data: { name: 'Siv', kind: 'spouse_right', outcome: 'accepted' } }, nameOf), 'Lars bekreftet at Siv (ektefelle) overtar gjenstanden')
+  assert.equal(eventText({ kind: 'assigned', actor: 'b', data: { name: 'Siv', method: 'spouse_right' } }, nameOf), 'Lars tildelte gjenstanden til Siv (ektefellen overtar etter arveloven §§ 113–114)')
 })
 
 test('tidligere gave registrert, endret og fjernet', () => {

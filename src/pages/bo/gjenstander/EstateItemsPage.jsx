@@ -11,6 +11,7 @@ import { readReasonDraft, writeReasonDraft, clearReasonDraft } from '../../../li
 import { itemValue } from '../../../lib/fordeling/distribution'
 import { recipientOf } from '../../../lib/fordeling/recipients'
 import { bequestText, inPlay, isBequeathed, isOutOfPlay } from '../../../lib/fordeling/bequest'
+import { hasClaim, isNotEstate } from '../../../lib/fordeling/ownership'
 import { formatNOK, parseNOK } from '../../../lib/oversettelse/format'
 import { removeImages, itemImageUrls } from '../../../lib/bilder/images'
 import { categoryLabel } from '../../../lib/bo/categories'
@@ -141,7 +142,7 @@ export default function EstateItemsPage({ session, onToast, isDemo }) {
   const rememberScroll = () => { try { sessionStorage.setItem(scrollKey, String(window.scrollY)) } catch { /* privat modus */ } }
   const itemLink = item => ({ to: `/estate/${id}/item/${item.id}`, state: { back }, onClick: rememberScroll })
   // Den som la inn gjenstanden kan slette den bare før den er tildelt (håndheves også i databasen)
-  const canDelete = item => !isDemo && !isBequeathed(item) && (isAdmin || (item.added_by === userId && !item.assigned_to && item.status !== 'assigned'))
+  const canDelete = item => !isDemo && !isBequeathed(item) && !hasClaim(item) && (isAdmin || (item.added_by === userId && !item.assigned_to && item.status !== 'assigned'))
   const changed = () => { reload(); refreshEstateStatus(id) }
 
   const answer = async (item, kind) => {
@@ -236,9 +237,10 @@ export default function EstateItemsPage({ session, onToast, isDemo }) {
     const list = [...w.filter(x => x.user_id === userId), ...w.filter(x => x.user_id !== userId)].map(x => nameOf(x.user_id))
     return L(`${names(list)} vil ha`, `${names(list)} ${list.length === 1 && list[0] !== 'You' ? 'wants' : 'want'} it`)
   }
-  // Tildelt eller testamentert: ingen svar å gi
+  // Tildelt, testamentert eller omstridt: ingen svar å gi
   const assignedText = item => {
     if (isBequeathed(item)) return bequestText(item, heirs)
+    if (hasClaim(item)) return isNotEstate(item) ? L('Hører ikke til boet', 'Not part of the estate') : L('På vent: noen gjør krav på den', 'On hold: someone claims it')
     const r = recipientOf(item, heirs)
     return r ? L(`Tildelt ${r.name}`, `Assigned to ${r.name}`) : L('Tildelt', 'Assigned')
   }

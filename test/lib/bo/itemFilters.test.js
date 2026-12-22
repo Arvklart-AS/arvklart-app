@@ -44,9 +44,9 @@ describe('filterItems', () => {
 })
 
 test('filterCounts gir antallet til hvert valg i nedtrekkslisten', () => {
-  assert.deepEqual(filterCounts(items, 'a'), { 'alle': 4, 'venter': 2, 'mine': 2, 'ettertraktede': 1, 'noen-vil-ha': 3, 'ingen-vil-ha': 1, 'tildelt': 1, 'testamentert': 0 })
+  assert.deepEqual(filterCounts(items, 'a'), { 'alle': 4, 'venter': 2, 'mine': 2, 'ettertraktede': 1, 'noen-vil-ha': 3, 'ingen-vil-ha': 1, 'tildelt': 1, 'testamentert': 0, 'eierskap': 0 })
   assert.deepEqual(filterCounts(items, 'a', [{ item_id: 'en', user_id: 'a' }]).venter, 1)
-  assert.equal(ITEM_FILTERS.length, 8)
+  assert.equal(ITEM_FILTERS.length, 9)
 })
 
 test('«Venter på deg»: ikke tildelt, og verken «vil ha» eller «nei takk» fra deg', () => {
@@ -66,4 +66,17 @@ test('en testamentert gjenstand venter ikke på svar og står bare under «Testa
   assert.equal(counts['noen-vil-ha'], filterCounts(items, 'a')['noen-vil-ha'])
   assert.equal(counts['ingen-vil-ha'], filterCounts(items, 'a')['ingen-vil-ha'])
   assert.deepEqual(ids(filterItems(all, { vis: 'testamentert' }, 'a')), ['test', 'legat'])
+})
+
+test('en omstridt gjenstand venter ikke på svar og står under «Eierskap omstridt eller avklart»', () => {
+  const v = { id: 'vent', title: 'Klokke', interests: [{ user_id: 'b' }], ownership_status: 'disputed' }
+  const n = { id: 'ikke-boet', title: 'Speil', interests: [], ownership_status: 'not_estate' }
+  const all = [...items, v, n]
+  const counts = filterCounts(all, 'a')
+  assert.equal(counts.eierskap, 2)
+  assert.equal(counts.venter, filterCounts(items, 'a').venter)
+  assert.equal(counts['noen-vil-ha'], filterCounts(items, 'a')['noen-vil-ha'])
+  assert.equal(counts['ingen-vil-ha'], filterCounts(items, 'a')['ingen-vil-ha'])
+  assert.equal(counts.ettertraktede, filterCounts(items, 'a').ettertraktede)
+  assert.deepEqual(ids(filterItems(all, { vis: 'eierskap' }, 'a')), ['vent', 'ikke-boet'])
 })

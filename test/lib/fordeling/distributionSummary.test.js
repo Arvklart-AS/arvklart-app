@@ -1,7 +1,7 @@
 // Oversikten over fordelingen (src/lib/fordeling/distributionSummary.js): per person på listen, ikke per konto
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { summarizeDistribution, diffText, snapshotInput } from '../../../src/lib/fordeling/distributionSummary.js'
+import { summarizeDistribution, diffText, snapshotInput, assignmentNotes, noteText } from '../../../src/lib/fordeling/distributionSummary.js'
 
 const members = [{ user_id: 'k', profiles: { display_name: 'Kari', email: 'k@x' } }, { user_id: 'l', profiles: { display_name: 'Lars', email: 'l@x' } },
   { user_id: 'adm', profiles: { display_name: 'Admin uten arv', email: 'adm@x' } }]
@@ -121,6 +121,34 @@ test('testamenterte gjenstander står for seg og regnes ikke med i summene eller
   assert.deepEqual(s.pending, [])
   assert.deepEqual(s.unanswered, [])
   assert.equal(s.complete, true)
+})
+
+test('krav på eierskap: på vent er ikke avklart, hører ikke til boet står for seg; ingen av dem i summene', () => {
+  const items = [
+    it('a', { status: 'assigned', assigned_heir_id: 'K', agreed_value: 1000 }),
+    it('v', { title: 'Klokke', ownership_status: 'disputed', agreed_value: 4000, interests: [{ user_id: 'k' }, { user_id: 'l' }] }),
+    it('n', { title: 'Maleri', ownership_status: 'not_estate', agreed_value: 9000 }),
+  ]
+  const claims = [
+    { id: 'c1', item_id: 'v', claimant_heir_id: 'L', reason: 'Mor ga meg den', status: 'open', proposed_outcome: 'rejected' },
+    { id: 'c2', item_id: 'n', claimant_name: 'Naboen', reason: 'Lånt', status: 'accepted' },
+    { id: 'c0', item_id: 'v', claimant_name: 'Gammelt krav', reason: 'x', status: 'withdrawn' },
+  ]
+  const s = summarizeDistribution({ items, members, heirs, passes: [], claims })
+  assert.deepEqual(s.disputed.map(b => [b.item.id, b.name, b.outside, b.reason, b.proposed]), [['v', 'Lars', false, 'Mor ga meg den', 'rejected']])
+  assert.deepEqual(s.notEstate.map(b => [b.item.id, b.name, b.outside]), [['n', 'Naboen', true]])
+  assert.equal(s.totalKnown, 1000)
+  assert.deepEqual(s.pending, [])
+  assert.equal(s.complete, false, 'en gjenstand på vent er ikke avklart')
+  assert.equal(summarizeDistribution({ items: items.filter(i => i.id !== 'v'), members, heirs, passes: [], claims }).complete, true)
+  // Fra et øyeblikksbilde står kravet på gjenstanden selv
+  // Ektefellens rett: på vent som andre krav; etter bekreftelsen en vanlig tildeling med metoden i protokollen
+  const sp = summarizeDistribution({ items: [it('e', { title: 'Sofa', ownership_status: 'disputed' })], members, heirs, passes: [],
+    claims: [{ id: 'c9', item_id: 'e', claimant_heir_id: 'K', reason: 'Innbo', status: 'open', kind: 'spouse_right' }] })
+  assert.deepEqual(sp.disputed.map(b => [b.name, b.spouse]), [['Kari', true]])
+  assert.equal(noteText(assignmentNotes([{ id: 1, item_id: 'e', kind: 'assigned', data: { method: 'spouse_right' } }]).get('e')), 'ektefellen overtok den (arveloven §§ 113–114, bekreftet av en annen beslutningstaker)')
+  const snap = snapshotInput({ items: [{ id: 'n', title: 'Maleri', status: 'active', ownership_status: 'not_estate', claimant_name: 'Naboen', claim_reason: 'Lånt' }], heirs })
+  assert.deepEqual(summarizeDistribution(snap).notEstate.map(b => [b.name, b.reason]), [['Naboen', 'Lånt']])
 })
 
 test('tidligere gaver står for seg per person og endrer aldri summene eller avviket', () => {

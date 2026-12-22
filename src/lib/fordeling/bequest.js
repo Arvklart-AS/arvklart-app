@@ -6,8 +6,9 @@ import { L } from '../oversettelse/lang.js'
 
 export const isBequeathed = item => !!(item?.bequest_heir_id || item?.bequest_name)
 
-// Ferdig for fordelingen: tildelt eller testamentert. Det som ikke er ferdig, kan arvingene svare på og fordeles.
-export const isOutOfPlay = item => item?.status === 'assigned' || isBequeathed(item)
+// Utenfor fordelingen: tildelt, testamentert eller noen gjør krav på den (items.ownership_status, ownership.js:
+// på vent eller hører ikke til boet). Det som ikke er utenfor, kan arvingene svare på og fordeles.
+export const isOutOfPlay = item => item?.status === 'assigned' || isBequeathed(item) || !!item?.ownership_status
 export const inPlay = item => !isOutOfPlay(item)
 
 // { name, heir, outside } eller null. heir er personen på listen; outside betyr at mottakeren ikke står på listen.
