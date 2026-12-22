@@ -11,7 +11,7 @@ import { outsideFor, proxySummary } from '../bo/heirResponses.js'
 import { pendingMembersFor } from '../bo/estateProgress.js'
 import { inPlay, isBequeathed, bequestRecipient } from './bequest.js'
 import { giftsByHeir } from './priorGifts.js'
-import { isDisputed, isNotEstate, activeClaim, claimant } from './ownership.js'
+import { isDisputed, isNotEstate, activeClaim, claimant, spouseKind } from './ownership.js'
 
 // passes («nei takk») skiller «alle har sagt nei takk» fra «ikke alle har svart». Uten passes (øyeblikksbildet av et
 // forslag lagrer dem ikke) regnes en gjenstand uten ønsker som ubesvart: manglende svar er aldri «nei takk».
@@ -66,7 +66,9 @@ export function summarizeDistribution({ items = [], members = [], heirs = [], es
     const c = activeClaim(item, claims)
     const who = claimant(c, heirs)
     return { item, name: who?.name || L('ukjent', 'unknown'), outside: !!who?.outside, reason: c?.reason || null,
-      proposed: c?.proposed_outcome || null, spouse: c?.kind === 'spouse_right' }
+      proposed: c?.proposed_outcome || null, spouse: c?.kind === 'spouse_right',
+      // Ektefelle, samboer eller ikke avklart (relasjonen på listen), bare ved ektefellens rett
+      spouseKind: c?.kind === 'spouse_right' ? spouseKind(who?.heir?.relationship) || 'unclear' : null }
   }
   const disputed = items.filter(i => i.status !== 'assigned' && isDisputed(i)).map(claimRow)
   const notEstate = items.filter(i => i.status !== 'assigned' && isNotEstate(i)).map(claimRow)
@@ -156,7 +158,7 @@ const METHOD_TEXT = {
   lottery: () => L('loddtrekning', 'lottery'),
   snake: () => L('vekslende runder', 'alternating rounds'),
   equal: () => L('jevn verdifordeling', 'even value split'),
-  spouse_right: () => L('ektefellen overtok den (arveloven §§ 113–114, bekreftet av en annen beslutningstaker)', 'the spouse took it over (Inheritance Act sections 113–114, confirmed by another decision-maker)'),
+  spouse_right: () => L('gjenlevende ektefelle eller samboer overtok den (arveloven §§ 113–114 eller husstandsfellesskapsloven § 2, bekreftet av en annen beslutningstaker)', 'the surviving spouse or cohabitant took it over (Inheritance Act sections 113–114 or Joint Household Act section 2, confirmed by another decision-maker)'),
 }
 
 // «loddtrekning, trukket 3 ganger» – eller null når loggen ikke sier noe (eldre tildelinger)

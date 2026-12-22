@@ -135,11 +135,11 @@ export function buildDataExportPdf({
       g.created_by === userId && L('Registrert av deg', 'Registered by you')].filter(Boolean).join('\n'),
   }))
   const claimStatus = c => ({ open: c.proposed_outcome ? L('Åpent, avklaring foreslått', 'Open, outcome proposed') : L('Åpent', 'Open'),
-    accepted: c.kind === 'spouse_right' ? L('Godtatt: ektefellen overtok gjenstanden', 'Accepted: the spouse took over the item') : L('Godtatt: hører ikke til boet', 'Accepted: not part of the estate'), rejected: L('Avvist', 'Rejected'), withdrawn: L('Trukket', 'Withdrawn') })[c.status] || c.status
+    accepted: c.kind === 'spouse_right' ? L('Godtatt: ektefellen eller samboeren overtok gjenstanden', 'Accepted: the spouse or cohabitant took over the item') : L('Godtatt: hører ikke til boet', 'Accepted: not part of the estate'), rejected: L('Avvist', 'Rejected'), withdrawn: L('Trukket', 'Withdrawn') })[c.status] || c.status
   addEntries(L('Krav på eierskap', 'Ownership claims'), claims, L('Ingen krav på eierskap er meldt av deg, avklart av deg eller gjelder deg.', 'No ownership claims are reported or settled by you, or concern you.'), c => ({
     head: c.items?.title || L('Gjenstand', 'Item'), date: c.created_at,
     body: [c.estates?.name && `${L('Bo', 'Estate')}: ${c.estates.name}`,
-      c.kind === 'spouse_right' ? `${L('Ektefellen vil overta (arveloven §§ 113–114)', 'The spouse wants to take it over (Inheritance Act sections 113–114)')}: ${c.heirs?.name || ''}` : `${L('Krav fra', 'Claimed by')}: ${c.heirs?.name || c.claimant_name || ''}`,
+      c.kind === 'spouse_right' ? `${L('Ektefellen eller samboeren vil overta (arveloven §§ 113–114 eller husstandsfellesskapsloven § 2)', 'The spouse or cohabitant wants to take it over (Inheritance Act sections 113–114 or Joint Household Act section 2)')}: ${c.heirs?.name || ''}` : `${L('Krav fra', 'Claimed by')}: ${c.heirs?.name || c.claimant_name || ''}`,
       `«${c.reason}»`, claimStatus(c), c.proposed_note,
       c.created_by === userId && L('Meldt av deg', 'Reported by you'), c.proposed_by === userId && L('Avklaring foreslått av deg', 'Outcome proposed by you'),
       c.decided_by === userId && L('Bekreftet eller trukket av deg', 'Confirmed or withdrawn by you')].filter(Boolean).join('\n'),

@@ -145,8 +145,8 @@ test('krav på eierskap: på vent er ikke avklart, hører ikke til boet står fo
   // Ektefellens rett: på vent som andre krav; etter bekreftelsen en vanlig tildeling med metoden i protokollen
   const sp = summarizeDistribution({ items: [it('e', { title: 'Sofa', ownership_status: 'disputed' })], members, heirs, passes: [],
     claims: [{ id: 'c9', item_id: 'e', claimant_heir_id: 'K', reason: 'Innbo', status: 'open', kind: 'spouse_right' }] })
-  assert.deepEqual(sp.disputed.map(b => [b.name, b.spouse]), [['Kari', true]])
-  assert.equal(noteText(assignmentNotes([{ id: 1, item_id: 'e', kind: 'assigned', data: { method: 'spouse_right' } }]).get('e')), 'ektefellen overtok den (arveloven §§ 113–114, bekreftet av en annen beslutningstaker)')
+  assert.deepEqual(sp.disputed.map(b => [b.name, b.spouse, b.spouseKind]), [['Kari', true, 'unclear']], 'Kari har ingen ektefellerelasjon på listen: ikke avklart')
+  assert.equal(noteText(assignmentNotes([{ id: 1, item_id: 'e', kind: 'assigned', data: { method: 'spouse_right' } }]).get('e')), 'gjenlevende ektefelle eller samboer overtok den (arveloven §§ 113–114 eller husstandsfellesskapsloven § 2, bekreftet av en annen beslutningstaker)')
   const snap = snapshotInput({ items: [{ id: 'n', title: 'Maleri', status: 'active', ownership_status: 'not_estate', claimant_name: 'Naboen', claim_reason: 'Lånt' }], heirs })
   assert.deepEqual(summarizeDistribution(snap).notEstate.map(b => [b.name, b.reason]), [['Naboen', 'Lånt']])
 })

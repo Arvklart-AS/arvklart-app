@@ -2332,3 +2332,40 @@ exception when insufficient_privilege then raise notice 'OK   demokontoen kan ik
 end $$;
 reset role;
 select t_as(null);
+
+-- ── Ektefelle og samboer (20261226120000) ─────────────────────────────────────
+-- Una (admin, barn). På listen uten konto: Vera (samboer), Wim (ektefelle / registrert partner), Xan (barn) og
+-- Yes (den eldre verdien «Ektefelle / Partner»).
+select t_as(null);
+insert into auth.users (id, email) values ('b8000000-0000-0000-0000-0000000000a1', 'una26@test.no');
+insert into profiles (user_id, display_name, email) values ('b8000000-0000-0000-0000-0000000000a1', 'Una', 'una26@test.no');
+insert into estates (id, name, owner_id, invite_code) values ('b8000000-0000-0000-0000-000000000001', 'Samboer-bo', 'b8000000-0000-0000-0000-0000000000a1', 'B26B26');
+insert into estate_members (estate_id, user_id, role) values ('b8000000-0000-0000-0000-000000000001', 'b8000000-0000-0000-0000-0000000000a1', 'admin');
+insert into heirs (id, estate_id, name, email, relationship, user_id) values
+  ('b8000000-0000-0000-0000-0000000000f1', 'b8000000-0000-0000-0000-000000000001', 'Una', 'una26@test.no', 'Barn', 'b8000000-0000-0000-0000-0000000000a1'),
+  ('b8000000-0000-0000-0000-0000000000f2', 'b8000000-0000-0000-0000-000000000001', 'Vera', null, 'Samboer', null),
+  ('b8000000-0000-0000-0000-0000000000f3', 'b8000000-0000-0000-0000-000000000001', 'Wim', null, 'Ektefelle / registrert partner', null),
+  ('b8000000-0000-0000-0000-0000000000f4', 'b8000000-0000-0000-0000-000000000001', 'Xan', null, 'Barn', null),
+  ('b8000000-0000-0000-0000-0000000000f5', 'b8000000-0000-0000-0000-000000000001', 'Yes', null, 'Ektefelle / Partner', null);
+insert into items (id, estate_id, title, added_by) select ('b8000000-0000-0000-0000-0000000000e' || n)::uuid, 'b8000000-0000-0000-0000-000000000001', 'T' || n, 'b8000000-0000-0000-0000-0000000000a1' from generate_series(1, 4) n;
+
+select t_as('una26@test.no'); set role authenticated;
+select t_eq((add_spouse_claim('b8000000-0000-0000-0000-0000000000e1', 'b8000000-0000-0000-0000-0000000000f2', 'Innbo i felles bolig'))->>'changed', 'true', 'ektefellens rett kan registreres for en samboer');
+select t_eq((add_spouse_claim('b8000000-0000-0000-0000-0000000000e2', 'b8000000-0000-0000-0000-0000000000f3', 'Innbo i felles bolig'))->>'changed', 'true', 'og for en ektefelle eller registrert partner');
+select t_eq((add_spouse_claim('b8000000-0000-0000-0000-0000000000e3', 'b8000000-0000-0000-0000-0000000000f5', 'Innbo i felles bolig'))->>'changed', 'true', 'og fortsatt for den eldre verdien «Ektefelle / Partner»');
+do $$ begin
+  perform add_spouse_claim('b8000000-0000-0000-0000-0000000000e4', 'b8000000-0000-0000-0000-0000000000f4', 'Innbo');
+  raise exception 'FAIL: et barn ble registrert med ektefellens rett';
+exception when sqlstate '22023' then raise notice 'OK   ektefellens rett gjelder ikke andre relasjoner';
+end $$;
+select t_eq((select data->>'relationship' from estate_events where item_id = 'b8000000-0000-0000-0000-0000000000e1' and kind = 'claim_added'), 'Samboer', 'hendelsen sier at det er en samboer');
+select t_eq((select data->>'relationship' from estate_events where item_id = 'b8000000-0000-0000-0000-0000000000e2' and kind = 'claim_added'), 'Ektefelle / registrert partner', 'og at det er en ektefelle eller registrert partner');
+select t_eq((withdraw_ownership_claim((select id from ownership_claims where item_id = 'b8000000-0000-0000-0000-0000000000e1')))->>'changed', 'true', 'kravet for samboeren trekkes');
+select t_eq((select data->>'relationship' from estate_events where item_id = 'b8000000-0000-0000-0000-0000000000e1' and kind = 'claim_withdrawn'), 'Samboer', 'også de andre hendelsene om kravet har relasjonen');
+-- Administrator avklarer den eldre verdien (vanlig oppdatering av listen, logget som heir_changed)
+update heirs set relationship = 'Samboer' where id = 'b8000000-0000-0000-0000-0000000000f5';
+select t_eq((select relationship from heirs where id = 'b8000000-0000-0000-0000-0000000000f5'), 'Samboer', 'administrator kan avklare «Ektefelle / Partner» til samboer');
+reset role;
+select t_eq(has_function_privilege('authenticated', 'public.add_spouse_claim(uuid, uuid, text)', 'EXECUTE'), true, 'innloggede kan fortsatt kalle add_spouse_claim');
+select t_eq(has_function_privilege('authenticated', 'public.claim_party(public.ownership_claims)', 'EXECUTE'), false, 'claim_party er fortsatt intern');
+select t_as(null);

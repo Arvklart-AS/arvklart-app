@@ -406,14 +406,16 @@ await check('Eierskap: et medlem melder at gjenstanden er lånt fra naboen med a
 }, { fixtures: overview, rpc: { add_ownership_claim: { body: { changed: true, id: 'c-2' } } } })
 
 // ── Ektefellens rett (20261224120000) ──────────────────────────────────────────
-const siv = { id: 'heir-siv', estate_id: EST, name: 'Siv', email: null, relationship: 'Ektefelle / Partner', percentage: null, user_id: null, must_approve: true, receives_items: true, created_at: now }
+const siv = { id: 'heir-siv', estate_id: EST, name: 'Siv', email: null, relationship: 'Ektefelle / registrert partner', percentage: null, user_id: null, must_approve: true, receives_items: true, created_at: now }
 const withSpouse = { ...overview, heirs: [...heirsF6, siv] }
 await check('Ektefellens rett: registreres på gjenstandssiden med add_spouse_claim og forklaringen om §§ 113–114', async page => {
   const { rpc, patches } = watch(page)
   await page.goto(`${BASE}/estate/${EST}/item/it-2`)
   await page.getByRole('button', { name: 'Ektefellen vil overta?' }).click()
   await page.getByText('Siv vil overta gjenstanden').waitFor()
-  await page.getByText(/husstandsfellesskapsloven § 2/).first().waitFor()
+  // Ektefelle: forklaringen nevner §§ 113–114, ikke husstandsfellesskapsloven
+  await page.getByText(/åpenbart urimelig/).first().waitFor()
+  assert(!(await page.getByText(/husstandsfellesskapsloven/).count()), 'forklaringen for en ektefelle nevner husstandsfellesskapsloven')
   await page.getByRole('textbox', { name: 'Hva bygger det på?' }).fill('Innbo i den felles boligen')
   const v = await axe(page)
   assert(!v.length, v.join('; '))
@@ -428,8 +430,62 @@ await check('Ektefellens rett: registreres på gjenstandssiden med add_spouse_cl
 await check('Ektefellens rett: uten ektefelle på listen vises ikke valget', async page => {
   await page.goto(`${BASE}/estate/${EST}/item/it-2`)
   await page.getByRole('button', { name: 'Hører ikke til boet?' }).waitFor()
-  assert(!(await page.getByRole('button', { name: 'Ektefellen vil overta?' }).count()), '«Ektefellen vil overta?» vises uten ektefelle på listen')
+  assert(!(await page.getByRole('button', { name: /vil overta\?$/ }).count()), '«… vil overta?» vises uten ektefelle eller samboer på listen')
 }, { fixtures: overview })
+
+// ── Ektefelle og samboer (20261226120000) ──────────────────────────────────────
+await check('Samboer: valget heter «Samboeren vil overta?», og forklaringen nevner husstandsfellesskapsloven § 2, ikke §§ 113–114', async page => {
+  await page.goto(`${BASE}/estate/${EST}/item/it-2`)
+  await page.getByRole('button', { name: 'Samboeren vil overta?' }).click()
+  await page.getByText(/husstandsfellesskapsloven § 2/).first().waitFor()
+  await page.getByText(/minst to år/).first().waitFor()
+  assert(!(await page.getByText(/åpenbart urimelig/).count()), 'forklaringen for en samboer nevner § 113')
+}, { fixtures: { ...overview, heirs: [...heirsF6, { ...siv, relationship: 'Samboer' }] } })
+
+await check('Ektefelle eller samboer – ikke avklart: «Bo og familie» viser det, og administrator velger samboer (lagres på personen)', async page => {
+  const updates = []
+  page.on('request', r => { if (r.method() === 'PATCH' && r.url().includes('/rest/v1/heirs')) updates.push({ url: r.url(), body: JSON.parse(r.postData() || '{}') }) })
+  await page.goto(`${BASE}/estate/${EST}/heirs`)
+  await page.getByText('Ektefelle eller samboer – ikke avklart').waitFor()
+  const group = page.getByRole('group', { name: 'Avklar relasjonen for Siv' })
+  await group.getByRole('button', { name: 'Ektefelle / registrert partner' }).waitFor()
+  const v = await axe(page)
+  assert(!v.length, v.join('; '))
+  await group.getByRole('button', { name: 'Samboer' }).click()
+  await page.getByText('Siv er registrert som samboer').waitFor()
+  assert(updates.length === 1 && updates[0].body.relationship === 'Samboer' && updates[0].url.includes('heir-siv'), JSON.stringify(updates))
+}, { fixtures: { estate_members: members, profiles: [me, kari], heirs: [...heirsF6, { ...siv, relationship: 'Ektefelle / Partner' }] } })
+
+await check('Ikke avklart: på gjenstandssiden heter valget «Ektefellen eller samboeren vil overta?», og forklaringen nevner begge lovene', async page => {
+  await page.goto(`${BASE}/estate/${EST}/item/it-2`)
+  await page.getByRole('button', { name: 'Ektefellen eller samboeren vil overta?' }).click()
+  await page.getByText(/sier ikke om personen er ektefelle eller samboer/).first().waitFor()
+}, { fixtures: { ...overview, heirs: [...heirsF6, { ...siv, relationship: 'Ektefelle / Partner' }] } })
+
+// ── Svar for personer uten konto (20261225120000) ──────────────────────────────
+const cleo = { id: 'heir-cleo', estate_id: EST, name: 'Cleo', email: 'cleo@test.no', relationship: 'Barn', percentage: null, user_id: null, must_approve: true, receives_items: true, created_at: now }
+await check('Svar for dem som ikke er med: administrator registrerer at Cleo vil ha gjenstanden, via set_heir_response', async page => {
+  const { rpc } = watch(page)
+  await page.goto(`${BASE}/estate/${EST}/item/it-2`)
+  const panel = page.getByRole('region', { name: 'Svar for dem som ikke er med' })
+  await panel.getByText('har ikke svart').waitFor()
+  const v = await axe(page)
+  assert(!v.length, v.join('; '))
+  await panel.getByRole('button', { name: 'Vil ha' }).click()
+  await panel.getByRole('textbox', { name: 'Hvorfor vil Cleo ha den? (valgfritt)' }).fill('Hun lekte med den som barn')
+  await panel.getByRole('button', { name: 'Lagre: Cleo vil ha den' }).click()
+  await page.getByText('Registrert at Cleo vil ha denne').waitFor()
+  const call = rpc.find(c => c.name === 'set_heir_response')
+  assert(call && call.body.p_item === 'it-2' && call.body.p_heir === 'heir-cleo' && call.body.p_response === 'want' && call.body.p_reason === 'Hun lekte med den som barn', JSON.stringify(call?.body))
+}, { fixtures: { ...overview, heirs: [...heirsF6, cleo] }, rpc: { set_heir_response: { body: { changed: true } } } })
+
+await check('Svar for dem som ikke er med: et registrert ønske står med «registrert av», og et medlem uten fullmakt ser ikke panelet', async page => {
+  await page.goto(`${BASE}/estate/${EST}/item/it-2`)
+  await page.getByText('Cleo', { exact: true }).first().waitFor()
+  await page.getByText('registrert av Kari').first().waitFor()
+  assert(!(await page.getByRole('region', { name: 'Svar for dem som ikke er med' }).count()), 'et vanlig medlem ser panelet for å svare for andre')
+}, { fixtures: { ...overview, estate_members: members.map(m => (m.user_id === UID ? { ...m, role: 'member' } : m)), heirs: [...heirsF6, cleo],
+  heir_responses: [{ id: 'r-1', estate_id: EST, item_id: 'it-2', heir_id: 'heir-cleo', response: 'want', reason: 'Hun lekte med den', registered_by: U2, created_at: now }] } })
 
 const spouseClaim = { ...claim, id: 's-2', item_id: 'k-2', claimant_heir_id: 'heir-siv', reason: 'Innbo i felles bolig', kind: 'spouse_right' }
 await check('Ektefellens rett: på vent på «Godkjenning og avslutting», og en annen beslutningstaker bekrefter at ektefellen overtar', async page => {

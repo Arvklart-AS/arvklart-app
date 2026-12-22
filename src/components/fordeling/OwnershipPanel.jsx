@@ -3,16 +3,21 @@
 // Den som meldte kravet, eller administrator, foreslår en avklaring; en annen beslutningstaker bekrefter den (ikke
 // den som foreslo, og ikke den som gjør krav). Den som meldte kravet, eller den det gjelder, kan trekke det.
 // Ektefellens rett (20261224120000): på samme måte kan det registreres at ektefellen vil overta gjenstanden
-// (arveloven §§ 113–114); godtas det, tildeles den ektefellen.
+// (arveloven §§ 113–114); godtas det, tildeles den ektefellen. For samboer gjelder husstandsfellesskapsloven § 2, og
+// tekstene følger relasjonen på listen (spouseKind, 20261226120000); «Ektefelle / Partner» er ikke avklart.
 import { useEffect, useState } from 'react'
 import { L, locale } from '../../lib/oversettelse/lang'
 import { loadItemClaims, addClaim, addSpouseClaim, proposeClaimOutcome, confirmClaimOutcome, withdrawClaim } from '../../lib/fordeling/ownershipApi'
-import { claimant, claimRights, canBeConfirmed, outcomeLabel, ownershipDisclaimer, hasClaim, isSpouseClaim, spouseHeirs, spouseDisclaimer } from '../../lib/fordeling/ownership'
+import { claimant, claimRights, canBeConfirmed, outcomeLabel, ownershipDisclaimer, hasClaim, isSpouseClaim, spouseHeirs, spouseDisclaimer, spouseKind, spouseRole, spouseLaw, commonSpouseKind } from '../../lib/fordeling/ownership'
 import { isBequeathed } from '../../lib/fordeling/bequest'
 
 const date = iso => iso ? new Date(iso).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' }) : ''
 
 // heirs: personene på listen (id, name, user_id, must_approve); members: medlemmene (user_id, profiles.display_name)
+const spouseButton = kind => kind === 'spouse' ? L('Ektefellen vil overta?', 'Spouse wants to take it over?')
+  : kind === 'cohabitant' ? L('Samboeren vil overta?', 'Cohabitant wants to take it over?')
+    : L('Ektefellen eller samboeren vil overta?', 'Spouse or cohabitant wants to take it over?')
+
 export default function OwnershipPanel({ item, heirs, members, userId, isAdmin, isDemo, onChanged, onToast }) {
   const [claims, setClaims] = useState([])
   const [mode, setMode] = useState(null) // null | 'add' | 'spouse' | 'propose'
@@ -81,6 +86,10 @@ export default function OwnershipPanel({ item, heirs, members, userId, isAdmin, 
   const rights = claimRights(active, { userId, isAdmin, isDemo, heirs })
   const spouses = spouseHeirs(heirs)
   const spouse = active && isSpouseClaim(active)
+  // Ektefelle, samboer eller ikke avklart, etter relasjonen til personen kravet gjelder
+  const relKind = c => spouseKind(heirs.find(h => h.id === c?.claimant_heir_id)?.relationship) || 'unclear'
+  const activeKind = relKind(active)
+  const formKind = spouseKind(heirs.find(h => h.id === heirId)?.relationship) || commonSpouseKind(spouses.map(h => h.relationship))
   const kindOf = active?.kind
   const who = active ? claimant(active, heirs) : null
   const startAdd = () => { setKind('heir'); setHeirId(''); setName(''); setReason(''); setMode('add') }
@@ -95,7 +104,7 @@ export default function OwnershipPanel({ item, heirs, members, userId, isAdmin, 
           <div className="a-rowb">
             <button type="button" className="a-ghost a-sm" onClick={startAdd}>{L('Hører ikke til boet?', 'Not part of the estate?')}</button>
             {spouses.length > 0 && (
-              <button type="button" className="a-ghost a-sm" onClick={startSpouse}>{L('Ektefellen vil overta?', 'Spouse wants to take it over?')}</button>
+              <button type="button" className="a-ghost a-sm" onClick={startSpouse}>{spouseButton(commonSpouseKind(spouses.map(h => h.relationship)))}</button>
             )}
           </div>
         )}
@@ -107,7 +116,7 @@ export default function OwnershipPanel({ item, heirs, members, userId, isAdmin, 
             <b>{active.status === 'accepted'
               ? L(`Tilhører ${who.name}, ikke boet`, `Belongs to ${who.name}, not the estate`)
               : spouse
-                ? L(`På vent: ${who.name} (ektefelle) vil overta den`, `On hold: ${who.name} (spouse) wants to take it over`)
+                ? L(`På vent: ${who.name} (${spouseRole(activeKind)}) vil overta den`, `On hold: ${who.name} (${spouseRole(activeKind)}) wants to take it over`)
                 : L(`På vent: ${who.name} gjør krav på den`, `On hold: ${who.name} claims it`)}</b>
             {who.outside && <span className="a-muted"> {L('(står ikke på listen i boet)', '(not on the list in the estate)')}</span>}
           </p>
@@ -119,7 +128,7 @@ export default function OwnershipPanel({ item, heirs, members, userId, isAdmin, 
           )}
           {active.status === 'open' && (active.proposed_outcome ? (
             <p className="a-box">
-              <strong>{L(`Foreslått av ${nameOf(active.proposed_by)}: ${outcomeLabel(active.proposed_outcome, kindOf)}.`, `Proposed by ${nameOf(active.proposed_by)}: ${outcomeLabel(active.proposed_outcome, kindOf)}.`)}</strong>
+              <strong>{L(`Foreslått av ${nameOf(active.proposed_by)}: ${outcomeLabel(active.proposed_outcome, kindOf, activeKind)}.`, `Proposed by ${nameOf(active.proposed_by)}: ${outcomeLabel(active.proposed_outcome, kindOf, activeKind)}.`)}</strong>
               {active.proposed_note && <> «{active.proposed_note}»</>}{' '}
               {canBeConfirmed(active, heirs)
                 ? L('Det gjelder først når en annen beslutningstaker bekrefter det – ikke den som foreslo det, og ikke den som gjør krav på gjenstanden.', 'It only applies once another decision-maker confirms it – not the person who proposed it, and not the person claiming the item.')
@@ -127,8 +136,8 @@ export default function OwnershipPanel({ item, heirs, members, userId, isAdmin, 
             </p>
           ) : (
             <p className="a-note">{spouse
-              ? L('Gjenstanden fordeles ikke, og ingen kan melde ønske om den, før det er avklart. Den som registrerte det, eller administrator, foreslår om ektefellen overtar den, og en annen beslutningstaker – ikke ektefellen – bekrefter det. Da tildeles den ektefellen.',
-                'The item is not distributed, and no one can register a wish for it, until this is settled. The person who registered it, or the administrator, proposes whether the spouse takes it over, and another decision-maker – not the spouse – confirms it. It is then assigned to the spouse.')
+              ? L(`Gjenstanden fordeles ikke, og ingen kan melde ønske om den, før det er avklart. Den som registrerte det, eller administrator, foreslår om ${who.name} overtar den, og en annen beslutningstaker – ikke ${who.name} – bekrefter det. Da tildeles den ${who.name}.`,
+                `The item is not distributed, and no one can register a wish for it, until this is settled. The person who registered it, or the administrator, proposes whether ${who.name} takes it over, and another decision-maker – not ${who.name} – confirms it. It is then assigned to ${who.name}.`)
               : L('Gjenstanden fordeles ikke, og ingen kan melde ønske om den, før kravet er avklart. Den som meldte kravet, eller administrator, foreslår en avklaring, og en annen beslutningstaker bekrefter den.',
                 'The item is not distributed, and no one can register a wish for it, until the claim is settled. The person who reported it, or the administrator, proposes an outcome, and another decision-maker confirms it.')}</p>
           ))}
@@ -159,7 +168,7 @@ export default function OwnershipPanel({ item, heirs, members, userId, isAdmin, 
           {active.status === 'open' && active.proposed_outcome && rights.confirmBlocked === 'claimant' && (
             <p className="a-muted">{L('Kravet gjelder deg, så en annen beslutningstaker må bekrefte avklaringen.', 'The claim concerns you, so another decision-maker must confirm the outcome.')}</p>
           )}
-          <p className="a-note">{spouse ? spouseDisclaimer() : ownershipDisclaimer()}</p>
+          <p className="a-note">{spouse ? spouseDisclaimer(activeKind) : ownershipDisclaimer()}</p>
         </div>
       )}
 
@@ -199,8 +208,8 @@ export default function OwnershipPanel({ item, heirs, members, userId, isAdmin, 
 
       {mode === 'spouse' && (
         <form className="a-assign" onSubmit={submitSpouse}>
-          <p>{L('En gjenlevende ektefelle kan ha rett til å overta innbo fra den felles boligen. Registrer det her, så står gjenstanden på vent til en annen beslutningstaker har bekreftet det. Da tildeles den ektefellen, og verdien regnes med i ektefellens sum.',
-            'A surviving spouse may have the right to take over household contents from the shared home. Register it here, and the item is on hold until another decision-maker has confirmed it. It is then assigned to the spouse, and the value counts towards the spouse\'s total.')}</p>
+          <p>{L('En gjenlevende ektefelle, registrert partner eller samboer kan ha rett til å overta innbo fra den felles boligen. Registrer det her, så står gjenstanden på vent til en annen beslutningstaker har bekreftet det. Da tildeles den personen, og verdien regnes med i personens sum.',
+            'A surviving spouse, registered partner or cohabitant may have the right to take over household contents from the shared home. Register it here, and the item is on hold until another decision-maker has confirmed it. It is then assigned to that person, and the value counts towards their total.')}</p>
           {spouses.length > 1 ? (
             <>
               <label htmlFor="own-spouse">{L('Hvem vil overta?', 'Who wants to take it over?')}</label>
@@ -215,7 +224,7 @@ export default function OwnershipPanel({ item, heirs, members, userId, isAdmin, 
           <label htmlFor="own-basis">{L('Hva bygger det på?', 'What is it based on?')}</label>
           <textarea id="own-basis" className="a-inp" rows={2} maxLength={1000} style={{ padding: '10px' }} value={reason} required
             placeholder={L('F.eks. «Innbo i den felles boligen» eller «Avtalt i familiemøtet»', 'E.g. «Contents of the shared home» or «Agreed at the family meeting»')} onChange={e => setReason(e.target.value)} />
-          <p className="a-note">{spouseDisclaimer()}</p>
+          <p className="a-note">{spouseDisclaimer(formKind)}</p>
           <div className="a-rowb">
             <button type="submit" className="a-btn" disabled={busy || !heirId || !reason.trim()}>{L('Sett på vent', 'Put on hold')}</button>
             <button type="button" className="a-linkbtn" onClick={() => setMode(null)}>{L('Avbryt', 'Cancel')}</button>
@@ -249,11 +258,11 @@ export default function OwnershipPanel({ item, heirs, members, userId, isAdmin, 
           {earlier.map(c => (
             <li key={c.id}>
               {isSpouseClaim(c) && c.status === 'accepted'
-                ? L(`${claimant(c, heirs).name} (ektefelle) overtok gjenstanden etter arveloven §§ 113–114, bekreftet av ${nameOf(c.decided_by)} ${date(c.decided_at)}.`, `${claimant(c, heirs).name} (spouse) took over the item under the Inheritance Act sections 113–114, confirmed by ${nameOf(c.decided_by)} on ${date(c.decided_at)}.`)
+                ? L(`${claimant(c, heirs).name} (${spouseRole(relKind(c))}) overtok gjenstanden etter ${spouseLaw(relKind(c))}, bekreftet av ${nameOf(c.decided_by)} ${date(c.decided_at)}.`, `${claimant(c, heirs).name} (${spouseRole(relKind(c))}) took over the item under the ${spouseLaw(relKind(c))}, confirmed by ${nameOf(c.decided_by)} on ${date(c.decided_at)}.`)
                 : isSpouseClaim(c)
                   ? (c.status === 'rejected'
-                    ? L(`At ${claimant(c, heirs).name} (ektefelle) skulle overta, ble avvist ${date(c.decided_at)}.`, `That ${claimant(c, heirs).name} (spouse) would take it over was rejected on ${date(c.decided_at)}.`)
-                    : L(`At ${claimant(c, heirs).name} (ektefelle) skulle overta, ble trukket ${date(c.decided_at)}.`, `That ${claimant(c, heirs).name} (spouse) would take it over was withdrawn on ${date(c.decided_at)}.`))
+                    ? L(`At ${claimant(c, heirs).name} (${spouseRole(relKind(c))}) skulle overta, ble avvist ${date(c.decided_at)}.`, `That ${claimant(c, heirs).name} (${spouseRole(relKind(c))}) would take it over was rejected on ${date(c.decided_at)}.`)
+                    : L(`At ${claimant(c, heirs).name} (${spouseRole(relKind(c))}) skulle overta, ble trukket ${date(c.decided_at)}.`, `That ${claimant(c, heirs).name} (${spouseRole(relKind(c))}) would take it over was withdrawn on ${date(c.decided_at)}.`))
                   : c.status === 'rejected'
                     ? L(`Krav fra ${claimant(c, heirs).name} ble avvist ${date(c.decided_at)}.`, `Claim from ${claimant(c, heirs).name} was rejected on ${date(c.decided_at)}.`)
                     : L(`Krav fra ${claimant(c, heirs).name} ble trukket ${date(c.decided_at)}.`, `Claim from ${claimant(c, heirs).name} was withdrawn on ${date(c.decided_at)}.`)}

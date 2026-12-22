@@ -76,16 +76,54 @@ test('ektefellens rett: bare ektefelle/partner som kan få gjenstander; et godta
   assert.deepEqual(spouseHeirs(list).map(h => h.id), ['S'])
   const spouse = { id: 's1', item_id: 'i1', claimant_heir_id: 'S', reason: 'Innbo i felles bolig', status: 'open', kind: 'spouse_right', created_by: 'kim' }
   assert.equal(isSpouseClaim(spouse), true)
-  assert.equal(claimText({ id: 'i1', ownership_status: 'disputed' }, [spouse], list), 'På vent: Siv (ektefelle) vil overta den')
+  assert.equal(claimText({ id: 'i1', ownership_status: 'disputed' }, [spouse], list), 'På vent: Siv (ektefelle eller samboer) vil overta den', 'den eldre verdien er ikke avklart')
   // Etter bekreftelsen er gjenstanden tildelt, og det godtatte kravet er bare historikk
   const done = { ...spouse, status: 'accepted' }
   const later = { id: 'o1', item_id: 'i1', claimant_name: 'Naboen', reason: 'Lånt', status: 'open' }
   assert.equal(activeClaim({ id: 'i1', ownership_status: 'disputed' }, [done, later]), later)
-  assert.match(outcomeLabel('accepted', 'spouse_right'), /ektefellen overtar gjenstanden, og den regnes med i ektefellens sum/)
+  assert.match(outcomeLabel('accepted', 'spouse_right'), /ektefellen eller samboeren overtar gjenstanden, og den regnes med i vedkommendes sum/)
+  assert.match(outcomeLabel('accepted', 'spouse_right', 'cohabitant'), /^samboeren overtar gjenstanden/)
   assert.match(outcomeLabel('rejected', 'spouse_right'), /fordeles som før/)
   // Ektefellen gjør krav og kan ikke bekrefte selv
   assert.equal(claimRights({ ...spouse, proposed_outcome: 'accepted', proposed_by: 'kim' }, { userId: 'siv', heirs: list }).confirmBlocked, 'claimant')
   // Fra et øyeblikksbilde
   assert.equal(activeClaim({ id: 'i2', ownership_status: 'disputed', claimant_heir_id: 'S', claim_kind: 'spouse_right' }).kind, 'spouse_right')
   assert.match(spouseDisclaimer(), /§ 113.*åpenbart urimelig.*§ 114.*husstandsfellesskapsloven § 2.*vurderer ikke/)
+})
+
+// Ektefelle og samboer skilles (20261226120000)
+import { spouseKind, isSpouseRelationship, commonSpouseKind, spouseRole, spouseLaw, spouseKindOf, SPOUSE, COHABITANT, SPOUSE_UNCLEAR } from '../../../src/lib/fordeling/ownership.js'
+
+test('ektefelle, samboer og den eldre verdien som ikke er avklart', () => {
+  assert.equal(spouseKind(SPOUSE), 'spouse')
+  assert.equal(spouseKind(COHABITANT), 'cohabitant')
+  assert.equal(spouseKind(SPOUSE_UNCLEAR), 'unclear')
+  assert.equal(spouseKind('Barn'), null)
+  assert.equal(isSpouseRelationship('Samboer'), true)
+  assert.equal(isSpouseRelationship('Søsken'), false)
+  assert.equal(commonSpouseKind([SPOUSE]), 'spouse')
+  assert.equal(commonSpouseKind([SPOUSE, COHABITANT]), 'unclear')
+  assert.equal(commonSpouseKind([]), 'unclear')
+  assert.equal(spouseRole('cohabitant'), 'samboer')
+  assert.equal(spouseLaw('spouse'), 'arveloven §§ 113–114')
+  assert.equal(spouseLaw('cohabitant'), 'husstandsfellesskapsloven § 2')
+  assert.equal(spouseKindOf([{ spouse: true, spouseKind: 'cohabitant' }, { spouse: false }]), 'cohabitant')
+  assert.equal(spouseKindOf([{ spouse: true, spouseKind: 'cohabitant' }, { spouse: true, spouseKind: 'spouse' }]), 'unclear')
+  const list = [{ id: 'S', name: 'Siv', relationship: SPOUSE }, { id: 'V', name: 'Vera', relationship: COHABITANT },
+    { id: 'U', name: 'Ulf', relationship: SPOUSE_UNCLEAR }, { id: 'B', name: 'Bo', relationship: 'Barn' }]
+  assert.deepEqual(spouseHeirs(list).map(h => h.id), ['S', 'V', 'U'])
+  const on = id => claimText({ id: 'i1', ownership_status: 'disputed' }, [{ id: 'c', item_id: 'i1', claimant_heir_id: id, status: 'open', kind: 'spouse_right' }], list)
+  assert.equal(on('V'), 'På vent: Vera (samboer) vil overta den')
+  assert.equal(on('S'), 'På vent: Siv (ektefelle) vil overta den')
+  assert.equal(on('U'), 'På vent: Ulf (ektefelle eller samboer) vil overta den')
+})
+
+test('forklaringen nevner riktig lov for ektefelle og for samboer', () => {
+  assert.match(spouseDisclaimer('spouse'), /§ 113.*åpenbart urimelig.*§ 114.*særlige grunner taler mot/)
+  assert.doesNotMatch(spouseDisclaimer('spouse'), /husstandsfellesskapsloven/)
+  assert.match(spouseDisclaimer('cohabitant'), /særlige grunner taler for det.*husstandsfellesskapsloven § 2.*minst to år.*barn sammen/)
+  assert.doesNotMatch(spouseDisclaimer('cohabitant'), /§ 113/)
+  assert.match(spouseDisclaimer('unclear'), /§ 113.*husstandsfellesskapsloven § 2.*sier ikke om personen er ektefelle eller samboer/)
+  assert.equal(spouseDisclaimer(), spouseDisclaimer('unclear'))
+  for (const k of ['spouse', 'cohabitant', 'unclear']) assert.match(spouseDisclaimer(k), /vurderer ikke om vilkårene er oppfylt/)
 })

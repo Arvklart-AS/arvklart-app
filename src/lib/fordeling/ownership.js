@@ -13,11 +13,37 @@ export const isDisputed = item => item?.ownership_status === 'disputed'
 export const isNotEstate = item => item?.ownership_status === 'not_estate'
 export const hasClaim = item => !!item?.ownership_status
 
-// Relasjonen på listen for ektefelle, partner og samboer (lagres alltid på norsk, også fra veiviseren)
-export const SPOUSE_RELATIONSHIP = 'Ektefelle / Partner'
+// Relasjonene på listen for ektefelle, registrert partner og samboer (lagres alltid på norsk). Fra 20261226120000
+// skilles ektefelle/registrert partner (arveloven §§ 113–114) fra samboer (husstandsfellesskapsloven § 2). Den eldre
+// verdien «Ektefelle / Partner» (også fra veiviseren) står uendret og betyr «ikke avklart»: administrator bes velge.
+export const SPOUSE = 'Ektefelle / registrert partner'
+export const COHABITANT = 'Samboer'
+export const SPOUSE_UNCLEAR = 'Ektefelle / Partner'
+export const SPOUSE_RELATIONSHIPS = [SPOUSE, COHABITANT, SPOUSE_UNCLEAR]
+// 'spouse' | 'cohabitant' | 'unclear' | null
+export const spouseKind = relationship => relationship === SPOUSE ? 'spouse' : relationship === COHABITANT ? 'cohabitant'
+  : relationship === SPOUSE_UNCLEAR ? 'unclear' : null
+export const isSpouseRelationship = relationship => spouseKind(relationship) !== null
+// Felles art for flere personer: samme art for alle, ellers 'unclear'
+export const commonSpouseKind = (relationships = []) => {
+  const kinds = [...new Set(relationships.map(spouseKind).filter(Boolean))]
+  return kinds.length === 1 ? kinds[0] : 'unclear'
+}
+// Felles art for radene i oversikten/protokollen (distributionSummary: spouseKind per rad), bare ektefellens rett
+export const spouseKindOf = (rows = []) => {
+  const kinds = [...new Set(rows.filter(r => r.spouse).map(r => r.spouseKind || 'unclear'))]
+  return kinds.length === 1 ? kinds[0] : 'unclear'
+}
+// «ektefelle», «samboer» eller «ektefelle eller samboer»
+export const spouseRole = kind => kind === 'spouse' ? L('ektefelle', 'spouse') : kind === 'cohabitant' ? L('samboer', 'cohabitant')
+  : L('ektefelle eller samboer', 'spouse or cohabitant')
+// Lovgrunnlaget som nevnes ved retten til å overta
+export const spouseLaw = kind => kind === 'spouse' ? L('arveloven §§ 113–114', 'Inheritance Act sections 113–114')
+  : kind === 'cohabitant' ? L('husstandsfellesskapsloven § 2', 'Joint Household Act section 2')
+    : L('arveloven §§ 113–114 eller husstandsfellesskapsloven § 2', 'Inheritance Act sections 113–114 or Joint Household Act section 2')
 export const isSpouseClaim = c => c?.kind === 'spouse_right'
-// Hvem på listen ektefellens rett kan registreres for: ektefelle/partner som kan få gjenstander
-export const spouseHeirs = (heirs = []) => heirs.filter(h => h.relationship === SPOUSE_RELATIONSHIP && h.receives_items !== false)
+// Hvem på listen ektefellens rett kan registreres for: ektefelle, registrert partner eller samboer som kan få gjenstander
+export const spouseHeirs = (heirs = []) => heirs.filter(h => isSpouseRelationship(h.relationship) && h.receives_items !== false)
 // Aktivt krav: åpent, eller godtatt eierskapskrav (et godtatt krav fra ektefellen er en tildeling, ikke et merke)
 const isActive = c => c.status === 'open' || (c.status === 'accepted' && !isSpouseClaim(c))
 
@@ -46,19 +72,28 @@ export function claimant(claim, heirs = []) {
 // «Kim gjør krav på den» / «Tilhører Kim, ikke boet»
 export function claimText(item, claims = [], heirs = []) {
   const c = activeClaim(item, claims)
-  const who = claimant(c, heirs)?.name || L('noen', 'someone')
+  const party = claimant(c, heirs)
+  const who = party?.name || L('noen', 'someone')
   if (isNotEstate(item)) return L(`Tilhører ${who}, ikke boet`, `Belongs to ${who}, not the estate`)
-  if (isDisputed(item) && isSpouseClaim(c)) return L(`På vent: ${who} (ektefelle) vil overta den`, `On hold: ${who} (spouse) wants to take it over`)
+  if (isDisputed(item) && isSpouseClaim(c)) {
+    const role = spouseRole(spouseKind(party?.heir?.relationship) || 'unclear')
+    return L(`På vent: ${who} (${role}) vil overta den`, `On hold: ${who} (${role}) wants to take it over`)
+  }
   if (isDisputed(item)) return L(`På vent: ${who} gjør krav på den`, `On hold: ${who} claims it`)
   return null
 }
 
-export const outcomeLabel = (o, kind) => o === 'accepted'
+// «ektefellen», «samboeren» eller «ektefellen eller samboeren»
+export const spouseDefinite = kind => kind === 'spouse' ? L('ektefellen', 'the spouse') : kind === 'cohabitant' ? L('samboeren', 'the cohabitant')
+  : L('ektefellen eller samboeren', 'the spouse or cohabitant')
+
+// sk: spouseKind for personen kravet gjelder (bare ved ektefellens rett)
+export const outcomeLabel = (o, kind, sk = 'unclear') => o === 'accepted'
   ? (kind === 'spouse_right'
-    ? L('ektefellen overtar gjenstanden, og den regnes med i ektefellens sum', 'the spouse takes over the item, and it counts towards the spouse\'s total')
+    ? L(`${spouseDefinite(sk)} overtar gjenstanden, og den regnes med i vedkommendes sum`, `${spouseDefinite(sk)} takes over the item, and it counts towards their total`)
     : L('kravet godtas: gjenstanden hører ikke til boet', 'the claim is accepted: the item is not part of the estate'))
   : (kind === 'spouse_right'
-    ? L('ektefellen overtar den ikke: gjenstanden fordeles som før', 'the spouse does not take it over: the item is distributed as before')
+    ? L(`${spouseDefinite(sk)} overtar den ikke: gjenstanden fordeles som før`, `${spouseDefinite(sk)} does not take it over: the item is distributed as before`)
     : L('kravet avvises: gjenstanden fordeles som før', 'the claim is rejected: the item is distributed as before'))
 
 // Brukerens forhold til kravet. userId: innlogget konto; heirs: personene på listen (med user_id og must_approve).
@@ -92,7 +127,19 @@ export const ownershipDisclaimer = () => L(
   'Registrert av familien. Arvklart vurderer ikke hvem som eier gjenstanden. Gjenstander noen gjør krav på, fordeles ikke før kravet er avklart, og gjenstander som ikke hører til boet, regnes ikke med i summen per person. Er dere uenige, kan det være lurt å få juridisk råd eller mekling.',
   'Registered by the family. Arvklart does not assess who owns the item. Items someone claims are not distributed until the claim is settled, and items that are not part of the estate are not counted in the totals per person. If you disagree, it may be wise to get legal advice or mediation.')
 
-// Forklaringen ved ektefellens rett (§§ 113–115, husstandsfellesskapsloven § 2)
-export const spouseDisclaimer = () => L(
-  'Registrert av familien. En gjenlevende ektefelle kan ha rett til å overta innbo fra den felles boligen (arveloven § 113 ved felleseie, med mindre det er åpenbart urimelig; § 114 ved særeie, med mindre særlige grunner taler mot). For samboere gjelder husstandsfellesskapsloven § 2. Ektefellen overtar mot oppgjør, så verdien regnes med i ektefellens del. Arvklart vurderer ikke om vilkårene er oppfylt. Er dere usikre eller uenige, kan det være lurt å få juridisk råd.',
-  'Registered by the family. A surviving spouse may have the right to take over household contents from the shared home (Norwegian Inheritance Act section 113 for community property, unless clearly unreasonable; section 114 for separate property, unless special reasons speak against it). For cohabitants, the Joint Household Act section 2 applies. The spouse takes over against settlement, so the value counts towards the spouse\'s share. Arvklart does not assess whether the conditions are met. If you are unsure or disagree, it may be wise to get legal advice.')
+// Forklaringen ved ektefellens rett, etter hvem som vil overta (spouseKind): ektefelle eller registrert partner
+// (arveloven §§ 113–115), samboer (husstandsfellesskapsloven §§ 1–2, med arveloven §§ 106, 107 og 115 tilsvarende) eller
+// ikke avklart (begge). Uten art gjelder 'unclear'.
+const SPOUSE_TEXT = {
+  spouse: ['En gjenlevende ektefelle eller registrert partner kan ha rett til å overta innbo fra den felles boligen (arveloven § 113 ved felleseie, med mindre det er åpenbart urimelig; § 114 ved særeie, med mindre særlige grunner taler mot).',
+    'A surviving spouse or registered partner may have the right to take over household contents from the shared home (Norwegian Inheritance Act section 113 for community property, unless clearly unreasonable; section 114 for separate property, unless special reasons speak against it).'],
+  cohabitant: ['En gjenlevende samboer kan, når særlige grunner taler for det, få rett til å overta vanlig innbo fra den felles boligen (husstandsfellesskapsloven § 2). Det gjelder samboere som har bodd sammen i minst to år, eller som har, har hatt eller venter barn sammen (§ 1).',
+    'A surviving cohabitant may, when special reasons speak for it, get the right to take over ordinary household contents from the shared home (Joint Household Act section 2). This applies to cohabitants who have lived together for at least two years, or who have, have had or are expecting children together (section 1).'],
+  unclear: ['En gjenlevende ektefelle kan ha rett til å overta innbo fra den felles boligen (arveloven § 113 ved felleseie, med mindre det er åpenbart urimelig; § 114 ved særeie, med mindre særlige grunner taler mot). For samboere gjelder husstandsfellesskapsloven § 2, og da må særlige grunner tale for det. Listen sier ikke om personen er ektefelle eller samboer.',
+    'A surviving spouse may have the right to take over household contents from the shared home (Norwegian Inheritance Act section 113 for community property, unless clearly unreasonable; section 114 for separate property, unless special reasons speak against it). For cohabitants, the Joint Household Act section 2 applies, and special reasons must speak for it. The list does not say whether the person is a spouse or a cohabitant.'],
+}
+export const spouseDisclaimer = (kind = 'unclear') => {
+  const [no, en] = SPOUSE_TEXT[kind] || SPOUSE_TEXT.unclear
+  return L(`Registrert av familien. ${no} Den som overtar, gjør det mot oppgjør, så verdien regnes med i vedkommendes del. Arvklart vurderer ikke om vilkårene er oppfylt. Er dere usikre eller uenige, kan det være lurt å få juridisk råd.`,
+    `Registered by the family. ${en} Whoever takes it over does so against settlement, so the value counts towards their share. Arvklart does not assess whether the conditions are met. If you are unsure or disagree, it may be wise to get legal advice.`)
+}
