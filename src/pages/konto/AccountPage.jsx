@@ -38,7 +38,8 @@ export default function AccountPage({ session, onToast }) {
         // Tidligere gaver brukeren har registrert eller endret, eller som står på arvingen kontoen er koblet til
         supabase.from('prior_gifts').select('description, given_year, value_then, advance, note, created_at, created_by, updated_by, estates(name), heirs(name, user_id)'),
         // Krav på eierskap brukeren har meldt, foreslått eller bekreftet avklaringen av, eller som gjelder arvingen kontoen er koblet til
-        supabase.from('ownership_claims').select('claimant_name, reason, status, proposed_outcome, proposed_note, created_at, created_by, proposed_by, decided_by, decided_at, items(title), estates(name), heirs(name, user_id)'),
+        // Alle kolonnene (kind, ektefellens rett, finnes fra 20261224120000)
+        supabase.from('ownership_claims').select('*, items(title), estates(name), heirs(name, user_id)'),
       ])
       const failed = results.find(r => r.error)
       if (failed) throw failed.error

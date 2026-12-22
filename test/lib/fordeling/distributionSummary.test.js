@@ -1,7 +1,7 @@
 // Oversikten over fordelingen (src/lib/fordeling/distributionSummary.js): per person på listen, ikke per konto
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { summarizeDistribution, diffText, snapshotInput } from '../../../src/lib/fordeling/distributionSummary.js'
+import { summarizeDistribution, diffText, snapshotInput, assignmentNotes, noteText } from '../../../src/lib/fordeling/distributionSummary.js'
 
 const members = [{ user_id: 'k', profiles: { display_name: 'Kari', email: 'k@x' } }, { user_id: 'l', profiles: { display_name: 'Lars', email: 'l@x' } },
   { user_id: 'adm', profiles: { display_name: 'Admin uten arv', email: 'adm@x' } }]
@@ -142,6 +142,11 @@ test('krav på eierskap: på vent er ikke avklart, hører ikke til boet står fo
   assert.equal(s.complete, false, 'en gjenstand på vent er ikke avklart')
   assert.equal(summarizeDistribution({ items: items.filter(i => i.id !== 'v'), members, heirs, passes: [], claims }).complete, true)
   // Fra et øyeblikksbilde står kravet på gjenstanden selv
+  // Ektefellens rett: på vent som andre krav; etter bekreftelsen en vanlig tildeling med metoden i protokollen
+  const sp = summarizeDistribution({ items: [it('e', { title: 'Sofa', ownership_status: 'disputed' })], members, heirs, passes: [],
+    claims: [{ id: 'c9', item_id: 'e', claimant_heir_id: 'K', reason: 'Innbo', status: 'open', kind: 'spouse_right' }] })
+  assert.deepEqual(sp.disputed.map(b => [b.name, b.spouse]), [['Kari', true]])
+  assert.equal(noteText(assignmentNotes([{ id: 1, item_id: 'e', kind: 'assigned', data: { method: 'spouse_right' } }]).get('e')), 'ektefellen overtok den (arveloven §§ 113–114, bekreftet av en annen beslutningstaker)')
   const snap = snapshotInput({ items: [{ id: 'n', title: 'Maleri', status: 'active', ownership_status: 'not_estate', claimant_name: 'Naboen', claim_reason: 'Lånt' }], heirs })
   assert.deepEqual(summarizeDistribution(snap).notEstate.map(b => [b.name, b.reason]), [['Naboen', 'Lånt']])
 })

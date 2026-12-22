@@ -65,7 +65,7 @@ export function summarizeDistribution({ items = [], members = [], heirs = [], es
     const c = activeClaim(item, claims)
     const who = claimant(c, heirs)
     return { item, name: who?.name || L('ukjent', 'unknown'), outside: !!who?.outside, reason: c?.reason || null,
-      proposed: c?.proposed_outcome || null }
+      proposed: c?.proposed_outcome || null, spouse: c?.kind === 'spouse_right' }
   }
   const disputed = items.filter(i => i.status !== 'assigned' && isDisputed(i)).map(claimRow)
   const notEstate = items.filter(i => i.status !== 'assigned' && isNotEstate(i)).map(claimRow)
@@ -151,6 +151,7 @@ const METHOD_TEXT = {
   lottery: () => L('loddtrekning', 'lottery'),
   snake: () => L('vekslende runder', 'alternating rounds'),
   equal: () => L('jevn verdifordeling', 'even value split'),
+  spouse_right: () => L('ektefellen overtok den (arveloven §§ 113–114, bekreftet av en annen beslutningstaker)', 'the spouse took it over (Inheritance Act sections 113–114, confirmed by another decision-maker)'),
 }
 
 // «loddtrekning, trukket 3 ganger» – eller null når loggen ikke sier noe (eldre tildelinger)

@@ -2026,3 +2026,129 @@ set role service_role;
 delete from estates where id = 'b5000000-0000-0000-0000-000000000001';
 reset role;
 select t_eq((select count(*)::int from ownership_claims where estate_id = 'b5000000-0000-0000-0000-000000000001'), 0, 'et bo med krav kan slettes av service_role');
+
+-- ── Ektefellens rett (20261224120000) ─────────────────────────────────────────
+-- Jo (admin, barn), Kim (barn) og Siv (ektefelle). Kim ønsker G1.
+select t_as(null);
+insert into auth.users (id, email) values
+  ('b6000000-0000-0000-0000-0000000000a1', 'jo24@test.no'), ('b6000000-0000-0000-0000-0000000000b1', 'kim24@test.no'),
+  ('b6000000-0000-0000-0000-0000000000c1', 'siv24@test.no');
+insert into profiles (user_id, display_name, email) values
+  ('b6000000-0000-0000-0000-0000000000a1', 'Jo', 'jo24@test.no'), ('b6000000-0000-0000-0000-0000000000b1', 'Kim', 'kim24@test.no'),
+  ('b6000000-0000-0000-0000-0000000000c1', 'Siv', 'siv24@test.no');
+insert into estates (id, name, owner_id, invite_code) values ('b6000000-0000-0000-0000-000000000001', 'Ektefelle-bo', 'b6000000-0000-0000-0000-0000000000a1', 'B24B24');
+insert into estate_members (estate_id, user_id, role) values
+  ('b6000000-0000-0000-0000-000000000001', 'b6000000-0000-0000-0000-0000000000a1', 'admin'),
+  ('b6000000-0000-0000-0000-000000000001', 'b6000000-0000-0000-0000-0000000000b1', 'member'),
+  ('b6000000-0000-0000-0000-000000000001', 'b6000000-0000-0000-0000-0000000000c1', 'member');
+insert into heirs (id, estate_id, name, email, relationship, user_id) values
+  ('b6000000-0000-0000-0000-0000000000f1', 'b6000000-0000-0000-0000-000000000001', 'Jo', 'jo24@test.no', 'Barn', 'b6000000-0000-0000-0000-0000000000a1'),
+  ('b6000000-0000-0000-0000-0000000000f2', 'b6000000-0000-0000-0000-000000000001', 'Kim', 'kim24@test.no', 'Barn', 'b6000000-0000-0000-0000-0000000000b1'),
+  ('b6000000-0000-0000-0000-0000000000f3', 'b6000000-0000-0000-0000-000000000001', 'Siv', 'siv24@test.no', 'Ektefelle / Partner', 'b6000000-0000-0000-0000-0000000000c1');
+insert into items (id, estate_id, title, added_by, agreed_value) select ('b6000000-0000-0000-0000-0000000000e' || n)::uuid, 'b6000000-0000-0000-0000-000000000001', 'S' || n, 'b6000000-0000-0000-0000-0000000000a1', 1000 * n from generate_series(1, 4) n;
+insert into interests (item_id, user_id) values ('b6000000-0000-0000-0000-0000000000e1', 'b6000000-0000-0000-0000-0000000000b1');
+create temp table b24 (k text primary key, v text);
+grant select, insert, update on b24 to authenticated;
+
+select t_as('kim24@test.no'); set role authenticated;
+do $$ begin
+  perform add_spouse_claim('b6000000-0000-0000-0000-0000000000e1', 'b6000000-0000-0000-0000-0000000000f2', 'Innbo');
+  raise exception 'FAIL: et barn ble registrert med ektefellens rett';
+exception when sqlstate '22023' then raise notice 'OK   bare en ektefelle eller partner på listen kan overta etter §§ 113–114';
+end $$;
+do $$ begin
+  perform add_spouse_claim('b6000000-0000-0000-0000-0000000000e1', 'b6000000-0000-0000-0000-0000000000f3', '  ');
+  raise exception 'FAIL: ektefellens rett uten begrunnelse';
+exception when sqlstate '22023' then raise notice 'OK   ektefellens rett må si hva den bygger på';
+end $$;
+insert into b24 values ('s1', (add_spouse_claim('b6000000-0000-0000-0000-0000000000e1', 'b6000000-0000-0000-0000-0000000000f3', 'Innbo i felles bolig'))->>'id');
+select t_eq((select c.kind || '|' || i.ownership_status from ownership_claims c join items i on i.id = c.item_id where c.id = (select v::uuid from b24 where k = 's1')),
+  'spouse_right|disputed', 'et medlem registrerer at ektefellen vil overta, og gjenstanden står på vent');
+select t_eq((select data->>'kind' || '|' || (data->>'name') from estate_events where item_id = 'b6000000-0000-0000-0000-0000000000e1' and kind = 'claim_added'), 'spouse_right|Siv', 'kravet logges med typen');
+reset role;
+select t_eq((select x->>'claim_kind' from jsonb_array_elements(public.distribution_state('b6000000-0000-0000-0000-000000000001')->'items') x where x->>'id' = 'b6000000-0000-0000-0000-0000000000e1'), 'spouse_right', 'avtrykket tar med typen for et åpent krav fra ektefellen');
+set role authenticated;
+reset role;
+
+select t_as('siv24@test.no'); set role authenticated;
+do $$ begin
+  perform propose_claim_outcome((select v::uuid from b24 where k = 's1'), 'accepted');
+  raise exception 'FAIL: ektefellen foreslo selv';
+exception when insufficient_privilege then raise notice 'OK   ektefellen kan ikke foreslå avklaringen (ikke meldt av henne, ikke admin)';
+end $$;
+reset role;
+select t_as('kim24@test.no'); set role authenticated;
+select t_eq((propose_claim_outcome((select v::uuid from b24 where k = 's1'), 'accepted', 'Stod i stua'))->>'changed', 'true', 'den som meldte det, foreslår at ektefellen overtar');
+do $$ begin
+  perform confirm_claim_outcome((select v::uuid from b24 where k = 's1'));
+  raise exception 'FAIL: den som foreslo, bekreftet';
+exception when insufficient_privilege then raise notice 'OK   den som foreslo, kan ikke bekrefte at ektefellen overtar';
+end $$;
+reset role;
+select t_as('siv24@test.no'); set role authenticated;
+do $$ begin
+  perform confirm_claim_outcome((select v::uuid from b24 where k = 's1'));
+  raise exception 'FAIL: ektefellen bekreftet selv';
+exception when insufficient_privilege then raise notice 'OK   ektefellen kan ikke bekrefte sitt eget krav';
+end $$;
+reset role;
+select t_as('jo24@test.no'); set role authenticated;
+select t_eq((confirm_claim_outcome((select v::uuid from b24 where k = 's1')))->>'status', 'accepted', 'en annen beslutningstaker bekrefter');
+select t_eq((select coalesce(status, '') || '|' || assigned_heir_id::text || '|' || assigned_to::text || '|' || coalesce(ownership_status, 'ingen') from items where id = 'b6000000-0000-0000-0000-0000000000e1'),
+  'assigned|b6000000-0000-0000-0000-0000000000f3|b6000000-0000-0000-0000-0000000000c1|ingen', 'gjenstanden tildeles ektefellen');
+select t_eq((select data->>'method' || '|' || (data->>'name') || '|' || actor::text from estate_events where item_id = 'b6000000-0000-0000-0000-0000000000e1' and kind = 'assigned'),
+  'spouse_right|Siv|b6000000-0000-0000-0000-0000000000a1', 'tildelingen logges med metoden «ektefellens rett» og hvem som bekreftet');
+reset role;
+select t_eq((select x->>'assigned_heir_id' || '|' || coalesce(x->>'claim_kind', 'ingen') from jsonb_array_elements(public.distribution_state('b6000000-0000-0000-0000-000000000001')->'items') x where x->>'id' = 'b6000000-0000-0000-0000-0000000000e1'),
+  'b6000000-0000-0000-0000-0000000000f3|ingen', 'i avtrykket er den en vanlig tildeling');
+set role authenticated;
+-- Tildelingen kan angres som andre, og gjenstanden kan da få et nytt krav (det godtatte kravet er historikk)
+do $$ begin perform unassign_item('b6000000-0000-0000-0000-0000000000e1'); end $$;
+reset role;
+select t_as('kim24@test.no'); set role authenticated;
+insert into b24 values ('o1', (add_ownership_claim('b6000000-0000-0000-0000-0000000000e1', null, 'Naboen', 'Lånt bort'))->>'id');
+reset role;
+select t_eq((select x->>'claimant_name' || '|' || coalesce(x->>'claim_kind', 'ingen') from jsonb_array_elements(public.distribution_state('b6000000-0000-0000-0000-000000000001')->'items') x where x->>'id' = 'b6000000-0000-0000-0000-0000000000e1'),
+  'Naboen|ingen', 'etter at tildelingen er angret, kan gjenstanden få et nytt krav, og avtrykket viser bare det');
+set role authenticated;
+do $$ begin perform withdraw_ownership_claim((select v::uuid from b24 where k = 'o1')); end $$;
+reset role;
+
+-- Avvist: gjenstanden fordeles som før
+select t_as('jo24@test.no'); set role authenticated;
+insert into b24 values ('s2', (add_spouse_claim('b6000000-0000-0000-0000-0000000000e2', 'b6000000-0000-0000-0000-0000000000f3', 'Innbo'))->>'id');
+do $$ begin perform propose_claim_outcome((select v::uuid from b24 where k = 's2'), 'rejected'); end $$;
+reset role;
+select t_as('kim24@test.no'); set role authenticated;
+select t_eq((confirm_claim_outcome((select v::uuid from b24 where k = 's2')))->>'status', 'rejected', 'avvisningen bekreftes av en annen beslutningstaker');
+select t_eq((select coalesce(status, 'active') || '|' || coalesce(ownership_status, 'ingen') || '|' || coalesce(assigned_heir_id::text, 'ingen') from items where id = 'b6000000-0000-0000-0000-0000000000e2'),
+  'active|ingen|ingen', 'et avvist krav fra ektefellen: gjenstanden fordeles som før');
+-- Bekreftelsen gir ikke rett til å tildele andre gjenstander
+do $$ begin
+  update items set status = 'assigned', assigned_heir_id = 'b6000000-0000-0000-0000-0000000000f2' where id = 'b6000000-0000-0000-0000-0000000000e3';
+  raise exception 'FAIL: medlem tildelte direkte';
+exception when insufficient_privilege then raise notice 'OK   den som har bekreftet et krav, kan fortsatt ikke tildele direkte';
+end $$;
+reset role;
+-- Den som ikke kan få gjenstander, kan ikke overta
+select t_as(null);
+update heirs set receives_items = false where id = 'b6000000-0000-0000-0000-0000000000f3';
+select t_as('kim24@test.no'); set role authenticated;
+do $$ begin
+  perform add_spouse_claim('b6000000-0000-0000-0000-0000000000e4', 'b6000000-0000-0000-0000-0000000000f3', 'Innbo');
+  raise exception 'FAIL: ektefelle som ikke kan få gjenstander';
+exception when sqlstate '22023' then raise notice 'OK   en ektefelle som ikke kan få gjenstander, kan ikke registreres med retten';
+end $$;
+reset role;
+select t_as(null);
+update heirs set receives_items = true where id = 'b6000000-0000-0000-0000-0000000000f3';
+select t_eq(has_function_privilege('anon', 'public.add_spouse_claim(uuid, uuid, text)', 'EXECUTE'), false, 'anon kan ikke kalle add_spouse_claim');
+select t_eq(has_function_privilege('authenticated', 'public.add_spouse_claim(uuid, uuid, text)', 'EXECUTE'), true, 'innloggede kan kalle add_spouse_claim');
+select t_as('mona.demo@heirsplit.no'); set role authenticated;
+do $$ begin
+  perform add_spouse_claim('face0010-0000-0000-0000-000000000010', (select id from heirs where estate_id = 'deed0001-0000-0000-0000-000000000001' limit 1), 'Innbo');
+  raise exception 'FAIL: demo registrerte ektefellens rett';
+exception when insufficient_privilege then raise notice 'OK   demokontoen kan ikke registrere ektefellens rett';
+end $$;
+reset role;
+select t_as(null);

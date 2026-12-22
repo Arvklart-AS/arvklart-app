@@ -13,7 +13,7 @@ import { bequestDisclaimer } from '../../../lib/fordeling/bequest'
 import { giftDetails, priorGiftDisclaimer } from '../../../lib/fordeling/priorGifts'
 import { loadPriorGifts } from '../../../lib/fordeling/priorGiftsApi'
 import { loadClaims } from '../../../lib/fordeling/ownershipApi'
-import { ownershipDisclaimer } from '../../../lib/fordeling/ownership'
+import { ownershipDisclaimer, spouseDisclaimer } from '../../../lib/fordeling/ownership'
 import ApprovalPanel from '../../../components/fordeling/ApprovalPanel'
 import OverviewTable from '../../../components/fordeling/OverviewTable'
 import { StepTop, PageHead, StatusIcon } from '../../../components/felles/Steps'
@@ -214,13 +214,14 @@ export default function DistributionPage({ session, onToast, isDemo }) {
           <div>
             {s.disputed.length > 0 && (
               <p className="a-itxt" style={{ margin: 0 }}><strong>{L('På vent, noen gjør krav på dem:', 'On hold, someone claims them:')}</strong>{' '}
-                {s.disputed.map((b, n) => <span key={b.item.id}>{n > 0 && ', '}<Link to={`/estate/${id}/item/${b.item.id}#eierskap`}>{b.item.title}</Link> ({b.name})</span>)}</p>
+                {s.disputed.map((b, n) => <span key={b.item.id}>{n > 0 && ', '}<Link to={`/estate/${id}/item/${b.item.id}#eierskap`}>{b.item.title}</Link> ({b.spouse ? L(`${b.name}, ektefelle, vil overta den`, `${b.name}, spouse, wants to take it over`) : b.name})</span>)}</p>
             )}
             {s.notEstate.length > 0 && (
               <p className="a-itxt" style={{ margin: s.disputed.length ? '4px 0 0' : 0 }}><strong>{L('Hører ikke til boet:', 'Not part of the estate:')}</strong>{' '}
                 {s.notEstate.map((b, n) => <span key={b.item.id}>{n > 0 && ', '}<Link to={`/estate/${id}/item/${b.item.id}#eierskap`}>{b.item.title}</Link> ({L('tilhører', 'belongs to')} {b.name})</span>)}</p>
             )}
             <p className="a-note" style={{ margin: '4px 0 0' }}>{ownershipDisclaimer()}</p>
+            {s.disputed.some(b => b.spouse) && <p className="a-note" style={{ margin: '4px 0 0' }}>{spouseDisclaimer()}</p>}
           </div>
         )}
         {/* Tidligere gaver: opplysninger ved siden av summene, aldri trukket fra */}

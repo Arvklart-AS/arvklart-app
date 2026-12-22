@@ -16,7 +16,7 @@ import { diffText, noteText } from './distributionSummary.js'
 import { dispositionLabel } from './dispositionLabels.js'
 import { bequestDisclaimer } from './bequest.js'
 import { giftDetails, priorGiftDisclaimer } from './priorGifts.js'
-import { ownershipDisclaimer, outcomeLabel } from './ownership.js'
+import { ownershipDisclaimer, outcomeLabel, spouseDisclaimer } from './ownership.js'
 
 const BLEKK = '#1F2326' // produktpaletten (lys), som i appen
 const SKIFER = '#575B5E'
@@ -105,13 +105,16 @@ export function buildDistributionPdf({ estateName, summary, kind = 'draft', gene
   if (disputed.length || notEstate.length) {
     heading(L('Krav på eierskap', 'Ownership claims'))
     text(ownershipDisclaimer(), { size: 9, color: SKIFER, gap: 1.5 })
+    if (disputed.some(b => b.spouse)) text(spouseDisclaimer(), { size: 9, color: SKIFER, gap: 1.5 })
     const who = b => b.outside ? L(`${b.name} (står ikke på listen)`, `${b.name} (not on the list)`) : b.name
     if (disputed.length) {
       text(L(`På vent, ikke avklart (${disputed.length})`, `On hold, not settled (${disputed.length})`), { bold: true, color: BLEKK, gap: 0.5 })
       for (const b of disputed) {
-        text(`• ${b.item.title} – ${L('krav fra', 'claimed by')} ${who(b)}`, { indent: 4, gap: 0.3 })
+        text(b.spouse
+          ? `• ${b.item.title} – ${L(`${who(b)} (ektefelle) vil overta den (arveloven §§ 113–114)`, `${who(b)} (spouse) wants to take it over (Inheritance Act sections 113–114)`)}`
+          : `• ${b.item.title} – ${L('krav fra', 'claimed by')} ${who(b)}`, { indent: 4, gap: 0.3 })
         if (b.reason) text(`«${b.reason}»`, { indent: 8, size: 9, color: SKIFER, gap: 0.3 })
-        if (b.proposed) text(L(`Foreslått, ikke bekreftet: ${outcomeLabel(b.proposed)}`, `Proposed, not confirmed: ${outcomeLabel(b.proposed)}`), { indent: 8, size: 9, color: SKIFER, gap: 0.3 })
+        if (b.proposed) text(L(`Foreslått, ikke bekreftet: ${outcomeLabel(b.proposed, b.spouse ? 'spouse_right' : null)}`, `Proposed, not confirmed: ${outcomeLabel(b.proposed, b.spouse ? 'spouse_right' : null)}`), { indent: 8, size: 9, color: SKIFER, gap: 0.3 })
       }
       y += 2
     }

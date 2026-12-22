@@ -1,7 +1,7 @@
 // Omstridt eierskap (src/lib/fordeling/ownership.js): tilstand, hvem som gjør krav, tekst og hvem som kan hva
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { isDisputed, isNotEstate, hasClaim, activeClaim, claimant, claimText, claimRights, canBeConfirmed, outcomeLabel, ownershipDisclaimer } from '../../../src/lib/fordeling/ownership.js'
+import { isDisputed, isNotEstate, hasClaim, activeClaim, claimant, claimText, claimRights, canBeConfirmed, outcomeLabel, ownershipDisclaimer, spouseHeirs, isSpouseClaim, spouseDisclaimer } from '../../../src/lib/fordeling/ownership.js'
 import { inPlay, isOutOfPlay } from '../../../src/lib/fordeling/bequest.js'
 
 const heirs = [
@@ -68,4 +68,24 @@ test('bare en annen beslutningstaker bekrefter: ikke den som foreslo, ikke den s
   // Bare Jo og Kim har konto som beslutningstakere: Jo foreslo, Kim gjør krav – ingen kan bekrefte digitalt
   assert.equal(canBeConfirmed(proposed, heirs.filter(h => h.id !== 'L')), false)
   assert.equal(canBeConfirmed(open, []), true)
+})
+
+test('ektefellens rett: bare ektefelle/partner som kan få gjenstander; et godtatt krav er en tildeling, ikke et aktivt krav', () => {
+  const list = [...heirs, { id: 'S', name: 'Siv', user_id: 'siv', must_approve: true, relationship: 'Ektefelle / Partner' },
+    { id: 'T', name: 'Tor', user_id: null, relationship: 'Ektefelle / Partner', receives_items: false }]
+  assert.deepEqual(spouseHeirs(list).map(h => h.id), ['S'])
+  const spouse = { id: 's1', item_id: 'i1', claimant_heir_id: 'S', reason: 'Innbo i felles bolig', status: 'open', kind: 'spouse_right', created_by: 'kim' }
+  assert.equal(isSpouseClaim(spouse), true)
+  assert.equal(claimText({ id: 'i1', ownership_status: 'disputed' }, [spouse], list), 'På vent: Siv (ektefelle) vil overta den')
+  // Etter bekreftelsen er gjenstanden tildelt, og det godtatte kravet er bare historikk
+  const done = { ...spouse, status: 'accepted' }
+  const later = { id: 'o1', item_id: 'i1', claimant_name: 'Naboen', reason: 'Lånt', status: 'open' }
+  assert.equal(activeClaim({ id: 'i1', ownership_status: 'disputed' }, [done, later]), later)
+  assert.match(outcomeLabel('accepted', 'spouse_right'), /ektefellen overtar gjenstanden, og den regnes med i ektefellens sum/)
+  assert.match(outcomeLabel('rejected', 'spouse_right'), /fordeles som før/)
+  // Ektefellen gjør krav og kan ikke bekrefte selv
+  assert.equal(claimRights({ ...spouse, proposed_outcome: 'accepted', proposed_by: 'kim' }, { userId: 'siv', heirs: list }).confirmBlocked, 'claimant')
+  // Fra et øyeblikksbilde
+  assert.equal(activeClaim({ id: 'i2', ownership_status: 'disputed', claimant_heir_id: 'S', claim_kind: 'spouse_right' }).kind, 'spouse_right')
+  assert.match(spouseDisclaimer(), /§ 113.*åpenbart urimelig.*§ 114.*husstandsfellesskapsloven § 2.*vurderer ikke/)
 })

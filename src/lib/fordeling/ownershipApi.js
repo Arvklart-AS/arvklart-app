@@ -2,7 +2,8 @@
 // ownership_claims; alt annet går gjennom funksjonene, som logger.
 import { supabase } from '../supabase'
 
-const COLS = 'id, item_id, claimant_heir_id, claimant_name, reason, status, proposed_outcome, proposed_note, proposed_by, proposed_at, decided_by, decided_at, created_by, created_at'
+// Alle kolonnene: kind finnes først fra 20261224120000, og en navngitt kolonne som mangler, ville gitt en feil
+const COLS = '*'
 
 export const loadClaims = estateId => supabase.from('ownership_claims').select(COLS).eq('estate_id', estateId).order('created_at')
 export const loadItemClaims = itemId => supabase.from('ownership_claims').select(COLS).eq('item_id', itemId).order('created_at')
@@ -17,3 +18,7 @@ export const proposeClaimOutcome = (claimId, outcome, note = null) =>
 
 export const confirmClaimOutcome = claimId => supabase.rpc('confirm_claim_outcome', { p_claim: claimId })
 export const withdrawClaim = claimId => supabase.rpc('withdraw_ownership_claim', { p_claim: claimId })
+
+// Ektefellens rett (20261224120000): ektefellen/partneren på listen vil overta gjenstanden
+export const addSpouseClaim = (itemId, { heirId, reason }) =>
+  supabase.rpc('add_spouse_claim', { p_item: itemId, p_heir: heirId, p_reason: reason })

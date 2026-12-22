@@ -405,6 +405,48 @@ await check('Eierskap: et medlem melder at gjenstanden er lånt fra naboen med a
   assert(!patches.length, 'gjenstanden ble oppdatert direkte')
 }, { fixtures: overview, rpc: { add_ownership_claim: { body: { changed: true, id: 'c-2' } } } })
 
+// ── Ektefellens rett (20261224120000) ──────────────────────────────────────────
+const siv = { id: 'heir-siv', estate_id: EST, name: 'Siv', email: null, relationship: 'Ektefelle / Partner', percentage: null, user_id: null, must_approve: true, receives_items: true, created_at: now }
+const withSpouse = { ...overview, heirs: [...heirsF6, siv] }
+await check('Ektefellens rett: registreres på gjenstandssiden med add_spouse_claim og forklaringen om §§ 113–114', async page => {
+  const { rpc, patches } = watch(page)
+  await page.goto(`${BASE}/estate/${EST}/item/it-2`)
+  await page.getByRole('button', { name: 'Ektefellen vil overta?' }).click()
+  await page.getByText('Siv vil overta gjenstanden').waitFor()
+  await page.getByText(/husstandsfellesskapsloven § 2/).first().waitFor()
+  await page.getByRole('textbox', { name: 'Hva bygger det på?' }).fill('Innbo i den felles boligen')
+  const v = await axe(page)
+  assert(!v.length, v.join('; '))
+  await page.getByRole('button', { name: 'Sett på vent' }).click()
+  await page.getByText(/Registrert. Gjenstanden står på vent/).waitFor()
+  const call = rpc.find(c => c.name === 'add_spouse_claim')
+  assert(call, 'add_spouse_claim ble ikke kalt')
+  assert(call.body.p_item === 'it-2' && call.body.p_heir === 'heir-siv' && call.body.p_reason === 'Innbo i den felles boligen', JSON.stringify(call.body))
+  assert(!patches.length, 'gjenstanden ble oppdatert direkte')
+}, { fixtures: withSpouse, rpc: { add_spouse_claim: { body: { changed: true, id: 's-1' } } } })
+
+await check('Ektefellens rett: uten ektefelle på listen vises ikke valget', async page => {
+  await page.goto(`${BASE}/estate/${EST}/item/it-2`)
+  await page.getByRole('button', { name: 'Hører ikke til boet?' }).waitFor()
+  assert(!(await page.getByRole('button', { name: 'Ektefellen vil overta?' }).count()), '«Ektefellen vil overta?» vises uten ektefelle på listen')
+}, { fixtures: overview })
+
+const spouseClaim = { ...claim, id: 's-2', item_id: 'k-2', claimant_heir_id: 'heir-siv', reason: 'Innbo i felles bolig', kind: 'spouse_right' }
+await check('Ektefellens rett: på vent på «Godkjenning og avslutting», og en annen beslutningstaker bekrefter at ektefellen overtar', async page => {
+  const { rpc } = watch(page)
+  await page.goto(`${BASE}/estate/${EST}/fordeling`)
+  await page.getByText('Siv, ektefelle, vil overta den').waitFor()
+  await page.goto(`${BASE}/estate/${EST}/item/k-2`)
+  await page.getByText('På vent: Siv (ektefelle) vil overta den').waitFor()
+  await page.getByText(/Foreslått av Kari: ektefellen overtar gjenstanden/).waitFor()
+  const v = await axe(page)
+  assert(!v.length, v.join('; '))
+  await page.getByRole('button', { name: 'Bekreft: Siv overtar den' }).click()
+  await page.getByText('Avklaringen er bekreftet').waitFor()
+  assert(rpc.some(c => c.name === 'confirm_claim_outcome' && c.body.p_claim === 's-2'), 'confirm_claim_outcome ble ikke kalt')
+}, { fixtures: { ...withSpouse, items: [...overview.items, item('k-2', 'Sofa', { interests: [], ownership_status: 'disputed' })], ownership_claims: [spouseClaim] },
+  rpc: { confirm_claim_outcome: { body: { changed: true, status: 'accepted' } } } })
+
 await check('F5 Avslutt boet: påminnelse om å se fordelingen og laste ned protokollen', async page => {
   await page.goto(`${BASE}/estate/${EST}/admin`)
   await page.getByRole('button', { name: 'Avslutt boet…' }).click()

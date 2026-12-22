@@ -1,4 +1,5 @@
--- Tilbakerulling av 20261223120000_omstridt_eierskap.sql. Rull tilbake frontenden først: den leser tabellen
+-- Tilbakerulling av 20261223120000_omstridt_eierskap.sql. Rull tilbake 20261224120000_ektefellens_rett.sql først
+-- (den bruker tabellen i guard_item_update). Rull tilbake frontenden først: den leser tabellen
 -- (en manglende tabell gir en feil i panelet «Eierskap» på gjenstandssiden).
 -- ADVARSEL: tabellen og items.ownership_status fjernes, og med dem alle krav og avklaringer. Gjenstander som var
 -- omstridt eller godtatt som «tilhører ikke boet», blir vanlige gjenstander igjen og kan fordeles. Loggen
