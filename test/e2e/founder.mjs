@@ -83,7 +83,11 @@ await check('Søk opp et bo og slett det: dry run, bekreftelse med navnet, logge
   await page.getByLabel('Søk etter bo, navn eller e-post').fill('dodsbo')
   await page.getByRole('button', { name: 'Slett boet Dødsbo etter Ragnhild' }).click()
   const dialog = page.getByRole('dialog')
-  await dialog.getByText('Gjenstander').waitFor()
+  // Vent på tellingen fra dry run i listen, ikke på innledningen: den nevner også «gjenstander» og står der før svaret
+  // kommer, så et uavgrenset getByText traff enten ett eller to elementer, avhengig av hvor raskt svaret kom
+  const counts = dialog.locator('dl')
+  await counts.getByText('Gjenstander', { exact: true }).waitFor()
+  assert(/Gjenstander\s*4\b/.test(await counts.innerText()), `feil telling: ${await counts.innerText()}`)
   const del = dialog.getByRole('button', { name: 'Slett for godt' })
   assert(await del.isDisabled(), 'slett-knappen er aktiv før navnet er skrevet')
   await dialog.getByRole('textbox').fill('Dødsbo etter Ragnhild')
