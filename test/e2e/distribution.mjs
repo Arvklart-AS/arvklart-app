@@ -313,6 +313,49 @@ await check('Testament: administrator registrerer en mottaker utenfor listen med
   assert(!patches.length, 'gjenstanden ble oppdatert direkte')
 }, { fixtures: overview, rpc: { set_bequest: { body: { changed: true } } } })
 
+// ── Tidligere gaver (20261222120000) ───────────────────────────────────────────
+const gift = { id: 'g-1', estate_id: EST, heir_id: H2, description: 'Penger til bolig', given_year: 2015, value_then: 250000, advance: 'oral', note: 'Brev fra mor', created_by: U2, created_at: now, updated_by: null, updated_at: null }
+await check('Tidligere gaver: står for seg på «Godkjenning og avslutting», utenfor summene, og på «Bo og familie» med hvem som registrerte', async page => {
+  await page.goto(`${BASE}/estate/${EST}/fordeling`)
+  await page.getByRole('heading', { name: 'Godkjenning og avslutting', level: 1 }).waitFor()
+  await page.getByText('Tidligere gaver:').waitFor()
+  await page.getByText(/Kari: Penger til bolig \(2015 · 250\s000\skr da · arvelateren sa muntlig/).waitFor()
+  await page.getByText(/Arvklart trekker ingenting fra/).waitFor()
+  // Kari har fortsatt bare Klokka (1 000 kr); gaven endrer ikke summen
+  await page.locator('.a-ovr').filter({ hasText: 'Kari' }).getByText(/1\s000\skr/).first().waitFor()
+  assert(!(await page.getByText(/251\s000\skr/).count()), 'gaven ble regnet med i summen')
+  await page.getByRole('link', { name: 'Se gavene under «Bo og familie»' }).click()
+  await page.getByRole('heading', { name: 'Tidligere gaver', level: 2 }).waitFor()
+  await page.getByText('Registrert av Kari').waitFor()
+  await page.getByText('Brev fra mor').waitFor()
+  // Administrator kan endre og fjerne gaver andre har registrert
+  await page.getByRole('button', { name: 'Endre gaven «Penger til bolig»' }).waitFor()
+  const v = await axe(page)
+  assert(!v.length, v.join('; '))
+}, { fixtures: { ...overview, prior_gifts: [gift] } })
+
+await check('Tidligere gaver: registrering går til save_prior_gift; ugyldig år og ukjent verdi', async page => {
+  const { rpc } = watch(page)
+  await page.goto(`${BASE}/estate/${EST}/heirs`)
+  await page.getByRole('button', { name: 'Registrer en gave' }).click()
+  await page.getByRole('combobox', { name: 'Hvem fikk gaven?' }).selectOption({ label: 'Kari' })
+  await page.getByRole('textbox', { name: 'Hva var gaven?' }).fill('Bilen')
+  await page.getByRole('textbox', { name: 'År (valgfritt)' }).fill('19')
+  await page.getByRole('radio', { name: 'Ja, skriftlig' }).check()
+  await page.getByRole('button', { name: 'Lagre gaven' }).click()
+  await page.getByRole('alert').getByText(/Skriv året med fire sifre/).waitFor()
+  assert(!rpc.some(c => c.name === 'save_prior_gift'), 'ugyldig år ble sendt')
+  await page.getByRole('textbox', { name: 'År (valgfritt)' }).fill('2019')
+  const v = await axe(page)
+  assert(!v.length, v.join('; '))
+  await page.getByRole('button', { name: 'Lagre gaven' }).click()
+  await page.getByText('Gaven er registrert').waitFor()
+  const call = rpc.find(c => c.name === 'save_prior_gift')
+  assert(call, 'save_prior_gift ble ikke kalt')
+  const b = call.body
+  assert(b.p_estate === EST && b.p_gift === null && b.p_heir === H2 && b.p_description === 'Bilen' && b.p_year === 2019 && b.p_value === null && b.p_advance === 'written' && b.p_note === null, JSON.stringify(b))
+}, { fixtures: overview, rpc: { save_prior_gift: { body: { changed: true, id: 'g-2' } } } })
+
 await check('F5 Avslutt boet: påminnelse om å se fordelingen og laste ned protokollen', async page => {
   await page.goto(`${BASE}/estate/${EST}/admin`)
   await page.getByRole('button', { name: 'Avslutt boet…' }).click()

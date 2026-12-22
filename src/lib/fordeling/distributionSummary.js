@@ -9,10 +9,12 @@ import { itemValue, confirmedWeights } from './distribution.js'
 import { recipientsOf, recipientOf, recipientsWithoutAccount } from './recipients.js'
 import { pendingMembersFor } from '../bo/estateProgress.js'
 import { inPlay, isBequeathed, bequestRecipient } from './bequest.js'
+import { giftsByHeir } from './priorGifts.js'
 
 // passes («nei takk») skiller «alle har sagt nei takk» fra «ikke alle har svart». Uten passes (øyeblikksbildet av et
 // forslag lagrer dem ikke) regnes en gjenstand uten ønsker som ubesvart: manglende svar er aldri «nei takk».
-export function summarizeDistribution({ items = [], members = [], heirs = [], estate = null, passes = null }) {
+// priorGifts (tidligere gaver, priorGifts.js) står for seg per person og endrer aldri summene eller avviket.
+export function summarizeDistribution({ items = [], members = [], heirs = [], estate = null, passes = null, priorGifts = [] }) {
   // Per person på listen som kan få gjenstander (også uten konto). Brukerrollen teller ikke: en administrator
   // vises bare når hen står på listen. Fra eldre data kan en tildeling peke på en konto uten person på
   // listen; den vises da under kontonavnet, så ingenting forsvinner.
@@ -74,6 +76,7 @@ export function summarizeDistribution({ items = [], members = [], heirs = [], es
     withoutAccount, // mottakere som ikke er med i boet og ikke har kunnet svare
     pending, // ønsket av noen, men ikke tildelt ennå
     bequeathed, // [{ item, name, outside, note }]: testamentert, fordeles ikke og regnes ikke med i summene
+    priorGifts: giftsByHeir(priorGifts, heirs), // [{ heir_id, name, gifts }]: opplysninger, trekkes aldri fra
     complete: pending.length === 0 && noDecision.length === 0,
     hasRecipients: people.length > 0,
     itemCount: items.length,
@@ -102,6 +105,7 @@ export function snapshotInput(snapshot = {}) {
     members: Object.entries(names).map(([user_id, display_name]) => ({ user_id, profiles: { display_name } })),
     heirs: snapshot.heirs || [],
     estate: { shares_confirmed: snapshot.shares_confirmed, split_mode: snapshot.split_mode },
+    priorGifts: snapshot.prior_gifts || [], // bare i forslag fra bo med gaver (20261222120000)
   }
 }
 

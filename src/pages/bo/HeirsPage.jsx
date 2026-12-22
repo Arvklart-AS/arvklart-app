@@ -5,6 +5,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { supabase, getEstateMembers } from '../../lib/supabase'
 import { WIZARD_TAG } from '../../lib/bo/wizardEstate'
 import DecidersPanel from '../../components/arvinger/DecidersPanel'
+import PriorGiftsPanel from '../../components/arvinger/PriorGiftsPanel'
 import { L, locale } from '../../lib/oversettelse/lang'
 import { Modal } from '../../components/felles/UI'
 import { StepTop, PageHead, Ini } from '../../components/felles/Steps'
@@ -177,7 +178,12 @@ export default function HeirsPage({ session, profile, onToast, isDemo }) {
   const removeHeir = async (heirId) => {
     setConfirmHeir(null)
     const { error } = await supabase.from('heirs').delete().eq('id', heirId)
-    if (error) onToast?.(L('Kunne ikke fjerne arvingen', 'Could not remove the heir'), 'error')
+    // Sperrene i databasen gir en forklaring: tidligere gaver eller en testamentert gjenstand står på personen
+    if (error) onToast?.(/gaver/i.test(error.message || '')
+      ? L('Personen har registrerte tidligere gaver. Fjern gavene først.', 'The person has registered earlier gifts. Remove the gifts first.')
+      : /testament/i.test(error.message || '')
+        ? L('Personen står som mottaker av en testamentert gjenstand. Fjern merket først.', 'The person is the recipient of an item left by will. Remove the mark first.')
+        : L('Kunne ikke fjerne arvingen', 'Could not remove the heir'), 'error')
     load()
   }
 
@@ -370,6 +376,9 @@ export default function HeirsPage({ session, profile, onToast, isDemo }) {
 
       {/* Hvem godkjenner fordelingen (F6): beslutningstakere og representanter */}
       <DecidersPanel estateId={id} heirs={heirs} members={memberList} userId={session.user.id} userEmail={session.user.email} inviteCode={inviteCode} isAdmin={myRole === 'admin'} isDemo={isDemo} onChanged={load} onToast={onToast} />
+
+      {/* Tidligere gaver (funn 3): alle kan registrere; ingenting trekkes fra */}
+      <PriorGiftsPanel estateId={id} heirs={heirs} members={memberList} userId={session.user.id} isAdmin={myRole === 'admin'} isDemo={isDemo} onToast={onToast} />
 
       <section className="a-sec" aria-labelledby="kalkulator">
         <h2 id="kalkulator">{L('Fordelingskalkulator', 'Distribution calculator')}</h2>

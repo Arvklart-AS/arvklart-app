@@ -86,3 +86,11 @@ test('testamenterte gjenstander: egen del med mottaker og merknad, og forbeholde
   const without = textOf(buildDistributionPdf({ estateName: 'Testbo', summary: summarizeDistribution({ items, members, heirs }), kind: 'draft' }))
   assert.doesNotMatch(without, /Testamenterte gjenstander/)
 })
+
+test('tidligere gaver: egen del per person med detaljer, merknad og forbeholdet', () => {
+  const gifts = [{ id: 'g1', heir_id: 'L', description: 'Penger til bolig', given_year: 2015, value_then: null, advance: 'oral', note: 'Brev fra mor' }]
+  const pdf = textOf(buildDistributionPdf({ estateName: 'Testbo', summary: summarizeDistribution({ items, members, heirs, priorGifts: gifts }), kind: 'draft' }))
+  for (const s of ['Tidligere gaver', 'Penger til bolig', 'verdi ukjent', 'arvelateren sa muntlig', 'Brev fra mor', 'trekker ingenting fra']) assert.ok(pdf.includes(s), `mangler «${s}»`)
+  const without = textOf(buildDistributionPdf({ estateName: 'Testbo', summary: summarizeDistribution({ items, members, heirs }), kind: 'draft' }))
+  assert.ok(!without.includes('Tidligere gaver'))
+})

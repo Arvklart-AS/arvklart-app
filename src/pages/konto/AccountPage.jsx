@@ -35,12 +35,15 @@ export default function AccountPage({ session, onToast }) {
         // Verdivurderinger brukeren har stemt på (med eventuelle egne verdiforslag), og oppgaver hen har fått eller fullført
         supabase.from('items').select('title, value_suggestions, estates(name)').contains('value_voter_ids', [uid]),
         supabase.from('tasks').select('title, completed, completed_at, estates(name)').or(`assigned_to.eq.${uid},completed_by.eq.${uid}`),
+        // Tidligere gaver brukeren har registrert eller endret, eller som står på arvingen kontoen er koblet til
+        supabase.from('prior_gifts').select('description, given_year, value_then, advance, note, created_at, created_by, updated_by, estates(name), heirs(name, user_id)'),
       ])
       const failed = results.find(r => r.error)
       if (failed) throw failed.error
-      const [profile, estates, interests, passes, comments, items, documents, feedback, votes, tasks] = results.map(r => r.data)
+      const [profile, estates, interests, passes, comments, items, documents, feedback, votes, tasks, allGifts] = results.map(r => r.data)
+      const gifts = (allGifts || []).filter(g => g.created_by === uid || g.updated_by === uid || g.heirs?.user_id === uid)
       const { buildDataExportPdf } = await import('../../lib/personvern/dataExportPdf')
-      buildDataExportPdf({ email: session.user.email, userId: uid, profile, estates, interests, passes, comments, items, documents, feedback, votes, tasks }).save(L('mine-data-arvklart.pdf', 'my-data-arvklart.pdf'))
+      buildDataExportPdf({ email: session.user.email, userId: uid, profile, estates, interests, passes, comments, items, documents, feedback, votes, tasks, gifts }).save(L('mine-data-arvklart.pdf', 'my-data-arvklart.pdf'))
       onToast(L('Data lastet ned', 'Data downloaded'))
     } catch (e) {
       console.error('Eksport feilet:', e)
