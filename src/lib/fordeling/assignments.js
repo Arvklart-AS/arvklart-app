@@ -14,3 +14,8 @@ export const unassignItem = itemId => supabase.rpc('unassign_item', { p_item: it
 
 // → { winner_heir, winner (konto), candidate_heirs, candidates, draw_no }
 export const drawLot = itemId => supabase.rpc('draw_lot', { p_item: itemId })
+
+// Testamentert til en person på listen (heirId) eller en som ikke står der (name), med valgfri merknad.
+// Uten heirId og name fjernes merket. Bare administrator (20261221120000_testamenterte_gjenstander.sql).
+export const setBequest = (itemId, { heirId = null, name = null, note = null } = {}) =>
+  supabase.rpc('set_bequest', { p_item: itemId, p_heir: heirId, p_name: name, p_note: note })

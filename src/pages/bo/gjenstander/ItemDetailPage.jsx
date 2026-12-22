@@ -22,8 +22,10 @@ import { Ini } from '../../../components/felles/Steps'
 import { withCorrections } from '../../../lib/ai/aiCorrections'
 import { formatRange, withheldFor } from '../../../lib/verdi/valueAdvice'
 import { assignItems, unassignItem } from '../../../lib/fordeling/assignments'
-import { recipientsOf, recipientOf, isUnconfirmedAssignment } from '../../../lib/fordeling/recipients'
+import { recipientsOf, recipientOf, isUnconfirmedAssignment, recipientsWithoutAccount } from '../../../lib/fordeling/recipients'
 import { pendingMembersFor } from '../../../lib/bo/estateProgress'
+import { isBequeathed, bequestText } from '../../../lib/fordeling/bequest'
+import BequestPanel from '../../../components/fordeling/BequestPanel'
 
 const firstName = name => String(name || '').trim().split(/\s+/)[0] || L('Ukjent', 'Unknown')
 const Check = () => <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" strokeWidth="2" /></svg>
@@ -108,11 +110,14 @@ export default function ItemDetailPage({ session, onToast, isDemo }) {
   const myInterest = item.interests?.find(x => x.user_id === userId)
   const myPass = passes.some(p => p.user_id === userId)
   const isAssigned = item.status === 'assigned'
-  const contested = !isAssigned && (item.interests?.length || 0) > 1
+  // Testamentert: står utenfor fordelingen (ingen svar, tildeling eller metoder; bequest.js)
+  const bequeathed = isBequeathed(item)
+  const outOfPlay = isAssigned || bequeathed
+  const contested = !outOfPlay && (item.interests?.length || 0) > 1
   const isAdmin = myRole === 'admin'
   const canEdit = !isDemo
   // Den som la inn gjenstanden kan slette den bare før den er tildelt (håndheves også i databasen)
-  const canDelete = !isDemo && (isAdmin || (item.added_by === userId && !item.assigned_to && !isAssigned))
+  const canDelete = !isDemo && !bequeathed && (isAdmin || (item.added_by === userId && !item.assigned_to && !isAssigned))
   // AI-ens identifikasjon kan rettes av administrator og den som la inn gjenstanden (håndheves i guard_item_update)
   const canCorrect = !isDemo && (isAdmin || item.added_by === userId)
   const hasVoted = (item.value_voter_ids || []).includes(userId)
@@ -122,15 +127,21 @@ export default function ItemDetailPage({ session, onToast, isDemo }) {
   const people = recipientsOf(heirs)
   const unconfirmed = isUnconfirmedAssignment(item)
   // Medlemmer som ikke har svart på gjenstanden (rådgiverroller teller ikke). Manglende svar er ikke «nei takk».
-  const pending = isAssigned ? [] : pendingMembersFor(item, members, passes, heirs)
+  const pending = outOfPlay ? [] : pendingMembersFor(item, members, passes, heirs)
   const pendingNames = pending.map(m => m.user_id === userId ? L('du', 'you') : (m.profiles?.display_name || L('en arving', 'an heir'))).join(', ')
-  // Manuell tildeling krever et ekstra trykk når noen ikke har svart, når flere ønsker gjenstanden, og når
-  // administrator tildeler den til seg selv. Administratorrollen er en tilgang i verktøyet, ikke en fullmakt.
+  // Manuell tildeling krever et ekstra trykk når noen ikke har svart, når andre enn mottakeren ønsker gjenstanden,
+  // når noen på listen ikke er med i boet, og når administrator tildeler den til seg selv. Administratorrollen er en
+  // tilgang i verktøyet, ikke en fullmakt. Databasen krever det samme ("confirmed", 20261220120000_fordeling_sperrer.sql).
   const wantNames = (item.interests || []).map(x => people.find(h => h.user_id === x.user_id)?.name
     || members.find(m => m.user_id === x.user_id)?.profiles?.display_name).filter(Boolean).join(', ')
   const pickedPerson = people.find(h => h.id === assignPick) || null
   const pickedSelf = !!pickedPerson?.user_id && pickedPerson.user_id === userId
-  const needsConfirm = h => pending.length > 0 || contested || (!!h.user_id && h.user_id === userId)
+  const memberWishes = (item.interests || []).filter(x => members.some(m => m.user_id === x.user_id))
+  const othersWant = h => !outOfPlay && memberWishes.some(x => x.user_id !== h?.user_id)
+  const outside = recipientsWithoutAccount(members, heirs)
+  const outsideFor = h => outside.filter(o => o.id !== h?.id)
+  const pickedOutside = outsideFor(pickedPerson)
+  const needsConfirm = h => pending.length > 0 || othersWant(h) || outsideFor(h).length > 0 || (!!h.user_id && h.user_id === userId)
   const accountName = members.find(m => m.user_id === item.assigned_to)?.profiles?.display_name || L('et tidligere medlem', 'a former member')
   const indexOf = uid => Math.max(0, members.findIndex(m => m.user_id === uid))
   const cat = item.categories ? categoryLabel(item.categories.label) : L('Uten kategori', 'No category')
@@ -211,10 +222,11 @@ export default function ItemDetailPage({ session, onToast, isDemo }) {
   }
   const removeInfo = c => run(() => deleteComment(c.id), L('Tillegget er slettet', 'The note has been deleted'), L('Kunne ikke slette tillegget', 'Could not delete the note'))
 
-  const handleAssign = async (heirId) => {
+  // confirmed: administrator har sett varslene (ikke svart, andre ønsker den, utenfor boet, til seg selv)
+  const handleAssign = async (heirId, confirmed = false) => {
     const ok = await run(
       // Er gjenstanden allerede tildelt (av en annen samtidig), hoppes den over og regnes som ikke tildelt
-      async () => { const r = await assignItems(id, [{ item_id: itemId, heir_id: heirId }], 'manual'); return r.error || r.data?.assigned ? r : { error: 'skipped' } },
+      async () => { const r = await assignItems(id, [{ item_id: itemId, heir_id: heirId, ...(confirmed ? { confirmed: true } : {}) }], 'manual'); return r.error || r.data?.assigned ? r : { error: 'skipped' } },
       L('Gjenstand tildelt', 'Item assigned'), L('Kunne ikke tildele. Bare administratorer kan tildele gjenstander.', 'Could not assign. Only administrators can assign items.'),
     )
     if (ok) { setShowAssign(false); setAssignPick(null) }
@@ -329,6 +341,10 @@ export default function ItemDetailPage({ session, onToast, isDemo }) {
                 <span>{assignedText}</span>
                 {isAdmin && <button type="button" onClick={handleUnassign} disabled={busy}>{L('Angre tildeling', 'Undo assignment')}</button>}
               </div>
+            ) : bequeathed ? (
+              <div className="a-aband nei">
+                <span>{bequestText(item, heirs)}</span>
+              </div>
             ) : myInterest ? (
               <div className="a-aband">
                 <span><Check />{L('Du vil ha denne', 'You want this')}</span>
@@ -368,16 +384,18 @@ export default function ItemDetailPage({ session, onToast, isDemo }) {
         </section>
       )}
 
+      <BequestPanel item={item} heirs={heirs} canEdit={isAdmin && !isDemo} onChanged={load} onToast={onToast} />
+
       <section className="a-isec" aria-labelledby="hvem-vil-ha">
         <div className="a-eyerow">
           <h2 id="hvem-vil-ha" className="a-eye a-nol">{L('Hvem vil ha den, og hvorfor', 'Who wants it, and why')}</h2>
-          {isAdmin && !isAssigned && (
+          {isAdmin && !outOfPlay && (
             <button type="button" className="a-ghost a-sm" aria-expanded={showAssign} onClick={() => { if (!showAssign) load(); setShowAssign(!showAssign); setAssignPick(null) }}>
               {L('Tildel', 'Assign')}
             </button>
           )}
         </div>
-        {showAssign && (
+        {showAssign && !outOfPlay && (
           <div className="a-assign">
             <p>{L('Hvem skal ha den?', 'Who should have it?')}</p>
             {pending.length > 0 && (
@@ -386,10 +404,16 @@ export default function ItemDetailPage({ session, onToast, isDemo }) {
                 {L('Tildeler du nå, registreres det at de ikke hadde svart. Det betyr ikke at de har sagt nei takk.', 'If you assign it now, it is recorded that they had not answered. It does not mean they said no thanks.')}
               </p>
             )}
-            {assignPick && contested && (
+            {assignPick && othersWant(pickedPerson) && (
               <p className="a-box" role="status">
-                <strong>{L(`Flere ønsker den: ${wantNames}.`, `Several people want it: ${wantNames}.`)}</strong>{' '}
+                <strong>{contested ? L(`Flere ønsker den: ${wantNames}.`, `Several people want it: ${wantNames}.`) : L(`${wantNames} ønsker den.`, `${wantNames} wants it.`)}</strong>{' '}
                 {L('Tildel den bare hvis dere er enige, eller bruk en fordelingsmetode på «Fordel». Tildelingen står i historikken og i protokollen.', 'Only assign it if you agree, or use a distribution method under «Distribute». The assignment is shown in the history and in the record.')}
+              </p>
+            )}
+            {assignPick && pickedOutside.length > 0 && (
+              <p className="a-box" role="status">
+                {L(`${pickedOutside.map(h => h.name).join(', ')} står på listen, men er ikke med i boet og har ikke kunnet svare. Tildel bare hvis dere har snakket med ${pickedOutside.length === 1 ? 'hen' : 'dem'}.`,
+                  `${pickedOutside.map(h => h.name).join(', ')} ${pickedOutside.length === 1 ? 'is' : 'are'} on the list, but ${pickedOutside.length === 1 ? 'has' : 'have'} not joined the estate and could not answer. Only assign it if you have talked to them.`)}
               </p>
             )}
             {assignPick && pickedSelf && (
@@ -399,7 +423,7 @@ export default function ItemDetailPage({ session, onToast, isDemo }) {
             )}
             {assignPick && (
               <div className="a-rowb">
-                <button type="button" className="a-btn" onClick={() => handleAssign(assignPick)} disabled={busy}>
+                <button type="button" className="a-btn" onClick={() => handleAssign(assignPick, true)} disabled={busy}>
                   {pending.length
                     ? L(`Tildel til ${pickedPerson?.name || ''} før alle har svart`, `Assign to ${pickedPerson?.name || ''} before everyone has answered`)
                     : L(`Tildel til ${pickedPerson?.name || ''}`, `Assign to ${pickedPerson?.name || ''}`)}
@@ -417,7 +441,10 @@ export default function ItemDetailPage({ session, onToast, isDemo }) {
               'Talk first: see why each of you wants it. Perhaps someone will let another have it. You can write to each other with the button by the description.')}</span>
           </p>
         )}
-        {withdrawn && !isAssigned && (
+        {bequeathed && item.interests?.length > 0 && (
+          <p className="a-note">{L('Ønskene står, men gjelder ikke så lenge gjenstanden er registrert som testamentert.', 'The wishes remain, but do not apply while the item is registered as left by will.')}</p>
+        )}
+        {withdrawn && !outOfPlay && (
           <div className="a-wdone" role="status">
             <span>{withdrawn.contested ? L('Du har trukket ønsket ditt, så de andre kan få den.', 'You have withdrawn your wish so the others can have it.') : L('Du har trukket ønsket ditt.', 'You have withdrawn your wish.')}</span>
             <button type="button" className="a-ghost a-sm" onClick={undoWithdraw} disabled={busy}>{L('Angre', 'Undo')}</button>

@@ -1,7 +1,8 @@
 // Hva som gjenstår i et bo. Ren logikk uten Supabase, slik at den kan testes med node --test.
 // En arving har «tatt stilling» til en gjenstand når hen har vist interesse eller sagt nei takk
-// (item_passes). Tildelte gjenstander er ferdige og teller ikke med.
+// (item_passes). Tildelte og testamenterte gjenstander er ferdige og teller ikke med (bequest.js).
 import { L } from '../oversettelse/lang.js'
+import { inPlay, isBequeathed } from '../fordeling/bequest.js'
 
 const normEmail = e => (e || '').trim().toLowerCase()
 
@@ -17,14 +18,14 @@ export const decidingMembers = (members, heirs = []) => {
 }
 
 // Flere vil ha gjenstanden, og den er ikke tildelt ennå.
-export const isContested = item => item.status !== 'assigned' && (item.interests?.length || 0) > 1
+export const isContested = item => inPlay(item) && (item.interests?.length || 0) > 1
 
 const hasDecided = (userId, item, passes) =>
   !!item.interests?.some(x => x.user_id === userId) || passes.some(p => p.item_id === item.id && p.user_id === userId)
 
 // Returnerer [{ member, items }] for hvert medlem som ikke har tatt stilling til alt.
 export const getUndecided = (items, members, passes, heirs = []) => {
-  const open = items.filter(i => i.status !== 'assigned')
+  const open = items.filter(inPlay)
   return decidingMembers(members, heirs).map(member => ({
     member,
     items: open.filter(i => !hasDecided(member.user_id, i, passes)),
@@ -50,7 +51,7 @@ export const buildRemainingSteps = ({ estateId, userId, items, members, passes, 
     path: `/estate/${estateId}/fordeling`,
     pathLabel: L('Svar', 'Respond'),
   })
-  const open = items.filter(i => i.status !== 'assigned')
+  const open = items.filter(inPlay)
   const count = (n, one, many) => `${n} ${n === 1 ? one : many}`
   const item = n => count(n, L('gjenstand', 'item'), L('gjenstander', 'items'))
 
@@ -133,11 +134,12 @@ export const buildRemainingSteps = ({ estateId, userId, items, members, passes, 
   return steps
 }
 
-// Fordeling av gjenstandene i fire grupper som ikke overlapper, til statuslinjen på bo-siden.
+// Fordeling av gjenstandene i grupper som ikke overlapper, til statuslinjen på bo-siden.
 export const getStatusBreakdown = items => {
-  const open = items.filter(i => i.status !== 'assigned')
+  const open = items.filter(inPlay)
   return {
-    assigned: items.length - open.length,
+    assigned: items.filter(i => i.status === 'assigned').length,
+    bequeathed: items.filter(i => i.status !== 'assigned' && isBequeathed(i)).length,
     contested: open.filter(i => (i.interests?.length || 0) > 1).length,
     single: open.filter(i => i.interests?.length === 1).length,
     none: open.filter(i => !i.interests?.length).length,

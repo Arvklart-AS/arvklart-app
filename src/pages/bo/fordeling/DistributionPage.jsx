@@ -9,6 +9,7 @@ import { summarizeDistribution, snapshotInput, assignmentNotes } from '../../../
 import { makeNameOf } from '../../../lib/fordeling/eventText'
 import { heirStatusText } from '../../../lib/fordeling/approval'
 import { dispositionLabel } from '../../../lib/fordeling/dispositionLabels'
+import { bequestDisclaimer } from '../../../lib/fordeling/bequest'
 import ApprovalPanel from '../../../components/fordeling/ApprovalPanel'
 import OverviewTable from '../../../components/fordeling/OverviewTable'
 import { StepTop, PageHead, StatusIcon } from '../../../components/felles/Steps'
@@ -196,6 +197,13 @@ export default function DistributionPage({ session, onToast, isDemo }) {
           </div>
         )}
         <OverviewTable s={s} pdfNote />
+        {s.bequeathed.length > 0 && (
+          <div>
+            <p className="a-itxt" style={{ margin: 0 }}><strong>{L('Testamentert:', 'Left by will:')}</strong>{' '}
+              {s.bequeathed.map((b, n) => <span key={b.item.id}>{n > 0 && ', '}<Link to={`/estate/${id}/item/${b.item.id}`}>{b.item.title}</Link> ({L('til', 'to')} {b.name})</span>)}</p>
+            <p className="a-note" style={{ margin: '4px 0 0' }}>{bequestDisclaimer()}</p>
+          </div>
+        )}
         {decided.length > 0 && (
           <p className="a-itxt" style={{ margin: 0 }}><strong>{L('Ingen vil ha:', 'No one wants:')}</strong> {decided.map(i => `${i.title} (${dispositionLabel(i.disposition).toLowerCase()})`).join(', ')}</p>
         )}

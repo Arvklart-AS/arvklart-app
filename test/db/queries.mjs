@@ -103,7 +103,10 @@ test('tildeling via assign_items: bare ledige gjenstander, direkte oppdatering a
   const item = 'face0005-0000-0000-0000-000000000005'
   const direct = await db.from('items').update({ assigned_to: USERS.mona[0], status: 'assigned' }).eq('id', item).select('id')
   assert.equal(direct.error?.code, '42501')
-  const first = await db.rpc('assign_items', { p_estate: DEMO, p_assignments: [{ item_id: item, user_id: USERS.mona[0] }], p_method: 'manual' })
+  // 20261220120000: til seg selv mens andre ønsker den og ikke alle har svart – avvises uten bekreftelse, med fast hint
+  const unconfirmed = await db.rpc('assign_items', { p_estate: DEMO, p_assignments: [{ item_id: item, user_id: USERS.mona[0] }], p_method: 'manual' })
+  assert.equal(unconfirmed.error?.hint, 'confirm_required')
+  const first = await db.rpc('assign_items', { p_estate: DEMO, p_assignments: [{ item_id: item, user_id: USERS.mona[0], confirmed: true }], p_method: 'manual' })
   assert.equal(first.error, null); assert.equal(first.data.assigned, 1)
   const second = await db.rpc('assign_items', { p_estate: DEMO, p_assignments: [{ item_id: item, user_id: USERS.owner[0] }], p_method: 'manual' })
   assert.equal(second.error, null); assert.equal(second.data.assigned, 0); assert.deepEqual(second.data.skipped, [item])
@@ -118,7 +121,7 @@ test('tildeling til personen (heir_id); mottakerstatus og tildelingen kan ikke e
   const item = 'face0005-0000-0000-0000-000000000005'
   const lars = await db.from('heirs').select('id, receives_items').eq('estate_id', DEMO).eq('email', 'lars.demo@heirsplit.no').single()
   assert.equal(lars.data.receives_items, true)
-  const r = await db.rpc('assign_items', { p_estate: DEMO, p_assignments: [{ item_id: item, heir_id: lars.data.id }], p_method: 'manual' })
+  const r = await db.rpc('assign_items', { p_estate: DEMO, p_assignments: [{ item_id: item, heir_id: lars.data.id, confirmed: true }], p_method: 'manual' })
   assert.equal(r.error, null); assert.equal(r.data.assigned, 1)
   const it = await db.from('items').select('assigned_heir_id, status').eq('id', item).single()
   assert.equal(it.data.assigned_heir_id, lars.data.id)

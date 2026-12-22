@@ -8,6 +8,7 @@ import { formatNOK } from '../oversettelse/format.js'
 import { itemValue, confirmedWeights } from './distribution.js'
 import { recipientsOf, recipientOf, recipientsWithoutAccount } from './recipients.js'
 import { pendingMembersFor } from '../bo/estateProgress.js'
+import { inPlay, isBequeathed, bequestRecipient } from './bequest.js'
 
 // passes («nei takk») skiller «alle har sagt nei takk» fra «ikke alle har svart». Uten passes (øyeblikksbildet av et
 // forslag lagrer dem ikke) regnes en gjenstand uten ønsker som ubesvart: manglende svar er aldri «nei takk».
@@ -49,7 +50,12 @@ export function summarizeDistribution({ items = [], members = [], heirs = [], es
     h.diff = share === null ? null : Math.round(h.sum - h.target)
   }
 
-  const open = items.filter(i => i.status !== 'assigned')
+  // Testamenterte gjenstander fordeles ikke og står for seg, utenfor summene (bequest.js)
+  const bequeathed = items.filter(i => i.status !== 'assigned' && isBequeathed(i)).map(item => {
+    const r = bequestRecipient(item, heirs)
+    return { item, name: r.name, outside: r.outside, note: item.bequest_note || null }
+  })
+  const open = items.filter(inPlay)
   const unwanted = open.filter(i => !i.interests?.length)
   const byDisp = d => unwanted.filter(i => (i.disposition || null) === d)
   const pending = open.filter(i => i.interests?.length)
@@ -67,6 +73,7 @@ export function summarizeDistribution({ items = [], members = [], heirs = [], es
     unanswered, // ingen har sagt «vil ha», men ikke alle har svart (eller det er ukjent)
     withoutAccount, // mottakere som ikke er med i boet og ikke har kunnet svare
     pending, // ønsket av noen, men ikke tildelt ennå
+    bequeathed, // [{ item, name, outside, note }]: testamentert, fordeles ikke og regnes ikke med i summene
     complete: pending.length === 0 && noDecision.length === 0,
     hasRecipients: people.length > 0,
     itemCount: items.length,
@@ -107,11 +114,13 @@ export function assignmentNotes(events = [], { before = null } = {}) {
   const ordered = [...events].filter(upTo).sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')) || (a.id || 0) - (b.id || 0))
   for (const e of ordered) {
     if (!e.item_id) continue
-    const n = notes.get(e.item_id) || { method: null, draws: 0, self: false }
+    const n = notes.get(e.item_id) || { method: null, draws: 0, self: false, warnings: [] }
     if (e.kind === 'lottery_draw') n.draws += 1
     if (e.kind === 'assigned') {
       n.method = e.data?.method || null
       n.self = !!e.actor && !!e.data?.to && e.actor === e.data.to
+      // Varslene administrator bekreftet (20261220120000); eldre tildelinger har ingen
+      n.warnings = Array.isArray(e.data?.warnings) ? e.data.warnings : []
     }
     notes.set(e.item_id, n)
   }
@@ -133,5 +142,9 @@ export function noteText(n) {
   if (n.method && METHOD_TEXT[n.method]) parts.push(METHOD_TEXT[n.method]())
   if (n.draws > 1) parts.push(L(`trukket ${n.draws} ganger`, `drawn ${n.draws} times`))
   if (n.self) parts.push(L('tildelt av mottakeren selv', 'assigned by the recipient themselves'))
+  const w = n.warnings || []
+  if (w.includes('others_want')) parts.push(L('andre ønsket den også', 'others wanted it too'))
+  if (w.includes('pending')) parts.push(L('før alle hadde svart', 'before everyone had answered'))
+  if (w.includes('outside')) parts.push(L('bekreftet uten svar fra personer utenfor boet', 'confirmed without answers from people outside the estate'))
   return parts.length ? parts.join(', ') : null
 }

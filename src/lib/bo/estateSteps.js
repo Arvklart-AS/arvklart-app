@@ -9,6 +9,7 @@
 // extras er { members, passes, heirs } fra loadStatusExtras(), eller null mens de lastes.
 // approval er approvalSummary() fra src/lib/fordeling/approval.js, eller null mens den lastes.
 import { ADVISOR_RELATIONSHIPS, decidingMembers, getUndecided, isContested } from './estateProgress.js'
+import { inPlay } from '../fordeling/bequest.js'
 import { L } from '../oversettelse/lang.js'
 
 const norm = e => (e || '').trim().toLowerCase()
@@ -22,7 +23,7 @@ export const stepPath = (estateId, key) => `/estate/${estateId}/${{ family: 'hei
 // Det som er felles for stegene, regnet ut én gang
 export function estateFacts({ userId, items: all = [], extras }) {
   const members = extras?.members || [], passes = extras?.passes || [], heirs = (extras?.heirs || []).filter(h => !h.access_removed_at)
-  const open = all.filter(i => i.status !== 'assigned')
+  const open = all.filter(inPlay) // tildelte og testamenterte er ferdige
   const undecided = extras ? getUndecided(all, members, passes, heirs) : []
   const deciding = extras ? decidingMembers(members, heirs) : []
   const missing = undecided.reduce((s, u) => s + u.items.length, 0)

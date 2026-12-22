@@ -44,3 +44,16 @@ test('fjerning av medlem og tilgang igjen (20261202120000): navnet fra arveliste
   assert.equal(eventText({ kind: 'member_access_restored', actor: 'b', data: { heir_id: 'g', name: 'Gunn' } }, nameOf),
     'Lars ga Gunn tilgang igjen; personen kan bli med via invitasjonen')
 })
+
+test('historikken sier hvilke varsler som ble bekreftet ved tildelingen (20261220120000)', () => {
+  const nameOf = id => ({ a: 'Kari', b: 'Lars' })[id] || 'en arving'
+  const t = eventText({ kind: 'assigned', actor: 'b', data: { to: 'b', name: 'Lars', method: 'manual', warnings: ['others_want', 'outside', 'self'] } }, nameOf)
+  assert.match(t, /selv om andre også ønsket den/)
+  assert.match(t, /bekreftet at personer på listen som ikke er med i boet, er spurt/)
+})
+
+test('testament registrert, endret og fjernet', () => {
+  assert.equal(eventText({ kind: 'bequest_set', actor: 'a', data: { name: 'Lars', outside: false, previous: null } }, nameOf), 'Kari registrerte at gjenstanden er testamentert til Lars')
+  assert.equal(eventText({ kind: 'bequest_set', actor: 'a', data: { name: 'Kirkens Bymisjon', outside: true, previous: { heir_id: 'x' } } }, nameOf), 'Kari endret testamentet: gjenstanden er testamentert til Kirkens Bymisjon (står ikke på listen)')
+  assert.equal(eventText({ kind: 'bequest_cleared', actor: 'b', data: {} }, nameOf), 'Lars fjernet merket om at gjenstanden er testamentert')
+})

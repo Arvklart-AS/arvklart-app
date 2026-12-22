@@ -14,6 +14,7 @@ import { formatNOK } from '../oversettelse/format.js'
 import { itemValue } from './distribution.js'
 import { diffText, noteText } from './distributionSummary.js'
 import { dispositionLabel } from './dispositionLabels.js'
+import { bequestDisclaimer } from './bequest.js'
 
 const BLEKK = '#1F2326' // produktpaletten (lys), som i appen
 const SKIFER = '#575B5E'
@@ -79,6 +80,19 @@ export function buildDistributionPdf({ estateName, summary, kind = 'draft', gene
     for (const i of h.items) {
       const how = noteText(notes?.get(i.id))
       text(`• ${i.title} – ${value(i)}${how ? ` (${how})` : ''}`, { indent: 4, gap: 0.3 })
+    }
+    y += 2
+  }
+
+  const bequeathed = summary.bequeathed || []
+  if (bequeathed.length) {
+    heading(L('Testamenterte gjenstander', 'Items left by will'))
+    text(bequestDisclaimer(), { size: 9, color: SKIFER, gap: 1.5 })
+    for (const b of bequeathed) {
+      const v = itemValue(b.item)
+      const to = b.outside ? L(`${b.name} (står ikke på listen)`, `${b.name} (not on the list)`) : b.name
+      text(`• ${b.item.title} – ${L('til', 'to')} ${to}${v === null ? '' : ` · ${formatNOK(v)}`}`, { indent: 4, gap: 0.3 })
+      if (b.note) text(b.note, { indent: 8, size: 9, color: SKIFER, gap: 0.3 })
     }
     y += 2
   }
